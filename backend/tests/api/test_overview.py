@@ -10,7 +10,7 @@ from factories import (
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.models import BudgetOverride, Category, Scope
+from backend.models import BudgetOverride, Category, CategoryType, Scope
 
 URL = "/api/v1/overview"
 # Today is 20 March 2026, so the current month is 10 March to 9 April.
@@ -106,3 +106,43 @@ def test_budget_counts_every_month_of_the_period(user: TestClient) -> None:
     body = user.get(URL, params={"from": "2026-03-09", "to": "2026-03-10"}).json()
 
     assert body["budget"]["total"]["planned"] == 600_00
+
+
+def test_charts_cover_the_last_12_months(user: TestClient, session: Session) -> None:
+    rent = make_expense_category("Rent", type=CategoryType.FIXED)
+    save(
+        session,
+        make_transaction(-500_00, rent, date(2025, 4, 10)),
+        make_transaction(-900_00, rent, date(2025, 4, 9)),
+        make_transaction(3_00, day=date(2025, 4, 10)),
+    )
+
+    body = user.get(URL).json()
+
+    income, expenses = body["income_by_month"], body["expenses_by_month"]
+    assert len(income) == len(expenses) == 12
+    april = {
+        "year": 2025,
+        "number": 4,
+        "first_day": "2025-04-10",
+        "last_day": "2025-05-09",
+    }
+    assert income[0] == {"month": april, "employer": 0, "freelance": 0, "other": 3_00}
+    assert expenses[0] == {
+        "month": april,
+        "fixed": 500_00,
+        "variable": 0,
+        "uncategorised": 0,
+    }
+    assert income[-1]["month"]["number"] == 3
+    assert income[-1]["employer"] == 1_000_00
+    assert (expenses[-1]["variable"], expenses[-1]["uncategorised"]) == (100_00, 7_00)
+
+
+def test_charts_do_not_depend_on_the_period(user: TestClient) -> None:
+    current = user.get(URL).json()
+    other = user.get(URL, params={"from": "2020-01-01", "to": "2020-01-02"}).json()
+
+    assert other["expenses"] != current["expenses"]
+    for chart in ("income_by_month", "expenses_by_month"):
+        assert other[chart] == current[chart]
