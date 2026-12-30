@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -55,7 +56,11 @@ def test_failed_account_fails_the_run(capsys: pytest.CaptureFixture[str]) -> Non
     assert "Private" not in output
 
 
-def test_missing_bank_settings_are_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_missing_bank_settings_are_reported(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A developer can have an .env file with these settings.
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/unused")
     for name in ("APP_ID", "PRIVATE_KEY", "REDIRECT_URI"):
         monkeypatch.setenv(f"ENABLE_BANKING_{name}", "")
