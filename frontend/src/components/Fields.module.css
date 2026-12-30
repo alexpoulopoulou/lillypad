@@ -48,3 +48,10 @@
   height: 1.125rem;
   accent-color: var(--color-accent);
 }
+
+/* Lines up with the label, and not with the box. */
+.hint {
+  padding-left: 1.875rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}

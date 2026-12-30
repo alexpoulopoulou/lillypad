@@ -5,7 +5,11 @@ import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { Button } from '../../components/Button.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
-import { SelectField, TextField } from '../../components/Fields.tsx'
+import {
+  CheckboxField,
+  SelectField,
+  TextField,
+} from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
@@ -26,6 +30,8 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     category_id: transaction.category_id,
     scope: transaction.scope,
     note: transaction.note,
+    is_transfer: transaction.is_transfer,
+    is_tax_payment: transaction.is_tax_payment,
   })
   const save = useMutation({
     mutationFn: (body: Schema<'TransactionChange'>) =>
@@ -86,6 +92,20 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
           value={values.note ?? ''}
           onChange={(note) => change({ note: note || null })}
           error={errors.note}
+        />
+        <CheckboxField
+          label="Transfer"
+          value={values.is_transfer}
+          onChange={(is_transfer) => change({ is_transfer })}
+          error={errors.is_transfer}
+          hint="Between your own accounts, so it is no income and no expense. When you remove this mark, the other side of the transfer can lose it too."
+        />
+        <CheckboxField
+          label="Tax payment"
+          value={values.is_tax_payment}
+          onChange={(is_tax_payment) => change({ is_tax_payment })}
+          error={errors.is_tax_payment}
+          hint="Lowers what is set aside for tax. It counts in the cash flow, but not in the expenses or the budget."
         />
       </Form>
     </Dialog>
