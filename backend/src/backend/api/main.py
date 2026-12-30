@@ -17,7 +17,7 @@ from backend.api.routes import (
 API_PREFIX = "/api/v1"
 
 # The mapping of each module that has one.
-error_mappings: list[ErrorStatuses] = [deps.error_statuses]
+error_mappings: list[ErrorStatuses] = [deps.error_statuses, transactions.error_statuses]
 
 
 def create_api_router(sign_in: Provider) -> APIRouter:

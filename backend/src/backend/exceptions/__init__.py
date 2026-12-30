@@ -7,11 +7,13 @@ from backend.exceptions.base import (
     ServiceError,
     ValidationError,
 )
+from backend.exceptions.transaction import TransactionNotFoundError
 
 __all__ = [
     "AccountNotAllowedError",
     "ConflictError",
     "NotFoundError",
     "ServiceError",
+    "TransactionNotFoundError",
     "ValidationError",
 ]
