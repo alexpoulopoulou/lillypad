@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any, ClassVar
 from uuid import UUID
 
-from sqlalchemy import Select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import DeclarativeBase, Session
 
 
@@ -27,6 +27,10 @@ class BaseRepository[T: DeclarativeBase]:
         """Return the row with this ID, or `None`."""
         entity: T | None = self.session.get(self.model, entity_id)
         return entity
+
+    def has_rows(self) -> bool:
+        """Tell if the table has any row."""
+        return self.session.scalar(select(self.model.id).limit(1)) is not None
 
     def add(self, entity: T) -> None:
         """Add a row, which goes to the database with the next flush."""
