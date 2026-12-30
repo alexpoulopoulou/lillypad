@@ -3,7 +3,14 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.models.account import Scope
@@ -29,6 +36,8 @@ class Transaction(PrimaryKeyMixin, Base):
         transfer_pair_id: The other side of the transfer, if it is known.
         is_tax_payment: If the money was paid to the tax office.
         is_manual: If the transaction was added by hand.
+        hand_set_fields: The names of the fields that were set by hand. Rules,
+            transfer detection and syncs must not change them.
     """
 
     __tablename__ = "transaction"
@@ -66,5 +75,8 @@ class Transaction(PrimaryKeyMixin, Base):
     )
     is_tax_payment: Mapped[bool] = mapped_column(default=False)
     is_manual: Mapped[bool] = mapped_column(default=False)
+    hand_set_fields: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), default=list, server_default="{}"
+    )
 
     category: Mapped[Category | None] = relationship(lazy="raise")

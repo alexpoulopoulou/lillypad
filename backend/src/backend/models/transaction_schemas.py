@@ -1,13 +1,13 @@
 """Requests and responses about transactions."""
 
 from datetime import date
-from typing import Self
+from typing import ClassVar, Self
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from backend.models.account import Scope
-from backend.models.fields import AppDate
+from backend.models.fields import AppDate, AppText
 from backend.models.schemas import Schema
 
 
@@ -62,3 +62,29 @@ class TransactionPage(Schema):
 
     items: list[TransactionItem]
     total: int
+
+
+class TransactionChange(Schema):
+    """The fields to change. A field that is not in the request stays as it is.
+
+    The bank's own data is not here, so a request to change it is refused.
+
+    Attributes:
+        category_id: `None` makes the transaction uncategorised.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    can_be_empty: ClassVar[set[str]] = {"category_id", "note"}
+
+    category_id: UUID | None = None
+    scope: Scope | None = None
+    note: AppText | None = None
+    is_transfer: bool | None = None
+    is_tax_payment: bool | None = None
+
+    @model_validator(mode="after")
+    def _refuse_empty_values(self) -> Self:
+        for name in self.model_fields_set - self.can_be_empty:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} can't be empty.")
+        return self
