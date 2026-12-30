@@ -6,8 +6,9 @@ from factories import make_account, make_expense_category, save
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.models import Account, Scope, Transaction
+from backend.models import Account, BalanceSnapshot, Scope, Transaction
 from backend.models.bank_data import BankTransaction
+from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.bank_sync import BankSyncService
 
@@ -18,7 +19,9 @@ WITHOUT_ID = replace(WITH_ID, reference=None)
 
 @pytest.fixture
 def service(session: Session) -> BankSyncService:
-    return BankSyncService(TransactionRepository(session))
+    return BankSyncService(
+        TransactionRepository(session), BalanceSnapshotRepository(session)
+    )
 
 
 @pytest.fixture
@@ -105,3 +108,18 @@ def test_update_keeps_the_choices_made_by_hand(
     )
     assert item.is_transfer
     assert len(item.hand_set_fields) == 4
+
+
+def test_one_balance_for_each_day(
+    service: BankSyncService, account: Account, session: Session
+) -> None:
+    tomorrow = date(2026, 1, 16)
+
+    for amount, day in ((1_00, DAY), (2_00, DAY), (-3_00, tomorrow)):
+        service.save_balance(account, amount, day)
+
+    snapshots = session.scalars(select(BalanceSnapshot))
+    assert {item.date: item.amount for item in snapshots} == {
+        DAY: 2_00,
+        tomorrow: -3_00,
+    }

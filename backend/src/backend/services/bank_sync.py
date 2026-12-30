@@ -3,18 +3,25 @@
 import json
 from collections import Counter
 from collections.abc import Iterable
+from datetime import date
 from hashlib import sha256
 
-from backend.models import Account, Transaction
+from backend.models import Account, BalanceSnapshot, Transaction
 from backend.models.bank_data import BankTransaction
+from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
 
 
 class BankSyncService:
     """Copies the data of the banks to the database."""
 
-    def __init__(self, transactions: TransactionRepository) -> None:
+    def __init__(
+        self,
+        transactions: TransactionRepository,
+        snapshots: BalanceSnapshotRepository,
+    ) -> None:
         self.transactions = transactions
+        self.snapshots = snapshots
 
     def save_transactions(
         self, account: Account, items: Iterable[BankTransaction]
@@ -43,6 +50,17 @@ class BankSyncService:
             self.transactions.add(transaction)
         self.transactions.flush()
         return added
+
+    def save_balance(self, account: Account, amount: int, today: date) -> None:
+        """Save the balance of today, in place of an earlier one of today.
+
+        This doesn't commit, because it is one step of a sync.
+        """
+        snapshot = self.snapshots.get_of_day(account.id, today)
+        if snapshot is None:
+            snapshot = BalanceSnapshot(account_id=account.id, date=today)
+        snapshot.amount = amount
+        self.snapshots.save(snapshot)
 
 
 def _add_keys(items: Iterable[BankTransaction]) -> dict[str, BankTransaction]:
