@@ -1,5 +1,5 @@
 # pg_dump must not be older than the database.
-FROM postgres:18-alpine
+FROM postgres:19-alpine
 RUN apk add --no-cache age rclone
 
 # The bucket is the rclone remote "backups". The other settings come from the
