@@ -4,6 +4,7 @@ from backend.exceptions.auth import AccountNotAllowedError
 from backend.exceptions.bank import (
     BankConnectionError,
     BankConsentEndedError,
+    BankNotConfiguredError,
     BankRateLimitError,
 )
 from backend.exceptions.base import (
@@ -29,6 +30,7 @@ __all__ = [
     "BankConnectionError",
     "BankConsentEndedError",
     "BankDataError",
+    "BankNotConfiguredError",
     "BankRateLimitError",
     "BankTransactionDeletionError",
     "BudgetOverrideNotFoundError",

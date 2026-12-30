@@ -34,6 +34,12 @@ class BankList(BankData):
     aspsps: list[Bank]
 
 
+class AuthorizationData(BankData):
+    """Where the user signs in at the bank."""
+
+    url: str
+
+
 class Money(BankData):
     """An amount, such as 1.23, with the code of its currency."""
 

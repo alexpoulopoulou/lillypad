@@ -41,6 +41,7 @@ def make_client(
     return EnableBankingClient(
         "app",
         PEM,
+        "https://testserver/api/v1/bank/callback",
         transport=httpx2.MockTransport(answer),
         sleep=(waits if waits is not None else []).append,
     )

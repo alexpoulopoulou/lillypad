@@ -1,7 +1,7 @@
 """Dependencies of the routes."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Query, Request
@@ -10,18 +10,25 @@ from sqlalchemy.orm import Session
 
 from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
-from backend.exceptions import AccountNotAllowedError, ValidationError
+from backend.exceptions import (
+    AccountNotAllowedError,
+    BankNotConfiguredError,
+    ValidationError,
+)
 from backend.models.fields import AppDate
 from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
+from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.balance import BalanceService
+from backend.services.bank_connection import BankConnectionService
 from backend.services.budget_override import BudgetOverrideService
 from backend.services.category import CategoryService
+from backend.services.enable_banking import EnableBankingClient
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
@@ -98,6 +105,14 @@ def require_same_origin(request: Request) -> None:
 
 
 TodayDep = Annotated[date, Depends(get_today)]
+
+
+def get_now() -> datetime:
+    """Return the current time."""
+    return datetime.now(UTC)
+
+
+NowDep = Annotated[datetime, Depends(get_now)]
 
 
 def get_settings_service(session: SessionDep) -> SettingsService:
@@ -228,3 +243,31 @@ def get_rule_service(session: SessionDep) -> RuleService:
 
 
 RuleServiceDep = Annotated[RuleService, Depends(get_rule_service)]
+
+
+def get_bank_client(request: Request) -> EnableBankingClient:
+    """Return the client of Enable Banking.
+
+    Raises:
+        BankNotConfiguredError: If its settings are missing.
+    """
+    client = request.app.state.bank_client
+    if client is None:
+        raise BankNotConfiguredError
+    assert isinstance(client, EnableBankingClient)
+    return client
+
+
+BankClientDep = Annotated[EnableBankingClient, Depends(get_bank_client)]
+
+
+def get_bank_connection_service(
+    session: SessionDep, client: BankClientDep
+) -> BankConnectionService:
+    """Build the service that links banks."""
+    return BankConnectionService(session, client, BankLinkRepository(session))
+
+
+BankConnectionServiceDep = Annotated[
+    BankConnectionService, Depends(get_bank_connection_service)
+]
