@@ -12,7 +12,11 @@ from backend.models.bank_schemas import BankItem, BankLinkUrl, NewBankLink
 from backend.repositories.account import AccountRepository
 from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.bank_session import BankSessionRepository
-from backend.services.enable_banking import CURRENCY, EnableBankingClient
+from backend.services.enable_banking import (
+    CURRENCY,
+    EnableBankingClient,
+    clean_text,
+)
 
 # How long the user has to sign in at the bank.
 LINK_TIME = timedelta(hours=1)
@@ -136,7 +140,9 @@ def _can_be_read(item: AccountData) -> bool:
 
 def _make_name(item: AccountData, bank: str) -> str:
     """Make a first name for an account, which the user can change."""
-    name = item.details or item.product or bank
+    # Some banks fill the end of a name with spaces.
+    names = (clean_text(text or "") for text in (item.details, item.product))
+    name = next(filter(None, names), bank)
     iban = item.account_id.iban if item.account_id else None
     return f"{name} {iban[-4:]}" if iban else name
 

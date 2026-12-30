@@ -280,19 +280,19 @@ def _to_transaction(data: TransactionData) -> BankTransaction:
     is_out = data.credit_debit_indicator == "DBIT"
     amount = abs(data.transaction_amount.cents)
     other = data.creditor if is_out else data.debtor
-    description = _clean(" ".join(data.remittance_information or []))
+    description = clean_text(" ".join(data.remittance_information or []))
     if not description and data.bank_transaction_code is not None:
-        description = _clean(data.bank_transaction_code.description or "")
+        description = clean_text(data.bank_transaction_code.description or "")
     return BankTransaction(
         reference=data.entry_reference or None,
         booking_date=day,
         amount=-amount if is_out else amount,
         description=description,
-        counterparty=_clean(other.name or "") or None if other else None,
+        counterparty=clean_text(other.name or "") or None if other else None,
     )
 
 
-def _clean(text: str) -> str:
+def clean_text(text: str) -> str:
     """Join the spaces, and remove a character that the database can't store."""
     return " ".join(text.replace("\x00", "").split())
 
