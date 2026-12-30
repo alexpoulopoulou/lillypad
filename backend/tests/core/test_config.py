@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from joserfc.jwk import RSAKey
 
 from backend.core.config import ConfigurationError, load_settings
 
@@ -19,7 +20,7 @@ ENVIRONMENT = {
 @pytest.fixture(autouse=True)
 def empty_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Keep the developer's own environment and .env file out of the tests."""
-    for name in ENVIRONMENT:
+    for name in (*ENVIRONMENT, *BANK_ENVIRONMENT, "ENABLE_BANKING_PRIVATE_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -67,4 +68,50 @@ def test_short_session_secret_is_refused(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("SESSION_SECRET", "too-short")
 
     with pytest.raises(ConfigurationError, match="SESSION_SECRET"):
+        load_settings()
+
+
+BANK_ENVIRONMENT = {
+    "ENABLE_BANKING_APP_ID": "app",
+    "ENABLE_BANKING_REDIRECT_URI": "https://localhost/api/v1/bank/callback",
+}
+
+
+def set_environment(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
+    for name, value in (ENVIRONMENT | BANK_ENVIRONMENT | values).items():
+        monkeypatch.setenv(name, value)
+
+
+def test_private_key_can_be_on_one_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    pem = RSAKey.generate_key(2048).as_pem(private=True).decode()
+    one_line = pem.replace("\n", "\\n")
+    set_environment(monkeypatch, ENABLE_BANKING_PRIVATE_KEY=one_line)
+
+    settings = load_settings()
+
+    assert settings.enable_banking_private_key is not None
+    assert settings.enable_banking_private_key.get_secret_value() == pem
+    assert pem.splitlines()[1] not in repr(settings)
+
+
+def test_banks_are_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_environment(monkeypatch, **dict.fromkeys(BANK_ENVIRONMENT, ""))
+
+    assert load_settings().enable_banking_app_id is None
+
+
+def test_wrong_private_key_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    public_key = RSAKey.generate_key(2048).as_pem(private=False).decode()
+
+    for wrong in ("hidden-key", public_key):
+        set_environment(monkeypatch, ENABLE_BANKING_PRIVATE_KEY=wrong)
+        with pytest.raises(ConfigurationError, match="not a private RSA key") as error:
+            load_settings()
+        assert wrong not in str(error.value)
+
+
+def test_half_of_the_bank_settings_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_environment(monkeypatch)
+
+    with pytest.raises(ConfigurationError, match="or none of them"):
         load_settings()
