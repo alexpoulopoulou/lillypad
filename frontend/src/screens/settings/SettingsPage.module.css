@@ -1,0 +1,35 @@
+.parts {
+  display: none;
+}
+
+.back {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+/* A phone has the list of parts on a page of its own. */
+@media (min-width: 40rem) {
+  .back {
+    display: none;
+  }
+
+  .parts {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .parts a {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--color-muted);
+    text-decoration: none;
+  }
+
+  .parts a:hover,
+  .parts a[aria-current='page'] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+}
