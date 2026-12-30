@@ -13,15 +13,22 @@ export function findWarning(
   const messages: string[] = []
   if (error) messages.push(`The last sync failed. ${error}`)
   if (consent && consent.status !== 'healthy') {
-    messages.push(`${describe(consent, now)} Link the bank again in Settings.`)
+    messages.push(
+      `${describeConsent(consent, now)} Link the bank again in Settings.`,
+    )
   }
   if (messages.length === 0) return null
   const isUrgent = error !== null || consent?.status === 'expired'
   return { kind: isUrgent ? 'danger' : 'warning', messages }
 }
 
-function describe(consent: Schema<'ConsentInfo'>, now: Date): string {
+/** Tells when the access to a bank ends or ended. */
+export function describeConsent(
+  consent: Schema<'ConsentInfo'>,
+  now: Date,
+): string {
   const day = formatDayOfTime(consent.valid_until)
+  if (consent.status === 'healthy') return `Access to the bank until ${day}.`
   if (consent.status === 'expiring') return `Access to the bank ends on ${day}.`
   // A bank can end it early, and then the planned day is still to come.
   return new Date(consent.valid_until) > now

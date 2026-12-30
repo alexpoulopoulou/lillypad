@@ -1,0 +1,12 @@
+.warning {
+  color: var(--color-warning);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.details {
+  display: block;
+  color: var(--color-muted);
+}
