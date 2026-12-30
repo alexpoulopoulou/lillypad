@@ -1,13 +1,20 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { CatFace } from '../cat/CatFace.tsx'
+import {
+  BalancesIcon,
+  InsightsIcon,
+  OverviewIcon,
+  SettingsIcon,
+  TransactionsIcon,
+} from './icons.tsx'
 import styles from './Shell.module.css'
 
 const screens = [
-  { path: '/', label: 'Overview' },
-  { path: '/insights', label: 'Insights' },
-  { path: '/balances', label: 'Balances' },
-  { path: '/transactions', label: 'Transactions' },
-  { path: '/settings', label: 'Settings' },
+  { path: '/', label: 'Overview', Icon: OverviewIcon },
+  { path: '/insights', label: 'Insights', Icon: InsightsIcon },
+  { path: '/balances', label: 'Balances', Icon: BalancesIcon },
+  { path: '/transactions', label: 'Transactions', Icon: TransactionsIcon },
+  { path: '/settings', label: 'Settings', Icon: SettingsIcon },
 ]
 
 // These two show the same period.
@@ -29,7 +36,7 @@ export function Shell() {
           </span>
           <nav aria-label="Screens" className={styles.nav}>
             <ul className={styles.links}>
-              {screens.map(({ path, label }) => (
+              {screens.map(({ path, label, Icon }) => (
                 <li key={path}>
                   {/* It marks itself as the current page for screen readers. */}
                   <NavLink
@@ -40,7 +47,10 @@ export function Shell() {
                     end={path === '/'}
                     className={styles.link}
                   >
-                    {label}
+                    <span className={styles.icon}>
+                      <Icon />
+                    </span>
+                    <span className={styles.label}>{label}</span>
                   </NavLink>
                 </li>
               ))}
