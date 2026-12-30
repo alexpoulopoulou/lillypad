@@ -9,3 +9,11 @@ afterEach(() => {
   resetFakeApi()
 })
 afterAll(stopFakeApi)
+
+// jsdom has the dialog element, but can't open or close it.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+}

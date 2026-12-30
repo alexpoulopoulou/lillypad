@@ -1,0 +1,54 @@
+.dialog {
+  width: 100%;
+  max-width: 30rem;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  overflow-y: auto;
+}
+
+.dialog::backdrop {
+  background: rgb(35 64 79 / 40%);
+}
+
+.title {
+  /* Leaves room for the button that closes it. */
+  margin: 0 2.5rem 1rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--color-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.close:hover {
+  background: var(--color-page);
+}
+
+/* On a phone it fills the width, and sits near the thumb. */
+@media (max-width: 39.99rem) {
+  .dialog {
+    max-width: none;
+    margin-bottom: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+}
+
+@media (min-width: 40rem) {
+  .dialog {
+    padding: 1.5rem;
+  }
+}
