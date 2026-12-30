@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
+from functools import cached_property
 from uuid import UUID
 
 import httpx2
@@ -81,10 +82,15 @@ class EnableBankingClient:
         self._app_id = app_id
         self._redirect_uri = redirect_uri
         self._sleep = sleep
-        self._key = RSAKey.import_key(private_key)
+        self._private_key = private_key
         self._http = httpx2.Client(
             base_url=API_URL, timeout=TIMEOUT_SECONDS, transport=transport
         )
+
+    @cached_property
+    def _key(self) -> RSAKey:
+        # Reading a key is slow, so it waits until the first request.
+        return RSAKey.import_key(self._private_key)
 
     def close(self) -> None:
         """Close the connections."""
