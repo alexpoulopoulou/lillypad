@@ -90,3 +90,9 @@ export const overridesQuery = queryOptions({
   queryFn: ({ signal }) =>
     load(api.GET('/api/v1/budget-overrides', { signal })),
 })
+
+/** In the order in which they are tried. */
+export const rulesQuery = queryOptions({
+  queryKey: ['rules'],
+  queryFn: ({ signal }) => load(api.GET('/api/v1/rules', { signal })),
+})

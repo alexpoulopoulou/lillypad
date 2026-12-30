@@ -10,7 +10,7 @@ export type Names = {
 
 export function categoryOf(
   { category_id }: Pick<Transaction, 'category_id'>,
-  { categories }: Names,
+  { categories }: Pick<Names, 'categories'>,
 ): string {
   if (category_id === null) return 'Uncategorised'
   // It isn't there for a moment after somebody added it in another window.
@@ -19,7 +19,7 @@ export function categoryOf(
 
 export function accountOf(
   { account_id }: Pick<Transaction, 'account_id'>,
-  { accounts }: Names,
+  { accounts }: Pick<Names, 'accounts'>,
 ): string {
   if (account_id === null) return 'No account'
   return accounts.find((item) => item.account_id === account_id)?.name ?? '…'

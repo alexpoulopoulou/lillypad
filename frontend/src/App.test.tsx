@@ -19,6 +19,7 @@ beforeEach(() => {
   answer('get', '/api/v1/balances', balances)
   answer('get', '/api/v1/categories', categories)
   answer('get', '/api/v1/transactions', transactions)
+  answer('get', '/api/v1/rules', [])
 })
 
 test.each([
