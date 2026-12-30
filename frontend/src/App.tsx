@@ -5,16 +5,19 @@ import { NotFound } from './screens/NotFound.tsx'
 import { Overview } from './screens/Overview.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { Transactions } from './screens/Transactions.tsx'
+import { Shell } from './shell/Shell.tsx'
 
 export function App() {
   return (
     <Routes>
-      <Route index element={<Overview />} />
-      <Route path="insights" element={<Insights />} />
-      <Route path="balances" element={<Balances />} />
-      <Route path="transactions" element={<Transactions />} />
-      <Route path="settings" element={<Settings />} />
-      <Route path="*" element={<NotFound />} />
+      <Route element={<Shell />}>
+        <Route index element={<Overview />} />
+        <Route path="insights" element={<Insights />} />
+        <Route path="balances" element={<Balances />} />
+        <Route path="transactions" element={<Transactions />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
   )
 }

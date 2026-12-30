@@ -1,3 +1,16 @@
+.page {
+  max-width: 64rem;
+  margin: 0 auto;
+  /* Keeps the end of the content clear of the bar at the bottom of a phone. */
+  padding: 1.5rem 1rem calc(6rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 40rem) {
+  .page {
+    padding: 1.5rem 2rem 3rem;
+  }
+}
+
 /* Only screen readers get this heading: the navigation already shows the name. */
 .heading {
   position: absolute;
