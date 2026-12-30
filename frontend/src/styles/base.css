@@ -6,13 +6,13 @@
   --color-ink: #23404f;
   --color-muted: #4f6875;
   /* Only for the labels in charts: too light for other text. */
-  --color-faint: #838d92;
+  --color-faint: #667177;
   --color-line: #dbe7ec;
   --color-axis: #a9bec8;
   --color-accent: #2f6580;
   --color-on-accent: #ffffff;
   --color-danger: #a8323a;
-  --color-warning: #a8690f;
+  --color-warning: #935a0a;
 
   --chart-expenses: #e2a365;
   --chart-fixed: #4d4542;
