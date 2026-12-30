@@ -110,17 +110,24 @@ class BankConnectionService:
                 valid_until=consent.access.valid_until,
             )
         )
+        existing = {
+            account.identification_hash: account for account in self.accounts.list_all()
+        }
         for item in shared:
-            account = Account(
-                name=_make_name(item, consent.aspsp.name),
-                bank=consent.aspsp.name,
-                scope=_guess_scope(item, consent.psu_type),
-                identification_hash=item.identification_hash,
-                bank_account_id=str(item.uid),
-                bank_session_id=bank_session.id,
-            )
-            self.accounts.add(account)
-        self.accounts.flush()
+            # An account that was linked before keeps its name, scope and data.
+            account = existing.get(item.identification_hash)
+            if account is None:
+                account = Account(
+                    name=_make_name(item, consent.aspsp.name),
+                    bank=consent.aspsp.name,
+                    scope=_guess_scope(item, consent.psu_type),
+                    identification_hash=item.identification_hash,
+                )
+                existing[item.identification_hash] = account
+            account.bank_account_id = str(item.uid)
+            account.bank_session_id = bank_session.id
+            self.accounts.save(account)
+        self.sessions.close_unused()
 
 
 def _can_be_read(item: AccountData) -> bool:
