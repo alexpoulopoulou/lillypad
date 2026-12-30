@@ -14,7 +14,7 @@ class Runway:
     """How many months the total balance would last.
 
     Attributes:
-        months: `None` without a full month, or without expenses in them.
+        months: `None` without a balance, a full month or expenses.
         month_count: How many full months the average expenses are over.
     """
 
@@ -23,7 +23,7 @@ class Runway:
 
 
 def runway(
-    total_balance: int,
+    total_balance: int | None,
     transactions: Sequence[Transaction],
     current: Month,
     month_count: int,
@@ -33,7 +33,8 @@ def runway(
     Tax payments count as expenses here, because they take real money.
 
     Args:
-        total_balance: The balance of all accounts together.
+        total_balance: The balance of all accounts together. `None` if no
+            balance is known yet.
         transactions: Every transaction since tracking began.
         current: The month of today. It is not full yet, so it doesn't count.
         month_count: How many full months to look back. With a shorter history,
@@ -42,7 +43,7 @@ def runway(
     months = tracked_months(transactions, current.previous())[-month_count:]
     split = split_by_month(transactions, months)
     expenses = sum(cash_expenses(items).total for items in split.values())
-    if expenses <= 0:
+    if total_balance is None or expenses <= 0:
         return Runway(None, len(months))
     # Without any money, it doesn't last at all.
     return Runway(max(0, total_balance) * len(months) / expenses, len(months))
