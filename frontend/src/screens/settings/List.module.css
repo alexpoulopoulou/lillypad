@@ -1,0 +1,63 @@
+/* The lists of Settings: a name with details, and something at the end. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.actions > :only-child {
+  margin-left: auto;
+}
+
+.hint {
+  flex: 1 1 16rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.list li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+button.item:hover {
+  background: var(--color-page);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.end {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
