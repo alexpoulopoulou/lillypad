@@ -2,8 +2,9 @@
 
 from collections.abc import Sequence
 from datetime import date
+from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.orm import joinedload
 
 from backend.models import Account, Transaction
@@ -68,3 +69,20 @@ class TransactionRepository(BaseRepository[Transaction]):
         count = select(func.count()).select_from(Transaction).where(*conditions)
         page = self._page(statement, filters.offset, filters.limit)
         return page, self.session.scalar(count) or 0
+
+    def remove_category(self, category_id: UUID) -> None:
+        """Make the transactions of a category uncategorised.
+
+        The category doesn't count as set by hand any more, so a rule can give
+        them another one.
+        """
+        self.session.execute(
+            update(Transaction)
+            .where(Transaction.category_id == category_id)
+            .values(
+                category_id=None,
+                hand_set_fields=func.array_remove(
+                    Transaction.hand_set_fields, "category_id"
+                ),
+            )
+        )

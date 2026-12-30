@@ -1,8 +1,9 @@
 """Queries on the categorisation rules."""
 
 from collections.abc import Sequence
+from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from backend.models import Rule
 from backend.repositories.base import BaseRepository
@@ -19,3 +20,7 @@ class RuleRepository(BaseRepository[Rule]):
         Rules with the same priority keep the order in which they were added.
         """
         return self.session.scalars(select(Rule).order_by(Rule.priority, Rule.id)).all()
+
+    def delete_of_category(self, category_id: UUID) -> None:
+        """Delete the rules of a category."""
+        self.session.execute(delete(Rule).where(Rule.category_id == category_id))

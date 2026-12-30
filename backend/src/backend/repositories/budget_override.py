@@ -2,8 +2,9 @@
 
 from collections.abc import Sequence
 from datetime import date
+from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from backend.models import BudgetOverride
 from backend.repositories.base import BaseRepository
@@ -22,3 +23,9 @@ class BudgetOverrideRepository(BaseRepository[BudgetOverride]):
             BudgetOverride.month.between(first_month, last_month)
         )
         return self.session.scalars(statement).all()
+
+    def delete_of_category(self, category_id: UUID) -> None:
+        """Delete the overrides of a category."""
+        self.session.execute(
+            delete(BudgetOverride).where(BudgetOverride.category_id == category_id)
+        )
