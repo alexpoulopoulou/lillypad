@@ -4,6 +4,8 @@ A private personal finance app.
 
 - [`backend`](backend/README.md): Python API
 - [`frontend`](frontend/README.md): React app
+- [`backup`](backup/README.md): daily backup of the database, and how to restore it
+- [Deployment](DEPLOYMENT.md): how the app runs on Railway
 
 ## Local database
 
