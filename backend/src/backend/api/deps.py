@@ -163,7 +163,10 @@ def get_balance_service(
 ) -> BalanceService:
     """Build the service of Balances."""
     return BalanceService(
-        settings, AccountRepository(session), BalanceSnapshotRepository(session)
+        settings,
+        AccountRepository(session),
+        BalanceSnapshotRepository(session),
+        TransactionRepository(session),
     )
 
 

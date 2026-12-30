@@ -1,7 +1,7 @@
 from datetime import date
 
 import pytest
-from factories import make_snapshot, save
+from factories import make_income_category, make_snapshot, make_transaction, save
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -70,3 +70,21 @@ def test_change_this_month(user: TestClient) -> None:
 
     # The second account has no balance from before the month.
     assert [card["change"] for card in cards] == [100_00, None, None]
+
+
+@pytest.mark.usefixtures("accounts")
+def test_tax_split_adds_up_to_the_total(user: TestClient, session: Session) -> None:
+    salary = make_income_category()
+    save(
+        session,
+        make_transaction(1_000_00, salary, date(2026, 1, 10)),
+        make_transaction(-100_00, day=date(2026, 2, 10), is_tax_payment=True),
+        # Added by hand for later.
+        make_transaction(1_000_00, salary, date(2026, 3, 21)),
+    )
+
+    body = user.get(URL).json()
+
+    # 30.8% of the salary, minus the payment.
+    assert body["tax"] == {"set_aside": 208_00, "yours_to_use": 192_00}
+    assert sum(body["tax"].values()) == body["total"]
