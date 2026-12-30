@@ -117,6 +117,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "fastgate" },
     { name = "httpx2" },
+    { name = "joserfc" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
@@ -125,7 +126,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "joserfc" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -138,6 +138,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.170.7" },
     { name = "fastgate", specifier = "==0.1.1" },
     { name = "httpx2", specifier = ">=2.18.4" },
+    { name = "joserfc", specifier = ">=1.8.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
@@ -146,7 +147,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "joserfc", specifier = ">=1.8.0" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
