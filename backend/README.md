@@ -35,6 +35,17 @@ uv run alembic revision --autogenerate -m "add the accounts table"
 
 Read the new file in `src/backend/alembic/versions/` before you apply it, because Alembic doesn't see every change. `uv run alembic downgrade -1` undoes the last one.
 
+## Categories
+
+Your own categories and budgets go in `categories.toml`, which git ignores because this repository is public:
+
+```bash
+cp categories.example.toml categories.toml  # Then fill in your categories.
+uv run python -m backend.commands.seed_categories
+```
+
+You can run it again after a change: it updates the categories that exist with the same name. A category that you take out of the file stays in the database.
+
 ## Google sign-in
 
 Sign-in uses [fastgate](https://dpoulopoulos.github.io/fastgate/) with a Google OAuth client. To make the client:
