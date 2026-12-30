@@ -11,6 +11,7 @@ import {
   SelectField,
   TextField,
 } from '../../components/Fields.tsx'
+import { Notice } from '../../components/Notice.tsx'
 import { Form } from '../../components/Form.tsx'
 import type { Cents } from '../../format/money.ts'
 import { scopes } from '../transactions/scopes.ts'
@@ -29,23 +30,39 @@ type Values = {
   is_taxable: boolean
 }
 
-type Props = { onClose: () => void }
+type Props = {
+  /** Leave it out to add a new one. */
+  category?: Schema<'CategoryItem'>
+  onClose: () => void
+}
 
-export function CategoryDialog({ onClose }: Props) {
+export function CategoryDialog({ category, onClose }: Props) {
   const [values, setValues] = useState<Values>({
-    name: '',
-    type: 'variable',
-    default_scope: null,
-    monthly_budget: null,
-    income_source: 'employer',
-    is_taxable: false,
+    name: category?.name ?? '',
+    type: category?.type ?? 'variable',
+    default_scope: category?.default_scope ?? null,
+    monthly_budget: category?.monthly_budget ?? null,
+    income_source: category?.income_source ?? 'employer',
+    is_taxable: category?.is_taxable ?? false,
   })
   const save = useMutation({
-    mutationFn: (body: Input) => load(api.POST('/api/v1/categories', { body })),
+    mutationFn: (body: Input) =>
+      category
+        ? load(
+            api.PUT('/api/v1/categories/{category_id}', {
+              params: { path: { category_id: category.id } },
+              body,
+            }),
+          )
+        : load(api.POST('/api/v1/categories', { body })),
     onSuccess: onClose,
   })
   const errors = fieldErrors(save.error)
   const isIncome = values.type === 'income'
+  const changesPast =
+    category !== undefined &&
+    (values.type !== category.type ||
+      (isIncome && values.is_taxable !== category.is_taxable))
   const change = (changes: Partial<Values>) =>
     setValues({ ...values, ...changes })
 
@@ -60,7 +77,10 @@ export function CategoryDialog({ onClose }: Props) {
   }
 
   return (
-    <Dialog title="Add category" onClose={onClose}>
+    <Dialog
+      title={category ? 'Change category' : 'Add category'}
+      onClose={onClose}
+    >
       <Form
         onSubmit={submit}
         error={save.error}
@@ -128,6 +148,12 @@ export function CategoryDialog({ onClose }: Props) {
           error={errors.default_scope}
           options={[{ value: '', label: 'Same as the account' }, ...scopes]}
         />
+        {changesPast && (
+          <Notice>
+            This also changes the figures of the past, because they are always
+            worked out again.
+          </Notice>
+        )}
       </Form>
     </Dialog>
   )
