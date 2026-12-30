@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from fastgate import User, current_user
 
 from backend.api.errors import ErrorStatuses
@@ -44,3 +44,19 @@ def get_allowed_user(
 
 
 AllowedUserDep = Annotated[User, Depends(get_allowed_user)]
+
+
+def require_same_origin(request: Request) -> None:
+    """Refuse a change that a page of another site sent.
+
+    The session cookie is `SameSite=Lax`, so a browser still sends it with a
+    form on another subdomain. A browser sets this header itself, and a page
+    can't change it. A client that is not a browser doesn't send it.
+
+    Raises:
+        HTTPException: With the status 403 if the request came from another site.
+    """
+    is_change = request.method not in ("GET", "HEAD", "OPTIONS")
+    site = request.headers.get("Sec-Fetch-Site", "same-origin")
+    if is_change and site not in ("same-origin", "none"):
+        raise HTTPException(403, "The request came from another site.")
