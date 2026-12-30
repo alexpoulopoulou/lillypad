@@ -1,7 +1,8 @@
 import logging
 import time
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
+from email.utils import format_datetime
 from typing import Any
 from uuid import UUID
 
@@ -35,8 +36,14 @@ JANUARY = (date(2026, 1, 1), date(2026, 1, 31))
 
 def make_client(
     answer: Callable[[httpx2.Request], httpx2.Response],
+    waits: list[float] | None = None,
 ) -> EnableBankingClient:
-    return EnableBankingClient("app", PEM, transport=httpx2.MockTransport(answer))
+    return EnableBankingClient(
+        "app",
+        PEM,
+        transport=httpx2.MockTransport(answer),
+        sleep=(waits if waits is not None else []).append,
+    )
 
 
 def test_requests_are_signed() -> None:
@@ -220,3 +227,75 @@ def test_endless_pages_stop() -> None:
 
     with pytest.raises(BankConnectionError, match="too many pages"):
         client.get_transactions(ACCOUNT, *JANUARY)
+
+
+def run(*answers: httpx2.Response | None) -> tuple[list[float], int]:
+    """Read the banks with these answers, where `None` is a timeout.
+
+    Returns:
+        The waits between the attempts, and how many answers are left.
+    """
+    left = list(answers)
+    waits: list[float] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        following = left.pop(0)
+        if following is None:
+            raise httpx2.ReadTimeout("Too slow.")
+        return following
+
+    make_client(answer, waits).list_banks("GR")
+    return waits, len(left)
+
+
+def success() -> httpx2.Response:
+    return httpx2.Response(200, json={"aspsps": []})
+
+
+def test_success_after_retries() -> None:
+    limited = httpx2.Response(429, json={"error": "OTHER"})
+
+    assert run(httpx2.Response(503), None, limited, success()) == ([1, 2, 4], 0)
+
+
+def test_retry_after_is_respected() -> None:
+    soon = format_datetime(datetime.now(UTC) + timedelta(seconds=20), usegmt=True)
+    waits, _ = run(
+        httpx2.Response(429, headers={"Retry-After": "7"}),
+        httpx2.Response(503, headers={"Retry-After": soon}),
+        httpx2.Response(503, headers={"Retry-After": "nonsense"}),
+        success(),
+    )
+
+    assert waits[0] == 7
+    assert 15 < waits[1] <= 20
+    assert waits[2] == 4
+
+
+def test_giving_up() -> None:
+    waits: list[float] = []
+    client = make_client(lambda _: httpx2.Response(502), waits)
+
+    with pytest.raises(BankConnectionError, match="502"):
+        client.list_banks("GR")
+
+    assert waits == [1, 2, 4]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx2.Response(400, json={"error": "WRONG_REQUEST_PARAMETERS"}),
+        httpx2.Response(401, json={"error": "EXPIRED_SESSION"}),
+        # The limit of the bank for the whole day.
+        httpx2.Response(429, json={"error": "ASPSP_RATE_LIMIT_EXCEEDED"}),
+        httpx2.Response(429, headers={"Retry-After": "3600"}),
+    ],
+)
+def test_these_are_not_retried(answer: httpx2.Response) -> None:
+    waits: list[float] = []
+
+    with pytest.raises(BankConnectionError):
+        make_client(lambda _: answer, waits).list_banks("GR")
+
+    assert waits == []

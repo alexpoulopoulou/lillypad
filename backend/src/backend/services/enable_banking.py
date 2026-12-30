@@ -6,8 +6,9 @@ get into a log or an error message.
 
 import re
 import time
-from collections.abc import Mapping
-from datetime import date
+from collections.abc import Callable, Mapping
+from datetime import UTC, date, datetime
+from email.utils import parsedate_to_datetime
 from uuid import UUID
 
 import httpx2
@@ -33,6 +34,10 @@ from backend.models.bank_data import (
 API_URL = "https://api.enablebanking.com"
 TOKEN_SECONDS = 300
 TIMEOUT_SECONDS = 30
+MAX_ATTEMPTS = 4
+FIRST_DELAY_SECONDS = 1.0
+# A user waits for the answer, so a longer wait counts as a failure.
+MAX_DELAY_SECONDS = 30.0
 
 # Every total of the app is in euros.
 CURRENCY = "EUR"
@@ -58,6 +63,7 @@ class EnableBankingClient:
         app_id: str,
         private_key: str,
         transport: httpx2.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         """Create the client.
 
@@ -65,8 +71,10 @@ class EnableBankingClient:
             app_id: The ID of the application at Enable Banking.
             private_key: Its RSA key, in the PEM format.
             transport: Sends the requests. The tests replace it.
+            sleep: Waits this many seconds. The tests replace it.
         """
         self._app_id = app_id
+        self._sleep = sleep
         self._key = RSAKey.import_key(private_key)
         self._http = httpx2.Client(
             base_url=API_URL, timeout=TIMEOUT_SECONDS, transport=transport
@@ -127,10 +135,19 @@ class EnableBankingClient:
     ) -> httpx2.Response:
         """Send a request, and return the answer if it is a success.
 
+        A problem that can pass is tried again, with a longer wait each time.
+
         Raises:
             BankConnectionError: If there is no answer, or it is an error.
         """
-        answer = self._send(method, path, params, body)
+        delay = FIRST_DELAY_SECONDS
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            answer = self._send(method, path, params, body)
+            wait = _get_wait(method, answer, delay)
+            if wait is None or attempt == MAX_ATTEMPTS:
+                break
+            self._sleep(wait)
+            delay *= 2
         if answer is None:
             raise BankConnectionError("Enable Banking did not answer. Try again later.")
         if not answer.is_success:
@@ -220,3 +237,39 @@ def _to_transaction(data: TransactionData) -> BankTransaction:
 def _clean(text: str) -> str:
     """Join the spaces, and remove a character that the database can't store."""
     return " ".join(text.replace("\x00", "").split())
+
+
+def _get_wait(
+    method: str, answer: httpx2.Response | None, delay: float
+) -> float | None:
+    """Return how long to wait before the next attempt, or `None` for no attempt."""
+    # The first attempt may have worked, and only a read can safely run twice.
+    is_read = method == "GET"
+    if answer is None:
+        return delay if is_read else None
+    is_limited = answer.status_code == httpx2.codes.TOO_MANY_REQUESTS
+    is_broken = answer.is_server_error or (
+        answer.status_code == httpx2.codes.REQUEST_TIMEOUT
+    )
+    if not is_limited and not (is_broken and is_read):
+        return None
+    wanted = _get_retry_after(answer)
+    if wanted is None:
+        # The limit of a bank is for the whole day, so a short wait can't help.
+        is_daily = _get_error_code(answer) == "ASPSP_RATE_LIMIT_EXCEEDED"
+        return None if is_daily else delay
+    return wanted if wanted <= MAX_DELAY_SECONDS else None
+
+
+def _get_retry_after(answer: httpx2.Response) -> float | None:
+    """Read the header, which holds seconds or a date."""
+    value = answer.headers.get("Retry-After", "")
+    if value.isdecimal():
+        return float(value)
+    try:
+        moment = parsedate_to_datetime(value)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return max(0.0, (moment - datetime.now(UTC)).total_seconds())
