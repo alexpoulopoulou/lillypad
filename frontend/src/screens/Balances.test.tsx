@@ -29,3 +29,14 @@ test('can try again after an error', async () => {
     await screen.findByRole('heading', { name: 'Total balance' }),
   ).toBeInTheDocument()
 })
+
+test('has a card for each account', async () => {
+  answer('get', '/api/v1/balances', balances)
+  renderApp(<Balances />)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Daily' }),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Studio' })).toBeInTheDocument()
+  expect(screen.getByText(/since 1 Dec$/)).toBeInTheDocument()
+})
