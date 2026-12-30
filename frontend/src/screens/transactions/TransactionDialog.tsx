@@ -5,12 +5,13 @@ import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { Button } from '../../components/Button.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
-import { SelectField } from '../../components/Fields.tsx'
+import { SelectField, TextField } from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
 import { findChanges } from './changes.ts'
 import { accountOf, describe, type Names } from './names.ts'
+import { scopes } from './scopes.ts'
 import styles from './TransactionDialog.module.css'
 
 type Props = {
@@ -23,6 +24,8 @@ type Props = {
 export function TransactionDialog({ transaction, names, onClose }: Props) {
   const [values, setValues] = useState({
     category_id: transaction.category_id,
+    scope: transaction.scope,
+    note: transaction.note,
   })
   const save = useMutation({
     mutationFn: (body: Schema<'TransactionChange'>) =>
@@ -68,6 +71,21 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
               label: name,
             })),
           ]}
+        />
+        <SelectField
+          label="Scope"
+          value={values.scope}
+          onChange={(scope) =>
+            change({ scope: scope === 'business' ? 'business' : 'private' })
+          }
+          error={errors.scope}
+          options={scopes}
+        />
+        <TextField
+          label="Note"
+          value={values.note ?? ''}
+          onChange={(note) => change({ note: note || null })}
+          error={errors.note}
         />
       </Form>
     </Dialog>
