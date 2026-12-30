@@ -1,10 +1,18 @@
-import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import styles from './Loaded.module.css'
 import { LoadError, Loading } from './States.tsx'
 
+/** The part of a query that this needs. A query with pages has it too. */
+type Query<Data> = {
+  data: Data | undefined
+  error: Error | null
+  isFetching: boolean
+  isPlaceholderData: boolean
+  refetch: () => unknown
+}
+
 type Props<Data> = {
-  query: UseQueryResult<Data>
+  query: Query<Data>
   /** For the layout of the content. */
   className?: string
   children: (data: Data) => ReactNode

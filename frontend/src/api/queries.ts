@@ -1,4 +1,8 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query'
 import type { Period } from '../period/period.ts'
 import { api, load } from './client.ts'
 
@@ -30,3 +34,26 @@ export const balancesQuery = queryOptions({
   queryKey: ['balances'],
   queryFn: ({ signal }) => load(api.GET('/api/v1/balances', { signal })),
 })
+
+export const categoriesQuery = queryOptions({
+  queryKey: ['categories'],
+  queryFn: ({ signal }) => load(api.GET('/api/v1/categories', { signal })),
+})
+
+export const transactionsQuery = () =>
+  infiniteQueryOptions({
+    queryKey: ['transactions'],
+    queryFn: ({ pageParam, signal }) =>
+      load(
+        api.GET('/api/v1/transactions', {
+          params: { query: { offset: pageParam } },
+          signal,
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: ({ total }, pages) => {
+      const count = pages.reduce((sum, { items }) => sum + items.length, 0)
+      return count < total ? count : undefined
+    },
+    placeholderData: keepPreviousData,
+  })
