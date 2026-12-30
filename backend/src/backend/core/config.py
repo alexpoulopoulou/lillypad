@@ -20,6 +20,7 @@ class Settings(BaseSettings):
         google_redirect_uri: The URL of the sign-in callback, exactly as in the
             Google client. With HTTPS, the session cookie is only sent over HTTPS.
         session_secret: The key that signs the session cookie.
+        allowed_email: The email address of the only account that can use the app.
     """
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
     google_client_secret: SecretStr = Field(min_length=1)
     google_redirect_uri: str = Field(pattern=r"^https?://.+/api/v1/auth/callback$")
     session_secret: SecretStr = Field(min_length=32)
+    allowed_email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")
 
 
 def load_settings() -> Settings:

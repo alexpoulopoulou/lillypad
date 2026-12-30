@@ -12,6 +12,7 @@ ENVIRONMENT = {
     "GOOGLE_CLIENT_SECRET": "hidden-client-secret",
     "GOOGLE_REDIRECT_URI": "http://localhost:8000/api/v1/auth/callback",
     "SESSION_SECRET": "hidden-session-secret-of-32-characters",
+    "ALLOWED_EMAIL": "me@example.com",
 }
 
 

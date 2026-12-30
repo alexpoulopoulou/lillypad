@@ -19,6 +19,7 @@ def settings() -> Settings:
         google_client_secret=SecretStr("test-client-secret"),
         google_redirect_uri="https://testserver/api/v1/auth/callback",
         session_secret=SecretStr("a-session-secret-for-the-tests-only"),
+        allowed_email="me@example.com",
     )
 
 

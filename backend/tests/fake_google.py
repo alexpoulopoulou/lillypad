@@ -5,6 +5,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx2
+from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 
@@ -76,3 +77,12 @@ class FakeGoogle(httpx2.MockTransport):
         }
         id_token = jwt.encode({"alg": "RS256", "kid": "1"}, claims, SIGNING_KEY)
         return {"access_token": "token", "token_type": "Bearer", "id_token": id_token}
+
+
+def sign_in(client: TestClient, google: FakeGoogle) -> None:
+    """Sign the account of the fake Google in to the app."""
+    login = client.get("/api/v1/auth/login")
+    assert login.status_code == 302
+    callback = client.get(google.approve(login.headers["location"]))
+    assert callback.status_code == 303
+    assert callback.headers["location"] == "/"
