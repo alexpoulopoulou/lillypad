@@ -10,6 +10,7 @@ from fastgate import Provider, ProviderConfig, add_session_middleware
 from backend.api.errors import register_error_handlers
 from backend.api.frontend import FrontendFiles
 from backend.api.main import create_api_router, error_mappings
+from backend.api.security_headers import SecurityHeadersMiddleware
 from backend.core.config import Settings, load_settings
 from backend.core.db import create_db_engine
 from backend.services.enable_banking import create_bank_client
@@ -55,6 +56,7 @@ def create_app(
         secret_key=settings.session_secret.get_secret_value(),
         https_only=settings.google_redirect_uri.startswith("https://"),
     )
+    app.add_middleware(SecurityHeadersMiddleware)
     google = Provider(
         ProviderConfig(
             issuer=GOOGLE_ISSUER,
