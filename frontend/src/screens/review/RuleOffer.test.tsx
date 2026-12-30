@@ -76,3 +76,46 @@ test('says when saving failed', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('be empty')
   expect(onDone).not.toHaveBeenCalled()
 })
+
+const APPLY = '/api/v1/rules/{rule_id}/apply'
+
+async function save() {
+  answer('post', URL, rule)
+  const { container, onDone } = open()
+  click('Save rule')
+  await screen.findByRole('heading', { name: 'The rule is saved' })
+  expect(onDone).not.toHaveBeenCalled()
+  return { container, onDone }
+}
+
+test.each([
+  [3, '3 transactions now have a category.'],
+  [1, '1 transaction now has a category.'],
+])('applies the rule to %i earlier transactions', async (changed, message) => {
+  const requests = answer('post', APPLY, { changed })
+  const { onDone } = await save()
+
+  click('Apply it to them')
+
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(requests[0].url).toContain(rule.id)
+  click('Continue')
+  expect(onDone).toHaveBeenCalled()
+})
+
+test('can leave earlier transactions as they are', async () => {
+  const { onDone } = await save()
+
+  click('Not now')
+
+  expect(onDone).toHaveBeenCalled()
+})
+
+test('says when applying failed', async () => {
+  refuse('post', APPLY, 404, 'The rule does not exist.')
+  await save()
+
+  click('Apply it to them')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('does not exist')
+})
