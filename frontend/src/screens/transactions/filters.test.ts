@@ -6,8 +6,10 @@ const id = '00000000-0000-4000-8000-000000000001'
 test.each([
   ['', {}],
   [`category_id=${id}`, { category_id: id }],
+  [`account_id=${id}&scope=business`, { account_id: id, scope: 'business' }],
   // Not valid.
   ['category_id=books', {}],
+  ['account_id=1&scope=both', {}],
   ['color=blue', {}],
 ])('reads "%s"', (query, filters) => {
   expect(readFilters(new URLSearchParams(query))).toEqual(filters)
