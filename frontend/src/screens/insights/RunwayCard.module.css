@@ -1,0 +1,77 @@
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
+.months {
+  margin-top: 0.25rem;
+  font-size: 3rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.months span {
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+
+/* The tinted part reaches the edges of the card. Its top edge is the ledge that
+   the cat naps on, and the space below keeps its legs clear of the text. */
+.lower {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  margin: 3.25rem -1rem -1rem;
+  padding: 5.5rem 1rem 0.5rem;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: color-mix(in srgb, var(--color-page) 50%, transparent);
+  font-size: 0.875rem;
+}
+
+/* The ledge of the drawing is at a third of its height. */
+.cat {
+  position: absolute;
+  top: -2.5rem;
+  right: 1rem;
+  height: 7.5rem;
+}
+
+.reason {
+  padding: 0.625rem 0;
+  color: var(--color-muted);
+}
+
+.basis div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+}
+
+.basis div + div {
+  border-top: 1px solid var(--color-line);
+}
+
+.basis dt {
+  color: var(--color-muted);
+}
+
+.basis dd {
+  font-weight: 500;
+  text-align: right;
+}
+
+@media (min-width: 40rem) {
+  .lower {
+    margin: 3.25rem -1.5rem -1.5rem;
+    padding: 5.5rem 1.5rem 1rem;
+  }
+
+  .cat {
+    right: 1.5rem;
+  }
+}

@@ -6,6 +6,7 @@ import { PeriodPicker } from '../period/PeriodPicker.tsx'
 import { usePeriod } from '../period/usePeriod.ts'
 import { WealthCard } from './insights/WealthCard.tsx'
 import { CashFlowCard } from './insights/CashFlowCard.tsx'
+import { RunwayCard } from './insights/RunwayCard.tsx'
 import styles from './Insights.module.css'
 
 /** How the money develops, and where it goes. */
@@ -23,6 +24,7 @@ export function Insights() {
           <>
             <WealthCard wealth={insights.wealth} className={styles.full} />
             <CashFlowCard insights={insights} className={styles.wide} />
+            <RunwayCard runway={insights.runway} />
           </>
         )}
       </Loaded>
