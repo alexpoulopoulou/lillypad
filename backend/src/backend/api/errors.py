@@ -56,6 +56,9 @@ def register_error_handlers(app: FastAPI, mappings: Iterable[ErrorStatuses]) -> 
 def _handle_http_error(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, HTTPException)
     detail: object = error.detail
+    if isinstance(detail, dict):
+        # The errors of fastgate are an object with this text.
+        detail = detail.get("error_description")
     if not isinstance(detail, str):
         detail = HTTPStatus(error.status_code).phrase
     return _respond(error.status_code, detail, headers=error.headers)
