@@ -3,13 +3,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
   margin-bottom: 1rem;
-}
-
-.actions > :only-child {
-  margin-left: auto;
 }
 
 .hint {

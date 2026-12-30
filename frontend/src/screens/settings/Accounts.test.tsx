@@ -5,6 +5,7 @@ import { balances } from '../../test/answers.ts'
 import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { Accounts } from './Accounts.tsx'
+import { SyncResult } from './SyncResult.tsx'
 
 const URL = '/api/v1/balances'
 
@@ -107,4 +108,60 @@ test('says when the name is refused', async () => {
       'Too short.',
     ),
   )
+})
+
+const SYNC = '/api/v1/bank/sync'
+
+async function sync() {
+  open([daily, studio])
+  await screen.findAllByRole('listitem')
+  click('Sync now')
+}
+
+test.each([
+  [0, 0, 'No new transactions.'],
+  [1, 0, '1 new transaction.'],
+  [3, 2, '5 new transactions.'],
+])('says how many are new: %i and %i', async (first, second, message) => {
+  answer('post', SYNC, [
+    { account_id: '1', name: 'Daily', added: first, error: null },
+    { account_id: '2', name: 'Studio', added: second, error: null },
+  ])
+  await sync()
+
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(screen.queryByText(/can take a minute/)).not.toBeInTheDocument()
+})
+
+test('says that a sync is running', () => {
+  renderApp(<SyncResult running error={null} results={undefined} />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('can take a minute')
+})
+
+test('says which account failed', async () => {
+  answer('post', SYNC, [
+    { account_id: '1', name: 'Daily', added: 2, error: null },
+    { account_id: '2', name: 'Studio', added: 0, error: 'No answer.' },
+  ])
+  await sync()
+
+  expect(await screen.findByText('2 new transactions.')).toBeInTheDocument()
+  expect(screen.getByText('Studio: No answer.')).toBeInTheDocument()
+})
+
+test('says when a sync is running already', async () => {
+  refuse('post', SYNC, 409, 'A sync is already running.')
+  await sync()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('already running')
+})
+
+test('has nothing to sync without a bank', async () => {
+  open([])
+  await screen.findByText('No bank is linked yet.')
+
+  expect(
+    screen.queryByRole('button', { name: 'Sync now' }),
+  ).not.toBeInTheDocument()
 })
