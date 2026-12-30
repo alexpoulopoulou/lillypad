@@ -1,9 +1,15 @@
 from datetime import date
 
-from factories import make_expense_category, make_income_category
+from factories import make_expense_category, make_income_category, make_transaction
 
 from backend.models import BudgetOverride
-from backend.services.metrics.budget import planned_budgets
+from backend.services.metrics.budget import (
+    BudgetLine,
+    BudgetRow,
+    budget_table,
+    planned_budgets,
+)
+from backend.services.metrics.expenses import spending
 from backend.services.metrics.months import Month
 from backend.services.metrics.periods import Period
 
@@ -38,3 +44,25 @@ def test_override_replaces_the_budget_of_its_month_only() -> None:
     planned = planned_budgets([FOOD, RENT], overrides, [JANUARY, FEBRUARY])
 
     assert planned == {FOOD.id: 100_00, RENT.id: 1_100_00}
+
+
+def test_table_compares_the_plan_with_the_spending() -> None:
+    transactions = [
+        make_transaction(-130_00, FOOD),
+        make_transaction(10_00, FOOD),
+        make_transaction(-7_00),
+        make_transaction(1_000_00, SALARY),
+        make_transaction(-50_00, is_tax_payment=True),
+        make_transaction(-50_00, is_transfer=True),
+    ]
+
+    table = budget_table([RENT, SALARY, FOOD], [], [JANUARY], transactions)
+
+    assert table.rows == [
+        BudgetRow(100_00, 120_00, FOOD.id, "Food"),
+        BudgetRow(500_00, 0, RENT.id, "Rent"),
+        BudgetRow(0, 7_00, None, None),
+    ]
+    assert [row.remaining for row in table.rows] == [-20_00, 500_00, -7_00]
+    assert table.total == BudgetLine(planned=600_00, actual=127_00)
+    assert table.total.actual == spending(transactions).total
