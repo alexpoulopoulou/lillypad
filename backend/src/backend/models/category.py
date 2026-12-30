@@ -1,5 +1,6 @@
 """Categories of transactions."""
 
+from dataclasses import dataclass
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint
@@ -58,3 +59,15 @@ class Category(PrimaryKeyMixin, Base):
     monthly_budget: Mapped[Cents | None]
     is_taxable: Mapped[bool] = mapped_column(default=False)
     income_source: Mapped[IncomeSource | None]
+
+
+@dataclass(frozen=True)
+class CategoryData:
+    """The values of a category. The field names are the ones of `Category`."""
+
+    name: str
+    type: CategoryType
+    default_scope: Scope | None = None
+    monthly_budget: int | None = None
+    is_taxable: bool = False
+    income_source: IncomeSource | None = None

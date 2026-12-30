@@ -29,3 +29,6 @@ htmlcov/
 
 # Node
 node_modules/
+
+# Real categories and budgets
+/backend/categories.toml
