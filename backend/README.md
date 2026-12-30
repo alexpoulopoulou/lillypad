@@ -4,14 +4,19 @@ A FastAPI app, managed with [uv](https://docs.astral.sh/uv/).
 
 ## Run
 
-From this folder:
+Start the [local database](../README.md#local-database) first. Then, from this folder:
 
 ```bash
+cp .env.example .env  # The first time only.
 uv sync
 uv run uvicorn --factory backend.main:create_app --reload
 ```
 
 Then open <http://localhost:8000/api/v1/health>. The API docs are at <http://localhost:8000/api/v1/docs>.
+
+## Configuration
+
+The app reads its configuration from environment variables or from `.env`, which git ignores. [`.env.example`](.env.example) lists every setting. The app doesn't start when a value is missing or not valid.
 
 ## Check
 
