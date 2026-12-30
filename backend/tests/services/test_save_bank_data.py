@@ -3,13 +3,13 @@ from datetime import date
 
 import pytest
 from factories import make_account, make_expense_category, save
+from fake_bank import FakeEnableBanking
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sync_service import make_sync_service
 
 from backend.models import Account, BalanceSnapshot, Scope, Transaction
 from backend.models.bank_data import BankTransaction
-from backend.repositories.balance_snapshot import BalanceSnapshotRepository
-from backend.repositories.transaction import TransactionRepository
 from backend.services.bank_sync import BankSyncService
 
 DAY = date(2026, 1, 15)
@@ -19,9 +19,7 @@ WITHOUT_ID = replace(WITH_ID, reference=None)
 
 @pytest.fixture
 def service(session: Session) -> BankSyncService:
-    return BankSyncService(
-        TransactionRepository(session), BalanceSnapshotRepository(session)
-    )
+    return make_sync_service(session, FakeEnableBanking())
 
 
 @pytest.fixture

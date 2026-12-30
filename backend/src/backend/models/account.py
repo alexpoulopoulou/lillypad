@@ -1,9 +1,10 @@
 """Bank accounts."""
 
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.models.base import Base
@@ -27,6 +28,7 @@ class Account(PrimaryKeyMixin, Base):
             It is a new one after each link.
         identification_hash: The ID that stays the same after each link.
         bank_session_id: The consent that the account is read with.
+        last_synced_at: When the last successful sync started.
     """
 
     __tablename__ = "account"
@@ -40,3 +42,4 @@ class Account(PrimaryKeyMixin, Base):
     bank_session_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("bank_session.id", ondelete="SET NULL")
     )
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

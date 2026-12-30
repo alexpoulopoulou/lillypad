@@ -20,6 +20,10 @@ class FakeEnableBanking(httpx2.MockTransport):
     Attributes:
         links: The body of every request to link a bank.
         accounts: The accounts that the user shares.
+        balances: The balance of each account, by identification hash.
+        transactions: The same for its transactions.
+        errors: The same for the error code to answer with.
+        periods: The days of every request for transactions.
         error: The error code to answer every request with, if there is one.
     """
 
@@ -28,6 +32,11 @@ class FakeEnableBanking(httpx2.MockTransport):
         self.links: list[dict[str, Any]] = []
         self.accounts = [make_account_data("one")]
         self.error: str | None = None
+        self.balances: dict[str, str] = {}
+        self.transactions: dict[str, list[dict[str, Any]]] = {}
+        self.errors: dict[str, str] = {}
+        self.periods: list[tuple[str, str]] = []
+        self._hashes: dict[str, str] = {}
         self._codes: dict[str, dict[str, Any]] = {}
 
     def approve(self) -> dict[str, str]:
@@ -36,6 +45,12 @@ class FakeEnableBanking(httpx2.MockTransport):
         code = f"code-{len(self._codes)}"
         self._codes[code] = link
         return {"code": code, "state": link["state"]}
+
+    def open_account(self, identification_hash: str) -> str:
+        """Return a new ID to read an account with."""
+        uid = str(uuid4())
+        self._hashes[uid] = identification_hash
+        return uid
 
     def _answer(self, request: httpx2.Request) -> httpx2.Response:
         token = request.headers["Authorization"].removeprefix("Bearer ")
@@ -52,6 +67,8 @@ class FakeEnableBanking(httpx2.MockTransport):
             return httpx2.Response(200, json={"url": url})
         if path == "/sessions":
             return self._create_session(json.loads(request.content)["code"])
+        if path.startswith("/accounts/"):
+            return self._read_account(request)
         return httpx2.Response(404)
 
     def _create_session(self, code: str) -> httpx2.Response:
@@ -61,12 +78,33 @@ class FakeEnableBanking(httpx2.MockTransport):
         body = {
             "session_id": f"session-{uuid4()}",
             # The IDs of the accounts are new in every session.
-            "accounts": [item | {"uid": str(uuid4())} for item in self.accounts],
+            "accounts": [
+                item | {"uid": self.open_account(item["identification_hash"])}
+                for item in self.accounts
+            ],
             "aspsp": link["aspsp"],
             "psu_type": link["psu_type"],
             "access": {"valid_until": link["access"]["valid_until"]},
         }
         return httpx2.Response(200, json=body)
+
+    def _read_account(self, request: httpx2.Request) -> httpx2.Response:
+        _, _, uid, data = request.url.path.split("/")
+        name = self._hashes[uid]
+        if name in self.errors:
+            return _fail(self.errors[name])
+        if data == "balances":
+            amount = {"currency": "EUR", "amount": self.balances.get(name, "0")}
+            balance = {"balance_type": "CLBD", "balance_amount": amount}
+            return httpx2.Response(200, json={"balances": [balance]})
+        first, last = (request.url.params[key] for key in ("date_from", "date_to"))
+        self.periods.append((first, last))
+        items = [
+            item
+            for item in self.transactions.get(name, [])
+            if first <= item["booking_date"] <= last
+        ]
+        return httpx2.Response(200, json={"transactions": items})
 
     def _list_banks(self, country: str) -> httpx2.Response:
         names = {"First Bank": 180, "Short Bank": 90} if country == "GR" else {}
@@ -102,3 +140,17 @@ def link_bank(client: TestClient, bank: FakeEnableBanking, **new: str) -> None:
     assert start.status_code == 200, start.text
     end = client.get("/api/v1/bank/callback", params=bank.approve())
     assert end.status_code == 303, end.text
+
+
+def make_transaction_data(
+    day: str, amount: str, reference: str | None = None, text: str = "Card"
+) -> dict[str, Any]:
+    """Make a transaction. An amount below zero is money that went out."""
+    return {
+        "entry_reference": reference,
+        "transaction_amount": {"currency": "EUR", "amount": amount.lstrip("-")},
+        "credit_debit_indicator": "DBIT" if amount.startswith("-") else "CRDT",
+        "status": "BOOK",
+        "booking_date": day,
+        "remittance_information": [text],
+    }
