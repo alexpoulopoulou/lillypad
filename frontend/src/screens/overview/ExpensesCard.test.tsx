@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { overview } from '../../test/answers.ts'
 import { ExpensesCard } from './ExpensesCard.tsx'
@@ -19,4 +19,16 @@ test('has another title when the period is not one month', () => {
   render(<ExpensesCard overview={{ ...overview, period }} />)
 
   expect(screen.getByRole('heading', { name: 'Expenses' })).toBeInTheDocument()
+})
+
+test('shows the expenses of each month by type', () => {
+  render(<ExpensesCard overview={overview} />)
+
+  expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3)
+
+  const chart = screen.getByRole('group', { name: 'Expenses' })
+  fireEvent.keyDown(chart, { key: 'Home' })
+  expect(chart).toHaveTextContent(
+    /January 2026\s*700\s€ Fixed\s*180\s€ Variable\s*20\s€ Uncategorised\s*900\s€ Total/,
+  )
 })
