@@ -1,19 +1,25 @@
 import { area, line } from 'd3-shape'
-import type { Month } from '../format/dates.ts'
-import { type Cents, formatEuro } from '../format/money.ts'
+import { formatEuro } from '../format/money.ts'
 import styles from './AreaChart.module.css'
 import { ChartTable } from './ChartTable.tsx'
 import { MonthChart } from './MonthChart.tsx'
+import type { MonthAmounts, Series } from './series.ts'
 
-type Props = {
+type Props<Extra extends string> = {
   /** Says what the chart shows, for screen readers. */
   label: string
   /** `null` stands for no data, and leaves a gap in the line. */
-  data: readonly { month: Month; total: Cents | null }[]
+  data: readonly MonthAmounts<'total' | NoInfer<Extra>>[]
+  /** Other amounts, which only the table shows. */
+  extra?: readonly Pick<Series<Extra>, 'id' | 'label'>[]
 }
 
 /** A line with a light fill, and the amount of the last month above it. */
-export function AreaChart({ label, data }: Props) {
+export function AreaChart<Extra extends string = never>({
+  label,
+  data,
+  extra = [],
+}: Props<Extra>) {
   const lastIndex = data.findLastIndex(({ total }) => total !== null)
   const last = data[lastIndex]?.total ?? 0
 
@@ -73,7 +79,10 @@ export function AreaChart({ label, data }: Props) {
           )
         }}
       </MonthChart>
-      <ChartTable data={data} series={[{ id: 'total', label: 'Total' }]} />
+      <ChartTable
+        data={data}
+        series={[...extra, { id: 'total', label: 'Total' }]}
+      />
     </figure>
   )
 }
