@@ -17,3 +17,15 @@ class AccountRepository(BaseRepository[Account]):
         """Return every account by name."""
         statement = select(Account).order_by(Account.name, Account.id)
         return self.session.scalars(statement).all()
+
+    def list_linked(self) -> Sequence[Account]:
+        """Return the accounts that can be read from a bank, by name."""
+        statement = (
+            select(Account)
+            .where(
+                Account.bank_account_id.is_not(None),
+                Account.bank_session_id.is_not(None),
+            )
+            .order_by(Account.name, Account.id)
+        )
+        return self.session.scalars(statement).all()

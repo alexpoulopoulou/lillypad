@@ -8,6 +8,7 @@ from backend.exceptions.bank import (
     BankLinkError,
     BankNotConfiguredError,
     BankRateLimitError,
+    SyncRunningError,
 )
 from backend.exceptions.base import (
     ConflictError,
@@ -44,6 +45,7 @@ __all__ = [
     "NotFoundError",
     "RuleNotFoundError",
     "ServiceError",
+    "SyncRunningError",
     "TransactionNotFoundError",
     "ValidationError",
 ]
