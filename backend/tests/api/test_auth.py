@@ -1,6 +1,8 @@
 import logging
 from typing import Annotated
+from urllib.parse import parse_qs, urlsplit
 
+import httpx2
 import pytest
 from fake_google import FakeGoogle, sign_in
 from fastapi import Depends, FastAPI
@@ -50,11 +52,42 @@ def test_session_cookie_is_protected(client: TestClient, google: FakeGoogle) -> 
         assert flag in session.lower()
 
 
-def test_callback_without_a_started_sign_in_is_refused(client: TestClient) -> None:
+def test_expired_sign_in_returns_to_the_sign_in_page(client: TestClient) -> None:
+    # The browser no longer has the cookie of the sign-in.
     response = client.get("/api/v1/auth/callback?code=code&state=forged")
 
-    assert response.status_code == 400
-    assert "no values of a sign-in in progress" in response.json()["detail"]
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?error=failed"
+
+
+def test_cancelled_sign_in_returns_to_the_sign_in_page(client: TestClient) -> None:
+    login = client.get("/api/v1/auth/login")
+    state = parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
+
+    response = client.get(
+        "/api/v1/auth/callback",
+        params={
+            "error": "access_denied",
+            "error_description": "From Google",
+            "state": state,
+        },
+    )
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?error=cancelled"
+
+
+def test_unavailable_google_returns_to_the_sign_in_page(settings: Settings) -> None:
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("No connection.", request=request)
+
+    app = create_app(settings, google_transport=httpx2.MockTransport(fail))
+    client = TestClient(app, follow_redirects=False)
+
+    response = client.get("/api/v1/auth/login")
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?error=unavailable"
 
 
 def test_sign_in_works_over_http_in_development(
