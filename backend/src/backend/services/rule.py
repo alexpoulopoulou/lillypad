@@ -5,23 +5,33 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from backend.exceptions import RuleNotFoundError, ValidationError
-from backend.models import Rule, Transaction
-from backend.models.rule_schemas import RuleInput, RuleItem
+from backend.exceptions import (
+    RuleNotFoundError,
+    TransactionNotFoundError,
+    ValidationError,
+)
+from backend.models import Rule, RuleField, Transaction
+from backend.models.rule_schemas import RuleInput, RuleItem, RuleSuggestion
 from backend.repositories.category import CategoryRepository
 from backend.repositories.rule import RuleRepository
-from backend.services.matching import is_match, simplify
+from backend.repositories.transaction import TransactionRepository
+from backend.services.matching import is_match, simplify, suggest_pattern
 
 
 class RuleService:
     """Manages the rules, and puts transactions in categories with them."""
 
     def __init__(
-        self, session: Session, rules: RuleRepository, categories: CategoryRepository
+        self,
+        session: Session,
+        rules: RuleRepository,
+        categories: CategoryRepository,
+        transactions: TransactionRepository,
     ) -> None:
         self.session = session
         self.rules = rules
         self.categories = categories
+        self.transactions = transactions
 
     def list_all(self) -> list[RuleItem]:
         """Return every rule, in the order to try them."""
@@ -69,6 +79,55 @@ class RuleService:
             rules[rule_id].priority = priority
         self.session.commit()
         return self.list_all()
+
+    def suggest(self, transaction_id: UUID) -> RuleSuggestion | None:
+        """Suggest a rule that puts similar transactions in the same category.
+
+        Returns:
+            The suggestion, or `None` if a rule already matches the transaction,
+            or its text has nothing to look for.
+
+        Raises:
+            TransactionNotFoundError: If the transaction does not exist.
+            ValidationError: If it has no category yet.
+        """
+        item = self.transactions.get_by_id(transaction_id)
+        if item is None:
+            raise TransactionNotFoundError
+        if item.category_id is None:
+            raise ValidationError("Choose a category for the transaction first.")
+        if _find(self.rules.list_by_priority(), item) is not None:
+            return None
+        # The name of the other side says more than the description.
+        for field, text in (
+            (RuleField.COUNTERPARTY, item.counterparty),
+            (RuleField.DESCRIPTION, item.description),
+        ):
+            pattern = suggest_pattern(text or "")
+            if pattern is not None and is_match(pattern, field, item):
+                return RuleSuggestion(
+                    field=field,
+                    pattern=pattern,
+                    category_id=item.category_id,
+                    scope=item.scope if "scope" in item.hand_set_fields else None,
+                    match_count=sum(
+                        _needs_category(other) and is_match(pattern, field, other)
+                        for other in self.transactions.list_uncategorised()
+                    ),
+                )
+        return None
+
+    def apply_one(self, rule_id: UUID) -> int:
+        """Apply one rule to the uncategorised transactions that are there.
+
+        Returns:
+            How many transactions got a category.
+
+        Raises:
+            RuleNotFoundError: If the rule does not exist.
+        """
+        rule = self._get(rule_id)
+        return self._apply([rule], self.transactions.list_uncategorised())
 
     def apply_all(self, items: Iterable[Transaction]) -> int:
         """Give each transaction the category of the first rule that matches.

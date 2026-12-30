@@ -37,3 +37,19 @@ class RuleOrder(Schema):
     model_config = ConfigDict(extra="forbid")
 
     rule_ids: list[UUID]
+
+
+class RuleSuggestion(RuleInput):
+    """A rule that would treat similar transactions the same.
+
+    Attributes:
+        match_count: How many uncategorised transactions it would match.
+    """
+
+    match_count: int
+
+
+class RuleResult(Schema):
+    """How many transactions got a category."""
+
+    changed: int
