@@ -71,3 +71,35 @@ test('can try again after an error', async () => {
 
   expect(await screen.findByRole('listitem')).toBeInTheDocument()
 })
+
+test('loads more, until there are no more', async () => {
+  answer('get', URL, { items: [transaction], total: 2 })
+  renderApp(<Transactions />)
+  expect(await screen.findByText('1 of 2 transactions')).toBeInTheDocument()
+
+  const next = answer('get', URL, {
+    items: [{ ...transaction, id: '2', description: 'An older one' }],
+    total: 2,
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+  expect(await screen.findByText('An older one')).toBeInTheDocument()
+  expect(new window.URL(next[0].url).searchParams.get('offset')).toBe('1')
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getByText('2 of 2 transactions')).toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Show more' }),
+  ).not.toBeInTheDocument()
+})
+
+test('keeps the list when loading more failed', async () => {
+  answer('get', URL, { items: [transaction], total: 2 })
+  renderApp(<Transactions />)
+  await screen.findByRole('listitem')
+
+  refuse('get', URL, 422, 'It failed.')
+  fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
+  expect(screen.getByRole('listitem')).toBeInTheDocument()
+})

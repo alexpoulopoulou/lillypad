@@ -1,3 +1,13 @@
 .list li + li {
   border-top: 1px solid var(--color-line);
 }
+
+.end {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
