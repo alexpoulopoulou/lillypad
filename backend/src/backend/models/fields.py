@@ -19,3 +19,6 @@ type AppText = Annotated[
     StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^[^\x00]*$"),
 ]
 """A text in a request, without the spaces around it."""
+
+type Amount = Annotated[int, Field(ge=-1_000_000_000_00, le=1_000_000_000_00)]
+"""An amount in a request, in cents. The limits are a billion euros."""

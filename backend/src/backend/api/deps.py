@@ -177,7 +177,10 @@ BalanceServiceDep = Annotated[BalanceService, Depends(get_balance_service)]
 def get_transaction_service(session: SessionDep) -> TransactionService:
     """Build the service of the transactions."""
     return TransactionService(
-        session, TransactionRepository(session), CategoryRepository(session)
+        session,
+        TransactionRepository(session),
+        CategoryRepository(session),
+        AccountRepository(session),
     )
 
 

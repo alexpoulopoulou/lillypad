@@ -4,14 +4,21 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from backend.exceptions import TransactionNotFoundError, ValidationError
+from backend.exceptions import (
+    BankDataError,
+    BankTransactionDeletionError,
+    TransactionNotFoundError,
+    ValidationError,
+)
 from backend.models import Category, Transaction
 from backend.models.transaction_schemas import (
+    NewTransaction,
     TransactionChange,
     TransactionFilter,
     TransactionItem,
     TransactionPage,
 )
+from backend.repositories.account import AccountRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.transaction import TransactionRepository
 
@@ -24,10 +31,12 @@ class TransactionService:
         session: Session,
         transactions: TransactionRepository,
         categories: CategoryRepository,
+        accounts: AccountRepository,
     ) -> None:
         self.session = session
         self.transactions = transactions
         self.categories = categories
+        self.accounts = accounts
 
     def list_page(self, filters: TransactionFilter) -> TransactionPage:
         """Return one page of the transactions that match every filter."""
@@ -46,10 +55,15 @@ class TransactionService:
 
         Raises:
             TransactionNotFoundError: If the transaction does not exist.
-            ValidationError: If the category does not exist.
+            BankDataError: If a bank gave the data that would change.
+            ValidationError: If the category does not exist, or the amount is
+                zero.
         """
         item = self._get(transaction_id)
         values = change.model_dump(exclude_unset=True)
+        if not item.is_manual and values.keys() & change.bank_fields:
+            raise BankDataError
+        _check_amount(change.amount)
         if change.category_id is not None:
             category = self._get_category(change.category_id)
             is_scope_set = "scope" in values or "scope" in item.hand_set_fields
@@ -59,10 +73,55 @@ class TransactionService:
             self._separate(item)
         for name, value in values.items():
             setattr(item, name, value)
-        item.hand_set_fields = sorted({*item.hand_set_fields, *values})
+        item.hand_set_fields = sorted(
+            {*item.hand_set_fields, *values} - change.bank_fields
+        )
         self.transactions.save(item)
         self.session.commit()
         return TransactionItem.model_validate(item)
+
+    def add(self, new: NewTransaction) -> TransactionItem:
+        """Add a manual entry.
+
+        Raises:
+            ValidationError: If the account or the category does not exist, the
+                amount is zero, or nothing tells the scope.
+        """
+        _check_amount(new.amount)
+        scope = new.scope
+        if new.category_id is not None:
+            category = self._get_category(new.category_id)
+            scope = scope or category.default_scope
+        if new.account_id is not None:
+            account = self.accounts.get_by_id(new.account_id)
+            if account is None:
+                raise ValidationError("The account does not exist.")
+            scope = scope or account.scope
+        if scope is None:
+            raise ValidationError("Choose business or private.")
+        item = Transaction(**new.model_dump(exclude={"scope"}), scope=scope)
+        item.is_manual = True
+        # The rest of the entry is its own data, like the data of a bank.
+        chosen = new.model_fields_set & TransactionChange.model_fields.keys()
+        item.hand_set_fields = sorted(chosen - TransactionChange.bank_fields)
+        self.transactions.save(item)
+        self.session.commit()
+        return TransactionItem.model_validate(item)
+
+    def delete(self, transaction_id: UUID) -> None:
+        """Delete a manual entry.
+
+        Raises:
+            TransactionNotFoundError: If the transaction does not exist.
+            BankTransactionDeletionError: If it came from a bank. The next sync
+                would bring it back.
+        """
+        item = self._get(transaction_id)
+        if not item.is_manual:
+            raise BankTransactionDeletionError
+        self._separate(item)
+        self.transactions.delete(item)
+        self.session.commit()
 
     def _get(self, transaction_id: UUID) -> Transaction:
         item = self.transactions.get_by_id(transaction_id)
@@ -90,3 +149,8 @@ class TransactionService:
             other.transfer_pair_id = None
             if "is_transfer" not in other.hand_set_fields:
                 other.is_transfer = False
+
+
+def _check_amount(amount: int | None) -> None:
+    if amount == 0:
+        raise ValidationError("The amount can't be zero.")
