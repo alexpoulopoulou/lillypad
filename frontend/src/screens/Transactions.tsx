@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { balancesQuery, categoriesQuery } from '../api/queries.ts'
 import { Button } from '../components/Button.tsx'
@@ -18,6 +18,9 @@ export function Transactions() {
   const balances = useQuery(balancesQuery)
   const [filters, setFilters] = useFilters()
   const [adding, setAdding] = useState(false)
+  const [showsFilters, setShowsFilters] = useState(false)
+  const filtersId = useId()
+  const filterCount = Object.keys(filters).length
 
   return (
     <Page title="Transactions">
@@ -27,12 +30,24 @@ export function Transactions() {
             {({ accounts }) => (
               <>
                 <div className={styles.actions}>
+                  <div className={styles.filters}>
+                    <Button
+                      look="quiet"
+                      aria-expanded={showsFilters}
+                      aria-controls={filtersId}
+                      onClick={() => setShowsFilters(!showsFilters)}
+                    >
+                      Filters{filterCount > 0 && ` (${filterCount})`}
+                    </Button>
+                  </div>
                   <Link to="/transactions/review">Review uncategorised</Link>
                   <Button onClick={() => setAdding(true)}>
                     Add transaction
                   </Button>
                 </div>
                 <FilterBar
+                  id={filtersId}
+                  isOpen={showsFilters}
                   filters={filters}
                   onChange={setFilters}
                   names={{ categories, accounts }}

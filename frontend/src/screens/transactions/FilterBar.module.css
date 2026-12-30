@@ -22,3 +22,10 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+/* On a phone they would take half of the screen. */
+@media (max-width: 39.99rem) {
+  .folded {
+    display: none;
+  }
+}
