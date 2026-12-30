@@ -10,9 +10,13 @@
   inset: 0;
 }
 
-.active {
+.band {
   fill: var(--color-line);
   opacity: 0.5;
+}
+
+.line {
+  fill: var(--color-axis);
 }
 
 .month {
