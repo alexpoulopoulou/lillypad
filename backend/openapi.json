@@ -2238,6 +2238,10 @@
             "type": "boolean",
             "title": "Is Running"
           },
+          "month_count": {
+            "type": "integer",
+            "title": "Month Count"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CategoryChange"
@@ -2250,10 +2254,11 @@
         "required": [
           "month",
           "is_running",
+          "month_count",
           "categories"
         ],
         "title": "Changes",
-        "description": "The categories that changed most, largest difference first.\n\nAttributes:\n    month: The month in which the period ends, but never one after today's.\n    is_running: If the month is not over. Variable categories are then\n        compared with the same days of the earlier months."
+        "description": "The categories that changed most, largest difference first.\n\nAttributes:\n    month: The month in which the period ends, but never one after today's.\n    is_running: If the month is not over. Variable categories are then\n        compared with the same days of the earlier months.\n    month_count: How many full months it is compared with. With 0, there is\n        nothing to compare with yet."
       },
       "ConsentInfo": {
         "properties": {
@@ -2402,6 +2407,9 @@
       },
       "Insights": {
         "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodInfo"
+          },
           "cash_flow": {
             "items": {
               "$ref": "#/components/schemas/CashFlowMonth"
@@ -2428,6 +2436,7 @@
         },
         "type": "object",
         "required": [
+          "period",
           "cash_flow",
           "wealth",
           "runway",
@@ -2832,15 +2841,39 @@
           "month_count": {
             "type": "integer",
             "title": "Month Count"
+          },
+          "average_expenses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Expenses"
+          },
+          "total_balance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Balance"
           }
         },
         "type": "object",
         "required": [
           "months",
-          "month_count"
+          "month_count",
+          "average_expenses",
+          "total_balance"
         ],
         "title": "RunwayInfo",
-        "description": "How many months the total balance would last without income.\n\nAttributes:\n    months: `None` without a balance, a full month or expenses.\n    month_count: How many full months the average expenses are over."
+        "description": "How many months the total balance would last without income.\n\nAttributes:\n    months: `None` without a balance, a full month or expenses.\n    month_count: How many full months the average expenses are over.\n    average_expenses: The average of a month. `None` without a full month.\n    total_balance: `None` if no balance is known yet."
       },
       "Scope": {
         "type": "string",
@@ -3177,6 +3210,10 @@
           "month": {
             "$ref": "#/components/schemas/MonthInfo"
           },
+          "net": {
+            "type": "integer",
+            "title": "Net"
+          },
           "total": {
             "type": "integer",
             "title": "Total"
@@ -3185,10 +3222,11 @@
         "type": "object",
         "required": [
           "month",
+          "net",
           "total"
         ],
         "title": "WealthMonth",
-        "description": "The net cash flow since tracking began, up to the end of a month."
+        "description": "The net cash flow of a month, and the total since tracking began."
       },
       "backend__models__fields__Amount__1": {
         "type": "integer",

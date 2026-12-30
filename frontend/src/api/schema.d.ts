@@ -855,11 +855,15 @@ export interface components {
          *         month: The month in which the period ends, but never one after today's.
          *         is_running: If the month is not over. Variable categories are then
          *             compared with the same days of the earlier months.
+         *         month_count: How many full months it is compared with. With 0, there is
+         *             nothing to compare with yet.
          */
         Changes: {
             month: components["schemas"]["MonthInfo"];
             /** Is Running */
             is_running: boolean;
+            /** Month Count */
+            month_count: number;
             /** Categories */
             categories: components["schemas"]["CategoryChange"][];
         };
@@ -952,6 +956,7 @@ export interface components {
          *         runway: Based on today's balance, whatever the period is.
          */
         Insights: {
+            period: components["schemas"]["PeriodInfo"];
             /** Cash Flow */
             cash_flow: components["schemas"]["CashFlowMonth"][];
             /** Wealth */
@@ -1156,12 +1161,18 @@ export interface components {
          *     Attributes:
          *         months: `None` without a balance, a full month or expenses.
          *         month_count: How many full months the average expenses are over.
+         *         average_expenses: The average of a month. `None` without a full month.
+         *         total_balance: `None` if no balance is known yet.
          */
         RunwayInfo: {
             /** Months */
             months: number | null;
             /** Month Count */
             month_count: number;
+            /** Average Expenses */
+            average_expenses: number | null;
+            /** Total Balance */
+            total_balance: number | null;
         };
         /**
          * Scope
@@ -1291,10 +1302,12 @@ export interface components {
         };
         /**
          * WealthMonth
-         * @description The net cash flow since tracking began, up to the end of a month.
+         * @description The net cash flow of a month, and the total since tracking began.
          */
         WealthMonth: {
             month: components["schemas"]["MonthInfo"];
+            /** Net */
+            net: number;
             /** Total */
             total: number;
         };

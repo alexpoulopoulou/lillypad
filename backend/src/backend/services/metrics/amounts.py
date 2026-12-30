@@ -32,3 +32,8 @@ class ScopedAmount:
         return ScopedAmount(
             self.business - other.business, self.private - other.private
         )
+
+
+def average(total: int, count: int) -> int:
+    """Divide and round to the nearest cent. Half a cent is rounded up."""
+    return (2 * total + count) // (2 * count)

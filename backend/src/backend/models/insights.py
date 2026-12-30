@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from backend.models.schemas import MonthInfo, Schema
+from backend.models.schemas import MonthInfo, PeriodInfo, Schema
 
 
 class CashFlowMonth(Schema):
@@ -15,9 +15,10 @@ class CashFlowMonth(Schema):
 
 
 class WealthMonth(Schema):
-    """The net cash flow since tracking began, up to the end of a month."""
+    """The net cash flow of a month, and the total since tracking began."""
 
     month: MonthInfo
+    net: int
     total: int
 
 
@@ -27,10 +28,14 @@ class RunwayInfo(Schema):
     Attributes:
         months: `None` without a balance, a full month or expenses.
         month_count: How many full months the average expenses are over.
+        average_expenses: The average of a month. `None` without a full month.
+        total_balance: `None` if no balance is known yet.
     """
 
     months: float | None
     month_count: int
+    average_expenses: int | None
+    total_balance: int | None
 
 
 class CategorySpending(Schema):
@@ -73,10 +78,13 @@ class Changes(Schema):
         month: The month in which the period ends, but never one after today's.
         is_running: If the month is not over. Variable categories are then
             compared with the same days of the earlier months.
+        month_count: How many full months it is compared with. With 0, there is
+            nothing to compare with yet.
     """
 
     month: MonthInfo
     is_running: bool
+    month_count: int
     categories: list[CategoryChange]
 
 
@@ -89,6 +97,7 @@ class Insights(Schema):
         runway: Based on today's balance, whatever the period is.
     """
 
+    period: PeriodInfo
     cash_flow: list[CashFlowMonth]
     wealth: list[WealthMonth]
     runway: RunwayInfo

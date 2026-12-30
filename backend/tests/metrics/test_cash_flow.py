@@ -37,10 +37,10 @@ def test_tax_payments_count_and_empty_months_are_zero() -> None:
 
 def test_wealth_is_the_running_total() -> None:
     assert cumulative_wealth(TRANSACTIONS, APRIL) == [
-        WealthPoint(JANUARY, 500_00),
-        WealthPoint(FEBRUARY, 500_00),
-        WealthPoint(MARCH, -100_00),
-        WealthPoint(APRIL, -100_00),
+        WealthPoint(JANUARY, 500_00, 500_00),
+        WealthPoint(FEBRUARY, 0, 500_00),
+        WealthPoint(MARCH, -600_00, -100_00),
+        WealthPoint(APRIL, 0, -100_00),
     ]
 
 

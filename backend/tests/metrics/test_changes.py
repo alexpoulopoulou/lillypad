@@ -28,7 +28,7 @@ def test_finished_month_is_compared_with_whole_months() -> None:
         make_transaction(-999_00, day=date(2026, 12, 10)),
     ]
 
-    changes = find_changes(transactions, DECEMBER, FINISHED, 6)
+    changes = find_changes(transactions, DECEMBER, FINISHED, 6).changes
 
     # No change in "Fun", and uncategorised expenses are not listed.
     assert changes == [
@@ -44,8 +44,8 @@ def test_bill_on_a_different_day_is_not_a_change() -> None:
     paid_now = make_transaction(-500_00, RENT, date(2026, 12, 11))
 
     # Paid earlier than usual, and not paid yet.
-    assert find_changes([late_before, paid_now], DECEMBER, RUNNING, 6) == []
-    assert find_changes([early_before], DECEMBER, RUNNING, 6) == []
+    assert find_changes([late_before, paid_now], DECEMBER, RUNNING, 6).changes == []
+    assert find_changes([early_before], DECEMBER, RUNNING, 6).changes == []
 
 
 def test_higher_bill_is_a_change_while_the_month_is_running() -> None:
@@ -54,7 +54,7 @@ def test_higher_bill_is_a_change_while_the_month_is_running() -> None:
         make_transaction(-520_00, RENT, date(2026, 12, 11)),
     ]
 
-    assert find_changes(transactions, DECEMBER, RUNNING, 6) == [
+    assert find_changes(transactions, DECEMBER, RUNNING, 6).changes == [
         Change(RENT.id, "Rent", 520_00, 500_00)
     ]
 
@@ -62,7 +62,7 @@ def test_higher_bill_is_a_change_while_the_month_is_running() -> None:
 def test_missing_bill_is_a_change_after_the_month() -> None:
     transactions = [make_transaction(-500_00, RENT, date(2026, 11, 10))]
 
-    assert find_changes(transactions, DECEMBER, FINISHED, 6) == [
+    assert find_changes(transactions, DECEMBER, FINISHED, 6).changes == [
         Change(RENT.id, "Rent", 0, 500_00)
     ]
 
@@ -76,7 +76,7 @@ def test_variable_category_is_compared_with_the_same_days() -> None:
         make_transaction(-99_00, FOOD, date(2026, 12, 21)),
     ]
 
-    assert find_changes(transactions, DECEMBER, RUNNING, 6) == [
+    assert find_changes(transactions, DECEMBER, RUNNING, 6).changes == [
         Change(FOOD.id, "Food", 45_00, 30_00)
     ]
 
@@ -91,7 +91,7 @@ def test_only_the_five_largest_are_listed() -> None:
             make_transaction(-50_00 + amount, category, date(2026, 12, 10)),
         ]
 
-    changes = find_changes(transactions, DECEMBER, FINISHED, 6)
+    changes = find_changes(transactions, DECEMBER, FINISHED, 6).changes
 
     assert names(changes) == [f"Category {euros}" for euros in (7, 6, 5, 4, 3)]
 
@@ -99,8 +99,8 @@ def test_only_the_five_largest_are_listed() -> None:
 def test_without_history_nothing_is_a_change() -> None:
     transactions = [make_transaction(-50_00, FOOD, date(2026, 12, 10))]
 
-    assert find_changes(transactions, DECEMBER, RUNNING, 6) == []
-    assert find_changes([], DECEMBER, RUNNING, 6) == []
+    assert find_changes(transactions, DECEMBER, RUNNING, 6).changes == []
+    assert find_changes([], DECEMBER, RUNNING, 6).changes == []
 
 
 def test_new_category_is_a_change() -> None:
@@ -110,6 +110,14 @@ def test_new_category_is_a_change() -> None:
         make_transaction(-20_00, FUN, date(2026, 12, 10)),
     ]
 
-    changes = find_changes(transactions, DECEMBER, FINISHED, 6)
+    changes = find_changes(transactions, DECEMBER, FINISHED, 6).changes
 
     assert changes == [Change(FUN.id, "Fun", 20_00, 0)]
+
+
+def test_counts_the_months_it_compares_with() -> None:
+    transactions = [make_transaction(-30_00, FOOD, date(2026, 10, 10))]
+
+    assert find_changes(transactions, DECEMBER, RUNNING, 6).month_count == 2
+    assert find_changes(transactions, DECEMBER, RUNNING, 1).month_count == 1
+    assert find_changes([], DECEMBER, RUNNING, 6).month_count == 0
