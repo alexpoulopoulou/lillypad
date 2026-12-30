@@ -1,0 +1,62 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 6rem 1rem 3rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 24rem;
+}
+
+/* The ledge of the drawing is the top edge of the card. */
+.cat {
+  position: absolute;
+  top: -3.5rem;
+  left: 50%;
+  height: 10.5rem;
+  translate: -50%;
+}
+
+.content {
+  padding: 7rem 0 1rem;
+  text-align: center;
+}
+
+.content h1 {
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.content p {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+}
+
+.signIn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-axis);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.signIn:hover {
+  background: var(--color-page);
+}
+
+.logo {
+  width: 1.25rem;
+  height: 1.25rem;
+}

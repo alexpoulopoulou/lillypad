@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import styles from './Page.module.css'
+import { usePageTitle } from './usePageTitle.ts'
 
 type Props = {
   /** Names the page in the browser tab and for screen readers. */
@@ -9,9 +10,7 @@ type Props = {
 
 /** The content of one screen. */
 export function Page({ title, children }: Props) {
-  useEffect(() => {
-    document.title = `${title} · Lillypad`
-  }, [title])
+  usePageTitle(title)
 
   return (
     <main className={styles.page}>
