@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { balancesQuery } from '../api/queries.ts'
 import { Loaded } from '../components/Loaded.tsx'
 import { Page } from '../components/Page.tsx'
+import { HistoryCard } from './balances/HistoryCard.tsx'
 import { TotalCard } from './balances/TotalCard.tsx'
 import styles from './Balances.module.css'
 
@@ -15,6 +16,7 @@ export function Balances() {
         {(balances) => (
           <>
             <TotalCard balances={balances} />
+            <HistoryCard history={balances.history} />
           </>
         )}
       </Loaded>

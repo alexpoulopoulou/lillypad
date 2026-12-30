@@ -8,6 +8,8 @@ import type { MonthAmounts, Series } from './series.ts'
 type Props<Extra extends string> = {
   /** Says what the chart shows, for screen readers. */
   label: string
+  /** Names the amounts in the value box and the table. */
+  name?: string
   /** `null` stands for no data, and leaves a gap in the line. */
   data: readonly MonthAmounts<'total' | NoInfer<Extra>>[]
   /** Other amounts, which only the table shows. */
@@ -17,6 +19,7 @@ type Props<Extra extends string> = {
 /** A line with a light fill, and the amount of the last month above it. */
 export function AreaChart<Extra extends string = never>({
   label,
+  name = 'Total',
   data,
   extra = [],
 }: Props<Extra>) {
@@ -34,9 +37,7 @@ export function AreaChart<Extra extends string = never>({
         pointer="line"
         rowsOf={(index) => {
           const { total } = data[index]
-          return total === null
-            ? []
-            : [{ value: formatEuro(total), name: 'Total' }]
+          return total === null ? [] : [{ value: formatEuro(total), name }]
         }}
       >
         {({ x, y }) => {
@@ -81,7 +82,7 @@ export function AreaChart<Extra extends string = never>({
       </MonthChart>
       <ChartTable
         data={data}
-        series={[...extra, { id: 'total', label: 'Total' }]}
+        series={[...extra, { id: 'total', label: name }]}
       />
     </figure>
   )
