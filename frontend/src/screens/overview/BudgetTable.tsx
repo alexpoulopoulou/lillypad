@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { Schema } from '../../api/types.ts'
 import { type Cents, formatEuro } from '../../format/money.ts'
+import { writeFilters } from '../transactions/filters.ts'
 import { type Column, nameOf, sortCategories } from './budget.ts'
 import styles from './BudgetTable.module.css'
 
@@ -14,13 +16,16 @@ const columns: { id: Column; label: string }[] = [
   { id: 'remaining', label: 'Remaining' },
 ]
 
-type Props = { budget: Schema<'Budget'> }
+type Props = {
+  budget: Schema<'Budget'>
+  period: Pick<Schema<'PeriodInfo'>, 'first_day' | 'last_day'>
+}
 
 /**
  * What was planned and spent in each category. The ones without spending are
  * hidden at first, but the total always has their budgets.
  */
-export function BudgetTable({ budget }: Props) {
+export function BudgetTable({ budget, period }: Props) {
   const [column, setColumn] = useState<Column>('name')
   const [isDescending, setIsDescending] = useState(false)
   const [showsAll, setShowsAll] = useState(false)
@@ -66,7 +71,11 @@ export function BudgetTable({ budget }: Props) {
           <tbody>
             {categories.map((category) => (
               <tr key={category.category_id ?? 'uncategorised'}>
-                <th scope="row">{nameOf(category)}</th>
+                <th scope="row">
+                  <Link to={`/transactions?${filterBy(category, period)}`}>
+                    {nameOf(category)}
+                  </Link>
+                </th>
                 <Amounts of={category} />
               </tr>
             ))}
@@ -92,6 +101,17 @@ export function BudgetTable({ budget }: Props) {
       )}
     </>
   )
+}
+
+/** The transactions behind a row. */
+function filterBy(
+  { category_id }: Schema<'BudgetCategory'>,
+  { first_day, last_day }: Props['period'],
+): string {
+  const days = { from: first_day, to: last_day }
+  return writeFilters(
+    category_id ? { category_id, ...days } : { uncategorised: true, ...days },
+  ).toString()
 }
 
 function Amounts({ of }: { of: Schema<'BudgetTotal'> }) {
