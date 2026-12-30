@@ -29,7 +29,17 @@ def create_api_router(sign_in: Provider) -> APIRouter:
     router.include_router(health.router)
     router.include_router(create_router(sign_in), prefix="/auth", tags=["auth"])
 
-    private = APIRouter(dependencies=[Depends(deps.get_allowed_user)])
-    private.include_router(docs.router)
-    router.include_router(private)
+    router.include_router(create_private_router())
+    return router
+
+
+def create_private_router() -> APIRouter:
+    """Create the router for everything that only the allowed account can use."""
+    router = APIRouter(
+        dependencies=[
+            Depends(deps.get_allowed_user),
+            Depends(deps.require_same_origin),
+        ]
+    )
+    router.include_router(docs.router)
     return router
