@@ -14,6 +14,8 @@ import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
 import { findChanges } from './changes.ts'
+import { type ManualValues, toSigned } from './manual.ts'
+import { ManualFields } from './ManualFields.tsx'
 import { accountOf, describe, type Names } from './names.ts'
 import { scopes } from './scopes.ts'
 import styles from './TransactionDialog.module.css'
@@ -33,6 +35,13 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     is_transfer: transaction.is_transfer,
     is_tax_payment: transaction.is_tax_payment,
   })
+  const [manual, setManual] = useState<ManualValues>({
+    booking_date: transaction.booking_date,
+    direction: transaction.amount < 0 ? 'out' : 'in',
+    amount: Math.abs(transaction.amount),
+    description: transaction.description,
+    counterparty: transaction.counterparty ?? '',
+  })
   const save = useMutation({
     mutationFn: (body: Schema<'TransactionChange'>) =>
       load(
@@ -48,7 +57,15 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     setValues({ ...values, ...changes })
 
   const submit = () => {
-    const changes = findChanges(transaction, values)
+    // The field already says that the text isn't an amount.
+    if (manual.amount === null) return
+    const { direction, amount, counterparty, ...texts } = manual
+    const changes = findChanges(transaction, {
+      ...values,
+      ...texts,
+      amount: toSigned(amount, direction),
+      counterparty: counterparty || null,
+    })
     if (Object.keys(changes).length > 0) save.mutate(changes)
     else onClose()
   }
@@ -65,6 +82,13 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
           </Button>
         }
       >
+        {transaction.is_manual && (
+          <ManualFields
+            values={manual}
+            onChange={(changes) => setManual({ ...manual, ...changes })}
+            errors={errors}
+          />
+        )}
         <SelectField
           label="Category"
           value={values.category_id ?? ''}
