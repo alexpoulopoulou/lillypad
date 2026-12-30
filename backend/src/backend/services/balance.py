@@ -2,9 +2,15 @@
 
 from datetime import date
 
-from backend.models.balances import AccountCard, BalanceMonth, BalancesOverview
+from backend.models.balances import (
+    AccountCard,
+    BalanceMonth,
+    BalancesOverview,
+    TaxShare,
+)
 from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
+from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.balances import (
     changes_this_month,
     month_end_balances,
@@ -12,6 +18,7 @@ from backend.services.metrics.balances import (
 )
 from backend.services.metrics.monthly import last_months
 from backend.services.metrics.months import Month
+from backend.services.metrics.tax import split_for_tax
 from backend.services.settings import SettingsService
 
 HISTORY_MONTHS = 12
@@ -25,10 +32,12 @@ class BalanceService:
         settings: SettingsService,
         accounts: AccountRepository,
         snapshots: BalanceSnapshotRepository,
+        transactions: TransactionRepository,
     ) -> None:
         self.settings = settings
         self.accounts = accounts
         self.snapshots = snapshots
+        self.transactions = transactions
 
     def get(self, today: date) -> BalancesOverview:
         """Return the balances of today."""
@@ -55,8 +64,12 @@ class BalanceService:
                     change=changes.get(account.id),
                 )
             )
+        split = split_for_tax(
+            balances.total, self.transactions.list_until(today), settings
+        )
         return BalancesOverview(
             total=balances.total,
+            tax=TaxShare.model_validate(split),
             accounts=cards,
             history=[
                 BalanceMonth.model_validate(point)

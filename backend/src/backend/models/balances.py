@@ -33,6 +33,13 @@ class BalanceMonth(Schema):
     amount: AmountByScope | None
 
 
+class TaxShare(Schema):
+    """The total balance, split into the part for tax and the rest."""
+
+    set_aside: int
+    yours_to_use: int
+
+
 class BalancesOverview(Schema):
     """What Balances shows. The total is always the sum of the accounts.
 
@@ -41,5 +48,6 @@ class BalancesOverview(Schema):
     """
 
     total: int
+    tax: TaxShare
     accounts: list[AccountCard]
     history: list[BalanceMonth]
