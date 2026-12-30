@@ -1,0 +1,56 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { useNavigate } from 'react-router'
+import { expect, test } from 'vitest'
+import { App } from '../App.tsx'
+import { settings } from '../test/answers.ts'
+import { answer, refuse } from '../test/fakeApi.ts'
+import { renderApp } from '../test/renderApp.tsx'
+
+function BackButton() {
+  const navigate = useNavigate()
+  return <button onClick={() => void navigate(-1)}>Back</button>
+}
+
+const click = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+
+async function openSettings() {
+  answer('get', '/api/v1/settings', settings)
+  const { client } = renderApp(
+    <>
+      <App />
+      <BackButton />
+    </>,
+    '/balances',
+  )
+  fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
+  return client
+}
+
+test('signs out, and going back shows no screen', async () => {
+  const client = await openSettings()
+  const requests = answer('post', '/api/v1/auth/logout', undefined)
+
+  refuse('get', '/api/v1/settings', 401)
+  click('Sign out')
+  await screen.findByRole('link', { name: 'Sign in with Google' })
+  expect(requests).toHaveLength(1)
+  expect(client.getQueryCache().getAll()).toEqual([])
+
+  click('Back')
+  expect(
+    screen.queryByRole('heading', { name: 'Balances' }),
+  ).not.toBeInTheDocument()
+  expect(
+    await screen.findByRole('link', { name: 'Sign in with Google' }),
+  ).toBeInTheDocument()
+})
+
+test('says when signing out failed', async () => {
+  await openSettings()
+  refuse('post', '/api/v1/auth/logout', 500, 'It failed.')
+
+  click('Sign out')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
+})
