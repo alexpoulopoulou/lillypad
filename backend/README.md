@@ -67,6 +67,25 @@ Sign-in uses [fastgate](https://dpoulopoulos.github.io/fastgate/) with a Google 
 
 Then open <http://localhost:8000/api/v1/auth/login>. Use `localhost` and not `127.0.0.1`, because the redirect URI must have the same host. A session lasts 8 hours at most.
 
+## Banks
+
+The app reads bank accounts through [Enable Banking](https://enablebanking.com/docs/). It can only read, and never pay. Without these settings, everything else still works.
+
+To try it with the sandbox, which has made-up banks and data:
+
+1. Sign in to the [Enable Banking control panel](https://enablebanking.com/sign-in/) and add an application for the **Sandbox** environment.
+2. Use `http://localhost:8000/api/v1/bank/callback` as its redirect URL.
+3. The browser downloads a private key, and the name of the file is the ID of the application. Keep the file outside this repository.
+4. Fill in the three `ENABLE_BANKING` settings in `.env`. The key is the whole content of the file, between double quotes.
+5. Start with a [local database](../README.md#local-database) without demo data, run the app, and sign in.
+6. On the [API docs page](http://localhost:8000/api/v1/docs), find the exact name of a bank with `GET /bank/banks`, and send it to `POST /bank/link`.
+7. Open the `url` of the answer in the same browser, and sign in at the bank. Some sandbox banks need the credentials from the documentation of Enable Banking.
+8. Send `POST /bank/sync` twice. The second time, `added` must be 0 for every account.
+
+A consent lasts 180 days at most. Then link the bank again: the accounts keep their transactions, names and scopes. Many banks allow only four syncs a day.
+
+Only accounts and transactions in euros are read, because every total is in euros.
+
 ## Check
 
 The tests need the [local database](../README.md#local-database) server. They create a database of their own, `lillypad_test`, so they never touch your data. To use another server, set `TEST_DATABASE_URL`.
