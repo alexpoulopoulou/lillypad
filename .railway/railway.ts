@@ -1,6 +1,14 @@
 // Describes everything that runs on Railway. DEPLOYMENT.md says how to apply it.
 // This repository is public: secrets are shared variables that are set on Railway.
-import { defineRailway, github, postgres, project, service } from "railway/iac";
+import {
+  bucket,
+  defineRailway,
+  github,
+  postgres,
+  project,
+  ref,
+  service,
+} from "railway/iac";
 
 const REGION = "europe-west4-drams3a";
 
@@ -52,5 +60,24 @@ export default defineRailway((ctx) => {
     },
   });
 
-  return project("lillypad", { resources: [db, api, sync] });
+  const backups = bucket("backups", { region: "ams" });
+
+  // An hour before the sync.
+  const backup = service("backup", {
+    source: source("backup"),
+    build: build("backup"),
+    deploy: { cronSchedule: "0 3 * * *", restartPolicyType: "NEVER" },
+    replicas: { [REGION]: 1 },
+    env: {
+      DATABASE_URL: db.env.DATABASE_URL,
+      BACKUP_PUBLIC_KEY: ctx.shared.BACKUP_PUBLIC_KEY,
+      BUCKET: ref(backups, "BUCKET"),
+      RCLONE_CONFIG_BACKUPS_ENDPOINT: ref(backups, "ENDPOINT"),
+      RCLONE_CONFIG_BACKUPS_REGION: ref(backups, "REGION"),
+      RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID: ref(backups, "ACCESS_KEY_ID"),
+      RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY: ref(backups, "SECRET_ACCESS_KEY"),
+    },
+  });
+
+  return project("lillypad", { resources: [db, api, sync, backups, backup] });
 });
