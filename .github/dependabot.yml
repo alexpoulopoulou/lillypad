@@ -24,3 +24,7 @@ updates:
     directories: [/backend, /backup]
     schedule:
       interval: weekly
+    ignore:
+      # The backup needs the same major version as the database on Railway.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

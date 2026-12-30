@@ -33,7 +33,7 @@ You need Docker and the private key. These steps restore the newest backup into 
 
    ```bash
    docker build -t lillypad-backup backup
-   docker run --rm --network lillypad_default --env-file .env.backup \
+   docker run --rm --network lillypad_default --env-file .env.backup --user "$(id -u)" \
      -v ~/lillypad-backup-key.txt:/key.txt:ro -e KEY_FILE=/key.txt \
      -e TARGET_DATABASE_URL=postgresql://lillypad:lillypad@postgres:5432/restored \
      lillypad-backup restore.sh
