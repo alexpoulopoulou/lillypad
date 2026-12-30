@@ -10,8 +10,11 @@ import type { Names } from '../transactions/names.ts'
 import { TransactionDialog } from '../transactions/TransactionDialog.tsx'
 import { TransactionRow } from '../transactions/TransactionRow.tsx'
 import styles from './Inbox.module.css'
+import { RuleOffer } from './RuleOffer.tsx'
 
 type Transaction = Schema<'TransactionItem'>
+
+type Suggestion = Schema<'RuleSuggestion'>
 
 type Props = { page: Schema<'TransactionPage'>; names: Names }
 
@@ -20,15 +23,25 @@ export function Inbox({ page, names }: Props) {
   const client = useQueryClient()
   const [skipped, setSkipped] = useState<readonly string[]>([])
   const [opened, setOpened] = useState<Transaction | null>(null)
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
   const choose = useMutation({
-    mutationFn: ({ id, category_id }: { id: string; category_id: string }) =>
-      load(
+    mutationFn: async ({
+      id,
+      category_id,
+    }: {
+      id: string
+      category_id: string
+    }) => {
+      await load(
         api.PATCH('/api/v1/transactions/{transaction_id}', {
           params: { path: { transaction_id: id } },
           body: { category_id },
         }),
-      ),
-    onSuccess: (_, { id }) => {
+      )
+      return findSuggestion(id)
+    },
+    onSuccess: (suggestion, { id }) => {
+      setSuggestion(suggestion)
       // The next one appears at once, before the list has loaded again.
       client.setQueryData(inboxQuery.queryKey, (old) =>
         old?.items.some((item) => item.id === id)
@@ -41,6 +54,15 @@ export function Inbox({ page, names }: Props) {
     },
   })
 
+  if (suggestion) {
+    return (
+      <RuleOffer
+        suggestion={suggestion}
+        names={names}
+        onDone={() => setSuggestion(null)}
+      />
+    )
+  }
   if (page.total === 0) {
     return <Empty message="Every transaction has a category." />
   }
@@ -111,6 +133,20 @@ export function Inbox({ page, names }: Props) {
       )}
     </>
   )
+}
+
+/** Asks for a rule that fits. Without an answer, there is just no offer. */
+async function findSuggestion(id: string): Promise<Suggestion | null> {
+  try {
+    return await load(
+      api.GET('/api/v1/rules/suggestion', {
+        params: { query: { transaction_id: id } },
+      }),
+    )
+  } catch {
+    // The category is saved, so this isn't worth an error.
+    return null
+  }
 }
 
 /** Puts the likely ones first. The others stay, because of refunds. */

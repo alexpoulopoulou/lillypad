@@ -1,6 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
-import { balances, categories, transaction } from '../test/answers.ts'
+import {
+  balances,
+  categories,
+  suggestion,
+  transaction,
+} from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { Review } from './Review.tsx'
@@ -21,6 +26,7 @@ beforeEach(() => {
   answer('get', '/api/v1/categories', categories)
   answer('get', '/api/v1/balances', balances)
   answer('get', URL, { items: [first, second], total: 2 })
+  answer('get', '/api/v1/rules/suggestion', null)
 })
 
 const click = (name: string) =>
@@ -92,4 +98,34 @@ test('opens the transaction for everything else', async () => {
   click('It’s a transfer, a tax payment or something else')
 
   expect(screen.getByRole('dialog')).toHaveTextContent('First')
+})
+
+test('offers a rule before the next transaction', async () => {
+  answer('patch', ONE, transaction)
+  const requests = answer('get', '/api/v1/rules/suggestion', suggestion)
+  renderApp(<Review />)
+  await screen.findByText(/First/)
+
+  answer('get', URL, { items: [second], total: 1 })
+  click('Books')
+
+  expect(await screen.findByLabelText('Text to look for')).toHaveValue(
+    suggestion.pattern,
+  )
+  expect(requests[0].url).toContain(`transaction_id=${first.id}`)
+  click('No, thanks')
+  expect(await screen.findByText(/Second/)).toBeInTheDocument()
+})
+
+test('goes on when the suggestion failed', async () => {
+  answer('patch', ONE, transaction)
+  refuse('get', '/api/v1/rules/suggestion', 500)
+  renderApp(<Review />)
+  await screen.findByText(/First/)
+
+  answer('get', URL, { items: [second], total: 1 })
+  click('Books')
+
+  expect(await screen.findByText(/Second/)).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
