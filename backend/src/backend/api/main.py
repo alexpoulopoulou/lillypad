@@ -3,13 +3,14 @@
 from fastapi import APIRouter
 from fastgate import Provider, create_router
 
+from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
 from backend.api.routes import health
 
 API_PREFIX = "/api/v1"
 
-# The mapping of each route module that has one.
-error_mappings: list[ErrorStatuses] = []
+# The mapping of each module that has one.
+error_mappings: list[ErrorStatuses] = [deps.error_statuses]
 
 
 def create_api_router(sign_in: Provider) -> APIRouter:

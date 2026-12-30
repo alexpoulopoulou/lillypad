@@ -2,11 +2,12 @@ import logging
 from typing import Annotated
 
 import pytest
-from fake_google import FakeGoogle
+from fake_google import FakeGoogle, sign_in
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from fastgate import User, current_user
 
+from backend.api.deps import AllowedUserDep
 from backend.core.config import Settings
 from backend.main import create_app
 
@@ -17,15 +18,11 @@ def app(app: FastAPI) -> FastAPI:
     def whoami(user: Annotated[User, Depends(current_user)]) -> str | None:
         return user.email
 
+    @app.get("/private")
+    def private(user: AllowedUserDep) -> str | None:
+        return user.email
+
     return app
-
-
-def sign_in(client: TestClient, google: FakeGoogle) -> None:
-    login = client.get("/api/v1/auth/login")
-    assert login.status_code == 302
-    callback = client.get(google.approve(login.headers["location"]))
-    assert callback.status_code == 303
-    assert callback.headers["location"] == "/"
 
 
 def test_user_can_sign_in_and_out(
@@ -71,3 +68,31 @@ def test_sign_in_works_over_http_in_development(
     client = TestClient(app, base_url=url, follow_redirects=False)
 
     sign_in(client, google)
+
+
+def test_allowed_account_has_access(client: TestClient, google: FakeGoogle) -> None:
+    google.email = "Me@Example.com"
+    sign_in(client, google)
+
+    assert client.get("/private").status_code == 200
+
+
+def test_signed_out_visitor_has_no_access(client: TestClient) -> None:
+    assert client.get("/private").status_code == 401
+
+
+def test_other_account_has_no_access(client: TestClient, google: FakeGoogle) -> None:
+    google.email = "someone.else@example.com"
+    sign_in(client, google)
+
+    response = client.get("/private")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "This account can't use the app."
+
+
+def test_unverified_email_has_no_access(client: TestClient, google: FakeGoogle) -> None:
+    google.email_verified = False
+    sign_in(client, google)
+
+    assert client.get("/private").status_code == 403
