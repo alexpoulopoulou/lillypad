@@ -1,17 +1,24 @@
 """Dependencies of the routes."""
 
 from collections.abc import Iterator
+from datetime import date
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Query, Request
 from fastgate import User, current_user
 from sqlalchemy.orm import Session
 
 from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
-from backend.exceptions import AccountNotAllowedError
+from backend.exceptions import AccountNotAllowedError, ValidationError
+from backend.models.fields import AppDate
+from backend.repositories.setting import SettingRepository
+from backend.services.metrics.months import get_today
+from backend.services.metrics.periods import Period, PeriodPreset
+from backend.services.settings import SettingsService
 
-error_statuses: ErrorStatuses = {AccountNotAllowedError: 403}
+# A value that breaks a rule gets the same status as one of the wrong type.
+error_statuses: ErrorStatuses = {AccountNotAllowedError: 403, ValidationError: 422}
 
 
 def get_settings(request: Request) -> Settings:
@@ -75,3 +82,42 @@ def require_same_origin(request: Request) -> None:
     site = request.headers.get("Sec-Fetch-Site", "same-origin")
     if is_change and site not in ("same-origin", "none"):
         raise HTTPException(403, "The request came from another site.")
+
+
+TodayDep = Annotated[date, Depends(get_today)]
+
+
+def get_settings_service(session: SessionDep) -> SettingsService:
+    """Build the service of the settings."""
+    return SettingsService(session, SettingRepository(session))
+
+
+SettingsServiceDep = Annotated[SettingsService, Depends(get_settings_service)]
+
+
+def get_period(
+    settings: SettingsServiceDep,
+    today: TodayDep,
+    preset: Annotated[PeriodPreset | None, Query(alias="period")] = None,
+    first_day: Annotated[AppDate | None, Query(alias="from")] = None,
+    last_day: Annotated[AppDate | None, Query(alias="to")] = None,
+) -> Period:
+    """Read a period: a preset, or the first and the last day.
+
+    Without any parameter, it is the current month.
+
+    Raises:
+        ValidationError: If the parameters don't belong together, or the period
+            ends before it starts.
+    """
+    if first_day is None and last_day is None:
+        start_day = settings.get().month_start_day
+        return Period.of_preset(preset or PeriodPreset.THIS_MONTH, today, start_day)
+    if preset is not None:
+        raise ValidationError("Give a period or dates, and not both.")
+    if first_day is None or last_day is None:
+        raise ValidationError("Give both the first and the last day.")
+    return Period(first_day, last_day)
+
+
+PeriodDep = Annotated[Period, Depends(get_period)]
