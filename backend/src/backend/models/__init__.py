@@ -8,6 +8,7 @@ from backend.models.balance_snapshot import BalanceSnapshot
 from backend.models.base import Base
 from backend.models.budget_override import BudgetOverride
 from backend.models.category import Category, CategoryType, IncomeSource
+from backend.models.rule import Rule, RuleField
 from backend.models.transaction import Transaction
 
 __all__ = [
@@ -18,6 +19,8 @@ __all__ = [
     "Category",
     "CategoryType",
     "IncomeSource",
+    "Rule",
+    "RuleField",
     "Scope",
     "Transaction",
 ]
