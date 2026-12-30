@@ -86,6 +86,14 @@ def test_unknown_id(repository: NoteRepository) -> None:
     assert repository.get_by_id(uuid7()) is None
 
 
+def test_has_rows(repository: NoteRepository) -> None:
+    assert not repository.has_rows()
+
+    repository.save(Note(text="a"))
+
+    assert repository.has_rows()
+
+
 def test_page(repository: NoteRepository) -> None:
     for text in "cabd":
         repository.add(Note(text=text))
