@@ -12,6 +12,8 @@ from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
 from backend.exceptions import AccountNotAllowedError, ValidationError
 from backend.models.fields import AppDate
+from backend.repositories.budget_override import BudgetOverrideRepository
+from backend.repositories.category import CategoryRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.months import get_today
@@ -129,7 +131,12 @@ def get_overview_service(
     session: SessionDep, settings: SettingsServiceDep
 ) -> OverviewService:
     """Build the service of the Overview."""
-    return OverviewService(settings, TransactionRepository(session))
+    return OverviewService(
+        settings,
+        TransactionRepository(session),
+        CategoryRepository(session),
+        BudgetOverrideRepository(session),
+    )
 
 
 OverviewServiceDep = Annotated[OverviewService, Depends(get_overview_service)]

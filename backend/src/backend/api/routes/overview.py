@@ -10,5 +10,5 @@ router = APIRouter(prefix="/overview", tags=["overview"])
 
 @router.get("")
 def get_overview(service: OverviewServiceDep, period: PeriodDep) -> Overview:
-    """Return the savings and the expenses of a period."""
+    """Return the savings, the expenses and the budget of a period."""
     return service.get(period)

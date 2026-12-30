@@ -10,7 +10,7 @@ from factories import (
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.models import Category, Scope
+from backend.models import BudgetOverride, Category, Scope
 
 URL = "/api/v1/overview"
 # Today is 20 March 2026, so the current month is 10 March to 9 April.
@@ -62,3 +62,47 @@ def test_cards_of_other_days(user: TestClient) -> None:
 
     assert body["period"]["is_one_month"] is False
     assert body["expenses"]["total"] == 507_00
+
+
+def test_budget_table(user: TestClient, session: Session, food: Category) -> None:
+    unused = make_expense_category("Unused", budget=20_00)
+    refunded = make_expense_category("Refunded", budget=0)
+    save(
+        session,
+        unused,
+        make_transaction(-5_00, refunded, IN_MARCH),
+        make_transaction(5_00, refunded, IN_MARCH),
+        BudgetOverride(category_id=food.id, month=date(2026, 3, 1), amount=80_00),
+        BudgetOverride(category_id=food.id, month=date(2026, 4, 1), amount=1),
+    )
+
+    body = user.get(URL).json()
+
+    def row(
+        category: Category | None, planned: int, actual: int, has_spending: bool
+    ) -> dict[str, object]:
+        return {
+            "category_id": str(category.id) if category else None,
+            "name": category.name if category else None,
+            "planned": planned,
+            "actual": actual,
+            "remaining": planned - actual,
+            "has_spending": has_spending,
+        }
+
+    assert body["budget"] == {
+        "categories": [
+            row(food, 80_00, 100_00, True),
+            row(refunded, 0, 0, True),
+            row(unused, 20_00, 0, False),
+            row(None, 0, 7_00, True),
+        ],
+        "total": {"planned": 100_00, "actual": 107_00, "remaining": -7_00},
+    }
+    assert body["budget"]["total"]["actual"] == body["expenses"]["total"]
+
+
+def test_budget_counts_every_month_of_the_period(user: TestClient) -> None:
+    body = user.get(URL, params={"from": "2026-03-09", "to": "2026-03-10"}).json()
+
+    assert body["budget"]["total"]["planned"] == 600_00
