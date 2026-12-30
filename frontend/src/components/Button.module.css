@@ -1,0 +1,62 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.main {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.quiet {
+  border-color: var(--color-axis);
+  background: var(--color-surface);
+}
+
+.danger {
+  background: var(--color-danger);
+  color: var(--color-on-accent);
+}
+
+.main:hover,
+.danger:hover {
+  filter: brightness(0.92);
+}
+
+.quiet:hover {
+  background: var(--color-page);
+}
+
+.button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}
