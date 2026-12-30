@@ -8,6 +8,7 @@ import {
   formatShortDay,
   formatShortMonth,
   formatTime,
+  getToday,
 } from './dates.ts'
 
 const month = { year: 2026, number: 9 }
@@ -47,3 +48,8 @@ describe.each(['Pacific/Kiritimati', 'Europe/Athens', 'Pacific/Pago_Pago'])(
     })
   },
 )
+
+test('knows the day in Athens', () => {
+  expect(getToday(new Date('2026-12-30T21:59:00Z'))).toBe('2026-12-30')
+  expect(getToday(new Date('2026-12-30T22:00:00Z'))).toBe('2026-12-31')
+})

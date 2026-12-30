@@ -1,0 +1,108 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { api, load } from '../../api/client.ts'
+import { fieldErrors } from '../../api/errors.ts'
+import type { Schema } from '../../api/types.ts'
+import { Button } from '../../components/Button.tsx'
+import { Dialog } from '../../components/Dialog.tsx'
+import { SelectField } from '../../components/Fields.tsx'
+import { Form } from '../../components/Form.tsx'
+import { getToday } from '../../format/dates.ts'
+import { type ManualValues, toSigned } from './manual.ts'
+import { ManualFields } from './ManualFields.tsx'
+import type { Names } from './names.ts'
+import { scopes } from './scopes.ts'
+
+type Props = { names: Names; onClose: () => void }
+
+/** For cash, or anything else that the bank doesn't report. */
+export function AddTransaction({ names, onClose }: Props) {
+  const [values, setValues] = useState<ManualValues>(() => ({
+    booking_date: getToday(),
+    direction: 'out',
+    amount: null,
+    description: '',
+    counterparty: '',
+  }))
+  const [categoryId, setCategoryId] = useState('')
+  const [accountId, setAccountId] = useState('')
+  const [scope, setScope] = useState('')
+  const add = useMutation({
+    mutationFn: (body: Schema<'NewTransaction'>) =>
+      load(api.POST('/api/v1/transactions', { body })),
+    onSuccess: onClose,
+  })
+  const errors = fieldErrors(add.error)
+
+  const submit = () => {
+    // The field already says that the text isn't an amount.
+    if (values.amount === null) return
+    // What isn't chosen isn't sent. Sending "no category" would mean that it
+    // should never get one, also not from a rule.
+    add.mutate({
+      booking_date: values.booking_date,
+      amount: toSigned(values.amount, values.direction),
+      description: values.description,
+      counterparty: values.counterparty || undefined,
+      category_id: categoryId || undefined,
+      account_id: accountId || undefined,
+      scope: scopes.find(({ value }) => value === scope)?.value,
+    } as Schema<'NewTransaction'>)
+  }
+
+  return (
+    <Dialog title="Add transaction" onClose={onClose}>
+      <Form
+        onSubmit={submit}
+        error={add.error}
+        actions={
+          <Button type="submit" busy={add.isPending}>
+            Add
+          </Button>
+        }
+      >
+        <ManualFields
+          values={values}
+          onChange={(changes) => setValues({ ...values, ...changes })}
+          errors={errors}
+        />
+        <SelectField
+          label="Category"
+          value={categoryId}
+          onChange={setCategoryId}
+          error={errors.category_id}
+          options={[
+            { value: '', label: 'None' },
+            ...names.categories.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            })),
+          ]}
+        />
+        <SelectField
+          label="Account"
+          value={accountId}
+          onChange={setAccountId}
+          error={errors.account_id}
+          options={[
+            { value: '', label: 'None, such as cash' },
+            ...names.accounts.map(({ account_id, name }) => ({
+              value: account_id,
+              label: name,
+            })),
+          ]}
+        />
+        <SelectField
+          label="Scope"
+          value={scope}
+          onChange={setScope}
+          error={errors.scope}
+          options={[
+            { value: '', label: 'Same as the category or the account' },
+            ...scopes,
+          ]}
+        />
+      </Form>
+    </Dialog>
+  )
+}
