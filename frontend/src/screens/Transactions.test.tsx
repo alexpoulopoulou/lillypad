@@ -163,3 +163,35 @@ test('filters by account and scope', async () => {
     expect(lastQuery(requests)).toBe('?scope=business&offset=0'),
   )
 })
+
+test('filters by date', async () => {
+  const requests = answer('get', URL, transactions)
+  renderApp(<Transactions />)
+  await screen.findByRole('listitem')
+
+  choose('From', '2026-12-05')
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe('?from=2026-12-05&offset=0'),
+  )
+  choose('To', '2026-12-20')
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe('?from=2026-12-05&to=2026-12-20&offset=0'),
+  )
+})
+
+test('refuses a last day before the first one', async () => {
+  const requests = answer('get', URL, transactions)
+  renderApp(<Transactions />, '/?from=2026-12-05')
+  await screen.findByRole('listitem')
+
+  choose('To', '2026-12-04')
+
+  expect(screen.getByLabelText('To')).toHaveAccessibleDescription(
+    'The last day is before the first one.',
+  )
+  expect(requests).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getByLabelText('To')).toHaveValue('')
+  await waitFor(() => expect(lastQuery(requests)).toBe('?offset=0'))
+})

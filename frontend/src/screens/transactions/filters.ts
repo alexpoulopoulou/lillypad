@@ -1,10 +1,13 @@
 import type { Schema } from '../../api/types.ts'
+import { type Day, isDay } from '../../format/dates.ts'
 
 /** Which transactions to show. The API has the same parameters. */
 export type Filters = {
   category_id?: string
   account_id?: string
   scope?: Schema<'Scope'>
+  from?: Day
+  to?: Day
 }
 
 const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
@@ -18,6 +21,10 @@ export function readFilters(params: URLSearchParams): Filters {
   if (account && ID.test(account)) filters.account_id = account
   const scope = params.get('scope')
   if (scope === 'business' || scope === 'private') filters.scope = scope
+  const from = params.get('from')
+  const to = params.get('to')
+  if (isDay(from)) filters.from = from
+  if (isDay(to) && !(filters.from && to < filters.from)) filters.to = to
   return filters
 }
 
