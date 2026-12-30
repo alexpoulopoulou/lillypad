@@ -1,5 +1,10 @@
 """The parts of the answers of Enable Banking that the app uses."""
 
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -27,3 +32,84 @@ class BankList(BankData):
     """The banks of a country."""
 
     aspsps: list[Bank]
+
+
+class Money(BankData):
+    """An amount, such as 1.23, with the code of its currency."""
+
+    currency: str
+    amount: Decimal
+
+    @property
+    def cents(self) -> int:
+        """The amount in cents."""
+        return int((self.amount * 100).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+class Balance(BankData):
+    """One of the balances of an account."""
+
+    balance_amount: Money
+    balance_type: str
+
+
+class BalanceList(BankData):
+    """The balances of an account."""
+
+    balances: list[Balance]
+
+
+class Party(BankData):
+    """The person or company on one side of a transaction."""
+
+    name: str | None = None
+
+
+class TransactionCode(BankData):
+    """What kind of transaction the bank says it is."""
+
+    description: str | None = None
+
+
+class TransactionData(BankData):
+    """A transaction as the bank gives it. The amount has no sign.
+
+    Attributes:
+        entry_reference: The ID that stays the same each time. There is also a
+            `transaction_id`, but that one can change.
+    """
+
+    entry_reference: str | None = None
+    transaction_amount: Money
+    credit_debit_indicator: Literal["CRDT", "DBIT"]
+    status: str
+    booking_date: date | None = None
+    value_date: date | None = None
+    transaction_date: date | None = None
+    creditor: Party | None = None
+    debtor: Party | None = None
+    remittance_information: list[str] | None = None
+    bank_transaction_code: TransactionCode | None = None
+
+
+class TransactionPageData(BankData):
+    """A page of transactions, and the key of the next one."""
+
+    transactions: list[TransactionData]
+    continuation_key: str | None = None
+
+
+@dataclass(frozen=True)
+class BankTransaction:
+    """A booked transaction, in the form that the app uses.
+
+    Attributes:
+        reference: The ID that the bank gives, if it gives one.
+        amount: The amount in cents. Below zero if the money went out.
+    """
+
+    reference: str | None
+    booking_date: date
+    amount: int
+    description: str
+    counterparty: str | None
