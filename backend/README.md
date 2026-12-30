@@ -9,6 +9,7 @@ Start the [local database](../README.md#local-database) first. Then, from this f
 ```bash
 cp .env.example .env  # The first time only. Then fill in the values.
 uv sync
+uv run alembic upgrade head
 uv run uvicorn --factory backend.main:create_app --reload
 ```
 
@@ -17,6 +18,22 @@ Then open <http://localhost:8000/api/v1/health>. After you sign in, the API docs
 ## Configuration
 
 The app reads its configuration from environment variables or from `.env`, which git ignores. [`.env.example`](.env.example) lists every setting. The app doesn't start when a value is missing or not valid.
+
+## Migrations
+
+[Alembic](https://alembic.sqlalchemy.org/) changes the database schema. Apply every new migration:
+
+```bash
+uv run alembic upgrade head
+```
+
+To make one, change the tables in `models/`, import a new table in `models/__init__.py`, and run:
+
+```bash
+uv run alembic revision --autogenerate -m "add the accounts table"
+```
+
+Read the new file in `src/backend/alembic/versions/` before you apply it, because Alembic doesn't see every change. `uv run alembic downgrade -1` undoes the last one.
 
 ## Google sign-in
 
