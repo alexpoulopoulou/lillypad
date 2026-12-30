@@ -1,14 +1,20 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from factories import make_account, save
+from factories import make_account, make_expense_category, save
 from fake_bank import FakeEnableBanking, make_transaction_data
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 from sync_service import make_sync_service
 
 from backend.exceptions import SyncRunningError
-from backend.models import Account, BankSession, BankSessionStatus, Transaction
+from backend.models import (
+    Account,
+    BankSession,
+    BankSessionStatus,
+    Rule,
+    Transaction,
+)
 from backend.repositories.sync_lock import SyncLock
 from backend.services.bank_sync import BankSyncService
 
@@ -128,3 +134,48 @@ def test_only_one_sync_runs(service: BankSyncService, database: Engine) -> None:
     assert service.sync_all(TODAY, NOW) == []
     # A finished sync frees the lock.
     assert service.sync_all(TODAY, NOW) == []
+
+
+def test_new_transactions_are_sorted(
+    service: BankSyncService, session: Session, bank: FakeEnableBanking
+) -> None:
+    link(session, bank, "a")
+    link(session, bank, "b")
+    bank.transactions = {
+        "a": [
+            make_transaction_data("2026-03-15", "-5", "shop", "Corner Shop"),
+            make_transaction_data("2026-03-15", "-50", "sent", "Top-up"),
+        ],
+        "b": [make_transaction_data("2026-03-16", "50", "received", "Top-up")],
+    }
+    food = make_expense_category("Food")
+    save(session, food)
+    for priority, pattern in enumerate(("shop", "top-up")):
+        rule = Rule(priority=priority, pattern=pattern, category_id=food.id)
+        save(session, rule)
+
+    service.sync_all(TODAY, NOW)
+    session.rollback()
+
+    items = {item.amount: item for item in session.scalars(select(Transaction))}
+    shop, sent, received = items[-5_00], items[-50_00], items[50_00]
+    assert not shop.is_transfer
+    # The rules ran before the transfers, so the transfer has a category too.
+    assert {item.category_id for item in items.values()} == {food.id}
+    assert sent.is_transfer
+    assert sent.transfer_pair_id == received.id
+    assert received.transfer_pair_id == sent.id
+
+
+def test_rules_only_sort_new_transactions(
+    service: BankSyncService, session: Session, bank: FakeEnableBanking
+) -> None:
+    link(session, bank, "a")
+    service.sync_all(TODAY, NOW)
+    food = make_expense_category("Food")
+    save(session, food)
+    save(session, Rule(priority=1, pattern="card", category_id=food.id))
+
+    service.sync_all(TODAY, NOW)
+
+    assert session.scalars(select(Transaction)).one().category_id is None

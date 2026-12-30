@@ -32,7 +32,9 @@ from backend.repositories.sync_lock import SyncLock
 from backend.repositories.transaction import TransactionRepository
 from backend.services.enable_banking import EnableBankingClient
 from backend.services.metrics.months import TIME_ZONE, Month
+from backend.services.rule import RuleService
 from backend.services.settings import SettingsService
+from backend.services.transfer import TransferService
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,8 @@ class BankSyncService:
         sessions: BankSessionRepository,
         transactions: TransactionRepository,
         snapshots: BalanceSnapshotRepository,
+        rules: RuleService,
+        transfers: TransferService,
     ) -> None:
         self.session = session
         self.client = client
@@ -62,9 +66,14 @@ class BankSyncService:
         self.sessions = sessions
         self.transactions = transactions
         self.snapshots = snapshots
+        self.rules = rules
+        self.transfers = transfers
 
     def sync_all(self, today: date, now: datetime) -> list[AccountSync]:
-        """Sync every linked account. One that fails doesn't stop the others.
+        """Sync every linked account, and sort the new transactions.
+
+        An account that fails doesn't stop the others. The rules run first, and
+        then transfers are detected across all accounts.
 
         Returns:
             What happened to each account.
@@ -75,12 +84,19 @@ class BankSyncService:
         with self.lock.hold() as is_mine:
             if not is_mine:
                 raise SyncRunningError
-            return [
-                self._try_account(account, today, now)
-                for account in self.accounts.list_linked()
-            ]
+            results = []
+            added: list[Transaction] = []
+            for account in self.accounts.list_linked():
+                result, items = self._try_account(account, today, now)
+                results.append(result)
+                added += items
+            self.rules.apply_all(added)
+            self.transfers.detect()
+            return results
 
-    def _try_account(self, account: Account, today: date, now: datetime) -> AccountSync:
+    def _try_account(
+        self, account: Account, today: date, now: datetime
+    ) -> tuple[AccountSync, list[Transaction]]:
         """Sync an account in its own transaction, and save the error if it fails."""
         added: list[Transaction] = []
         message: str | None = None
@@ -96,9 +112,10 @@ class BankSyncService:
                 bank_session.status = BankSessionStatus.EXPIRED
             account.last_sync_error = message
             self.session.commit()
-        return AccountSync(
+        result = AccountSync(
             account_id=account.id, name=account.name, added=len(added), error=message
         )
+        return result, added
 
     def _get_bank_session(self, account: Account) -> BankSession:
         assert account.bank_session_id is not None
