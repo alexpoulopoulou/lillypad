@@ -1,8 +1,10 @@
 import type { Schema } from '../../api/types.ts'
 import { Card } from '../../components/Card.tsx'
+import { TooltipIcon } from '../../components/TooltipIcon.tsx'
 import { type Day, formatShortDay, formatTime } from '../../format/dates.ts'
 import { formatEuro, formatShare } from '../../format/money.ts'
 import styles from './AccountCard.module.css'
+import { findWarning } from './warnings.ts'
 
 type Props = {
   account: Schema<'AccountCard'>
@@ -12,6 +14,7 @@ type Props = {
 
 export function AccountCard({ account, monthStart }: Props) {
   const { name, bank, scope, balance, change, share, last_synced_at } = account
+  const warning = findWarning(account, new Date())
 
   return (
     <Card>
@@ -48,6 +51,7 @@ export function AccountCard({ account, monthStart }: Props) {
             : 'Never synced'}
         </p>
       </div>
+      {warning && <TooltipIcon {...warning} />}
     </Card>
   )
 }
