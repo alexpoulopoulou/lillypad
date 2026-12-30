@@ -136,3 +136,33 @@ test('warns when a change also counts for the past', async () => {
   type('Type', 'fixed')
   expect(screen.getByText(/figures of the past/)).toBeInTheDocument()
 })
+
+test('deletes a category after saying what else changes', async () => {
+  const counts = answer('get', '/api/v1/transactions', { items: [], total: 7 })
+  const requests = answer('delete', ONE, undefined)
+  await open(/^Books/)
+
+  click('Delete')
+  const dialog = screen.getByRole('dialog')
+  await waitFor(() =>
+    expect(dialog).toHaveTextContent('7 transactions become uncategorised'),
+  )
+  expect(dialog).toHaveTextContent('Its rules')
+  expect(counts[0].url).toContain(`category_id=${categories[0].id}`)
+  expect(requests).toHaveLength(0)
+  click('Delete')
+
+  await waitForClosing()
+  expect(requests[0].url).toContain(categories[0].id)
+})
+
+test('can keep a category', async () => {
+  answer('get', '/api/v1/transactions', { items: [], total: 1 })
+  await open(/^Books/)
+
+  click('Delete')
+  await screen.findByText(/^1 transaction becomes uncategorised/)
+  click('Keep it')
+
+  expect(screen.getByLabelText('Name')).toHaveValue('Books')
+})

@@ -15,6 +15,7 @@ import { Notice } from '../../components/Notice.tsx'
 import { Form } from '../../components/Form.tsx'
 import type { Cents } from '../../format/money.ts'
 import { scopes } from '../transactions/scopes.ts'
+import { DeleteCategory } from './DeleteCategory.tsx'
 import { sources, types } from './categoryTypes.ts'
 
 type Input = Schema<'CategoryInput'>
@@ -57,6 +58,7 @@ export function CategoryDialog({ category, onClose }: Props) {
         : load(api.POST('/api/v1/categories', { body })),
     onSuccess: onClose,
   })
+  const [deleting, setDeleting] = useState(false)
   const errors = fieldErrors(save.error)
   const isIncome = values.type === 'income'
   const changesPast =
@@ -76,6 +78,16 @@ export function CategoryDialog({ category, onClose }: Props) {
     // Else the field already says that the text isn't an amount.
   }
 
+  if (category && deleting) {
+    return (
+      <DeleteCategory
+        category={category}
+        onCancel={() => setDeleting(false)}
+        onDeleted={onClose}
+      />
+    )
+  }
+
   return (
     <Dialog
       title={category ? 'Change category' : 'Add category'}
@@ -85,9 +97,16 @@ export function CategoryDialog({ category, onClose }: Props) {
         onSubmit={submit}
         error={save.error}
         actions={
-          <Button type="submit" busy={save.isPending}>
-            Save
-          </Button>
+          <>
+            <Button type="submit" busy={save.isPending}>
+              Save
+            </Button>
+            {category && (
+              <Button look="quiet" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            )}
+          </>
         }
       >
         <TextField
