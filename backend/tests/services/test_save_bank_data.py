@@ -65,13 +65,34 @@ def test_identical_purchases_are_both_kept(
     assert count(session) == 3
 
 
-def test_same_id_twice(service: BankSyncService, account: Account) -> None:
+def test_payment_and_fee_with_one_id(
+    service: BankSyncService, account: Account
+) -> None:
     fee = replace(WITH_ID, amount=-10, description="Fee")
 
-    # The same transaction on two pages, and a fee with the ID of the payment.
-    assert len(service.save_transactions(account, [WITH_ID, WITH_ID, fee])) == 2
+    assert len(service.save_transactions(account, [WITH_ID, fee])) == 2
     assert service.save_transactions(account, [fee]) == []
     assert service.save_transactions(account, [WITH_ID]) == []
+
+
+def test_standing_order_keeps_its_id_every_month(
+    service: BankSyncService, account: Account, session: Session
+) -> None:
+    next_month = replace(WITH_ID, booking_date=date(2026, 2, 15))
+
+    assert len(service.save_transactions(account, [WITH_ID])) == 1
+    assert len(service.save_transactions(account, [next_month])) == 1
+    assert service.save_transactions(account, [next_month, WITH_ID]) == []
+    days = session.scalars(select(Transaction.booking_date))
+    assert set(days) == {DAY, date(2026, 2, 15)}
+
+
+def test_identical_payments_with_one_id_are_both_kept(
+    service: BankSyncService, account: Account, session: Session
+) -> None:
+    assert len(service.save_transactions(account, [WITH_ID, WITH_ID])) == 2
+    assert service.save_transactions(account, [WITH_ID, WITH_ID]) == []
+    assert count(session) == 2
 
 
 def test_accounts_can_have_the_same_ids(
