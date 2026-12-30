@@ -17,3 +17,11 @@ export const overviewQuery = (period: Period) =>
     // The last period stays on the screen until the new one is there.
     placeholderData: keepPreviousData,
   })
+
+export const insightsQuery = (period: Period) =>
+  queryOptions({
+    queryKey: ['insights', period],
+    queryFn: ({ signal }) =>
+      load(api.GET('/api/v1/insights', { params: { query: period }, signal })),
+    placeholderData: keepPreviousData,
+  })

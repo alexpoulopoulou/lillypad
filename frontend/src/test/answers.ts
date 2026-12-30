@@ -75,3 +75,73 @@ export const overview: Schema<'Overview'> = {
     uncategorised: 2000,
   })),
 }
+
+/** Tracking began in October, and today is in December. */
+export const insights: Schema<'Insights'> = {
+  period: overview.period,
+  cash_flow: months.map((month) =>
+    month.number < 10
+      ? { month, income: 0, expenses: 0, net: 0 }
+      : { month, income: 150000, expenses: 100000, net: 50000 },
+  ),
+  wealth: months.slice(9).map((month, index) => ({
+    month,
+    net: 50000,
+    total: 50000 * (index + 1),
+  })),
+  runway: {
+    months: 5.46,
+    month_count: 2,
+    average_expenses: 100000,
+    total_balance: 546000,
+  },
+  spending: {
+    fixed: {
+      total: 75000,
+      largest: [
+        {
+          category_id: '00000000-0000-4000-8000-000000000002',
+          name: 'Rent',
+          amount: 70000,
+        },
+      ],
+    },
+    variable: {
+      total: 25000,
+      largest: [
+        {
+          category_id: '00000000-0000-4000-8000-000000000001',
+          name: 'Books',
+          amount: 15000,
+        },
+        {
+          category_id: '00000000-0000-4000-8000-000000000003',
+          name: 'Travel',
+          amount: 10000,
+        },
+      ],
+    },
+    uncategorised: { total: 0, largest: [] },
+  },
+  changes: {
+    month: months[11],
+    is_running: true,
+    month_count: 2,
+    categories: [
+      {
+        category_id: '00000000-0000-4000-8000-000000000003',
+        name: 'Travel',
+        amount: 10000,
+        usual: 30000,
+        difference: -20000,
+      },
+      {
+        category_id: '00000000-0000-4000-8000-000000000001',
+        name: 'Books',
+        amount: 15000,
+        usual: 5000,
+        difference: 10000,
+      },
+    ],
+  },
+}

@@ -1,0 +1,4 @@
+/* The figures of the last period, until those of the new one are there. */
+.content[aria-busy='true'] {
+  opacity: 0.5;
+}
