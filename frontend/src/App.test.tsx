@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from './App.tsx'
-import { insights, overview, settings } from './test/answers.ts'
+import { balances, insights, overview, settings } from './test/answers.ts'
 import { answer } from './test/fakeApi.ts'
 import { renderApp } from './test/renderApp.tsx'
 
@@ -9,6 +9,7 @@ beforeEach(() => {
   answer('get', '/api/v1/settings', settings)
   answer('get', '/api/v1/overview', overview)
   answer('get', '/api/v1/insights', insights)
+  answer('get', '/api/v1/balances', balances)
 })
 
 test.each([

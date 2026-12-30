@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { useNavigate } from 'react-router'
 import { expect, test } from 'vitest'
 import { App } from '../App.tsx'
-import { settings } from '../test/answers.ts'
+import { balances, settings } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 
@@ -16,6 +16,7 @@ const click = (name: string) =>
 
 async function openSettings() {
   answer('get', '/api/v1/settings', settings)
+  answer('get', '/api/v1/balances', balances)
   const { client } = renderApp(
     <>
       <App />
