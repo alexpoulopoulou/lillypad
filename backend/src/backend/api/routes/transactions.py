@@ -7,8 +7,9 @@ from fastapi import APIRouter, Query
 
 from backend.api.deps import TransactionServiceDep
 from backend.api.errors import ErrorStatuses
-from backend.exceptions import TransactionNotFoundError
+from backend.exceptions import BankTransactionDeletionError, TransactionNotFoundError
 from backend.models.transaction_schemas import (
+    NewTransaction,
     TransactionChange,
     TransactionFilter,
     TransactionItem,
@@ -17,7 +18,10 @@ from backend.models.transaction_schemas import (
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
-error_statuses: ErrorStatuses = {TransactionNotFoundError: 404}
+error_statuses: ErrorStatuses = {
+    TransactionNotFoundError: 404,
+    BankTransactionDeletionError: 409,
+}
 
 
 @router.get("")
@@ -34,3 +38,17 @@ def change_transaction(
 ) -> TransactionItem:
     """Change the fields of a transaction that are in the request."""
     return service.change(transaction_id, change)
+
+
+@router.post("", status_code=201)
+def add_transaction(
+    service: TransactionServiceDep, new: NewTransaction
+) -> TransactionItem:
+    """Add a manual entry."""
+    return service.add(new)
+
+
+@router.delete("/{transaction_id}", status_code=204)
+def delete_transaction(service: TransactionServiceDep, transaction_id: UUID) -> None:
+    """Delete a manual entry."""
+    service.delete(transaction_id)

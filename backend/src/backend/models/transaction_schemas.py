@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field, model_validator
 
 from backend.models.account import Scope
-from backend.models.fields import AppDate, AppText
+from backend.models.fields import Amount, AppDate, AppText
 from backend.models.schemas import Schema
 
 
@@ -67,15 +67,25 @@ class TransactionPage(Schema):
 class TransactionChange(Schema):
     """The fields to change. A field that is not in the request stays as it is.
 
-    The bank's own data is not here, so a request to change it is refused.
-
     Attributes:
+        booking_date: Only for a manual entry, like the next three. This is the
+            data that a bank gives.
         category_id: `None` makes the transaction uncategorised.
     """
 
     model_config = ConfigDict(extra="forbid")
-    can_be_empty: ClassVar[set[str]] = {"category_id", "note"}
+    can_be_empty: ClassVar[set[str]] = {"category_id", "note", "counterparty"}
+    bank_fields: ClassVar[set[str]] = {
+        "booking_date",
+        "amount",
+        "description",
+        "counterparty",
+    }
 
+    booking_date: AppDate | None = None
+    amount: Amount | None = None
+    description: AppText | None = None
+    counterparty: AppText | None = None
     category_id: UUID | None = None
     scope: Scope | None = None
     note: AppText | None = None
@@ -88,3 +98,25 @@ class TransactionChange(Schema):
             if getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty.")
         return self
+
+
+class NewTransaction(Schema):
+    """A manual entry, for cash or anything that the banks don't report.
+
+    Attributes:
+        scope: Without one, it is the default scope of the category, or else the
+            scope of the account.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    booking_date: AppDate
+    amount: Amount
+    description: AppText = ""
+    counterparty: AppText | None = None
+    account_id: UUID | None = None
+    category_id: UUID | None = None
+    scope: Scope | None = None
+    note: AppText | None = None
+    is_transfer: bool = False
+    is_tax_payment: bool = False
