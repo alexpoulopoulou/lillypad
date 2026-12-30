@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { categories, rule } from '../../test/answers.ts'
-import { answer } from '../../test/fakeApi.ts'
+import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { Rules } from './Rules.tsx'
 
@@ -21,6 +21,13 @@ beforeEach(() => {
   answer('get', URL, [rule, second])
 })
 
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const click = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+const waitForClosing = () =>
+  waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
 const textsOf = (items: HTMLElement[]) => items.map((item) => item.textContent)
 
 test('shows the rules in their order', async () => {
@@ -38,4 +45,69 @@ test('says when there are none', async () => {
   renderApp(<Rules />)
 
   expect(await screen.findByText('No rules yet.')).toBeInTheDocument()
+})
+
+const ONE = '/api/v1/rules/{rule_id}'
+
+test('adds a rule', async () => {
+  const requests = answer('post', URL, rule)
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click('Add rule')
+  type('Text to look for', 'Bakery')
+  type('Where', 'description')
+  type('Category', rent.id)
+  type('Scope', 'business')
+  click('Save')
+
+  await waitForClosing()
+  expect(await requests[0].json()).toEqual({
+    pattern: 'Bakery',
+    field: 'description',
+    category_id: rent.id,
+    scope: 'business',
+  })
+})
+
+test('changes a rule', async () => {
+  const requests = answer('put', ONE, rule)
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click(/^“Landlord”/)
+  type('Scope', '')
+  click('Save')
+
+  await waitForClosing()
+  expect(requests[0].url).toContain(second.id)
+  expect(await requests[0].json()).toEqual({
+    pattern: 'Landlord',
+    field: 'any',
+    category_id: rent.id,
+    scope: null,
+  })
+})
+
+test('says when the text is refused', async () => {
+  refuse('put', ONE, 422, "The pattern can't be empty.")
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click(/^“Landlord”/)
+  type('Text to look for', '-')
+  click('Save')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('be empty')
+  expect(screen.getByLabelText('Text to look for')).toHaveValue('-')
+})
+
+test('asks for categories first', async () => {
+  answer('get', '/api/v1/categories', [])
+  answer('get', URL, [])
+  renderApp(<Rules />)
+
+  expect(
+    await screen.findByRole('link', { name: 'Add categories' }),
+  ).toBeInTheDocument()
 })
