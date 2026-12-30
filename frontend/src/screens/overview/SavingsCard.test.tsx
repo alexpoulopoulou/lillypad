@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { overview } from '../../test/answers.ts'
 import { SavingsCard } from './SavingsCard.tsx'
@@ -28,4 +28,19 @@ test('shows that more was spent than earned', () => {
   render(<SavingsCard overview={{ ...overview, savings }} />)
 
   expect(screen.getAllByText(/^-1,234.56\s€$/)).toHaveLength(2)
+})
+
+test('starts the income chart without other income', () => {
+  render(<SavingsCard overview={overview} />)
+
+  const on = screen.getAllByRole('button', { pressed: true })
+  expect(on.map((button) => button.textContent)).toEqual([
+    'Employer',
+    'Freelance',
+  ])
+  expect(screen.getAllByText('1.5k')).toHaveLength(12)
+  expect(screen.getByText('Show as table')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+  expect(screen.getAllByText('1.6k')).toHaveLength(12)
 })
