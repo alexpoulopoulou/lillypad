@@ -31,6 +31,7 @@ def make_openapi_text() -> str:
         enable_banking_app_id=None,
         enable_banking_private_key=None,
         enable_banking_redirect_uri=None,
+        frontend_dir=None,
     )
     schema = create_app(settings).openapi()
     return json.dumps(schema, indent=2, ensure_ascii=False) + "\n"

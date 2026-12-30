@@ -5,6 +5,7 @@ from typing import Self
 from joserfc.errors import JoseError
 from joserfc.jwk import RSAKey
 from pydantic import (
+    DirectoryPath,
     Field,
     PostgresDsn,
     SecretStr,
@@ -78,6 +79,8 @@ class Settings(JobSettings):
             Google client. With HTTPS, the session cookie is only sent over HTTPS.
         session_secret: The key that signs the session cookie.
         allowed_email: The email address of the only account that can use the app.
+        frontend_dir: The folder of the built frontend. Without one, the app only
+            has the API, such as in development.
     """
 
     google_client_id: str = Field(min_length=1)
@@ -85,6 +88,7 @@ class Settings(JobSettings):
     google_redirect_uri: str = Field(pattern=r"^https?://.+/api/v1/auth/callback$")
     session_secret: SecretStr = Field(min_length=32)
     allowed_email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")
+    frontend_dir: DirectoryPath | None = None
 
 
 def load_settings() -> Settings:
