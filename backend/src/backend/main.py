@@ -1,5 +1,8 @@
 """Application entry point."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import httpx2
 from fastapi import FastAPI
 from fastgate import Provider, ProviderConfig, add_session_middleware
@@ -7,8 +10,16 @@ from fastgate import Provider, ProviderConfig, add_session_middleware
 from backend.api.errors import register_error_handlers
 from backend.api.main import create_api_router, error_mappings
 from backend.core.config import Settings, load_settings
+from backend.core.db import create_db_engine
 
 GOOGLE_ISSUER = "https://accounts.google.com"
+
+
+@asynccontextmanager
+async def close_database(app: FastAPI) -> AsyncIterator[None]:
+    """Close the database connections when the app stops."""
+    yield
+    app.state.engine.dispose()
 
 
 def create_app(
@@ -28,8 +39,10 @@ def create_app(
         openapi_url=None,
         docs_url=None,
         redoc_url=None,
+        lifespan=close_database,
     )
     app.state.settings = settings
+    app.state.engine = create_db_engine(settings)
     add_session_middleware(
         app,
         secret_key=settings.session_secret.get_secret_value(),
