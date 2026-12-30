@@ -4,6 +4,7 @@ import { Page } from '../components/Page.tsx'
 import { LoadError, Loading } from '../components/States.tsx'
 import { PeriodPicker } from '../period/PeriodPicker.tsx'
 import { usePeriod } from '../period/usePeriod.ts'
+import { SavingsCard } from './overview/SavingsCard.tsx'
 import styles from './Overview.module.css'
 
 /** Savings, expenses and the budget of a period. */
@@ -17,7 +18,9 @@ export function Overview() {
     <Page title="Overview">
       <PeriodPicker days={isPlaceholderData ? undefined : data?.period} />
       {data ? (
-        <div className={styles.cards} aria-busy={isPlaceholderData}></div>
+        <div className={styles.cards} aria-busy={isPlaceholderData}>
+          <SavingsCard overview={data} />
+        </div>
       ) : error ? (
         <LoadError
           error={error}

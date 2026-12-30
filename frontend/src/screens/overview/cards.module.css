@@ -1,0 +1,28 @@
+/* Shared by the cards for savings and expenses. */
+
+.amount {
+  margin-top: 0.25rem;
+  /* A long amount still fits on a small phone. */
+  font-size: clamp(2.25rem, 11vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.note {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.split {
+  margin-top: 1rem;
+}
+
+/* Next to each other, both cards have the same rows. */
+@media (min-width: 64rem) {
+  .split {
+    margin-top: 2rem;
+  }
+}
