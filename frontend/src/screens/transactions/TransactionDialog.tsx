@@ -14,6 +14,7 @@ import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
 import { findChanges } from './changes.ts'
+import { DeleteTransaction } from './DeleteTransaction.tsx'
 import { type ManualValues, toSigned } from './manual.ts'
 import { ManualFields } from './ManualFields.tsx'
 import { accountOf, describe, type Names } from './names.ts'
@@ -52,6 +53,7 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
       ),
     onSuccess: onClose,
   })
+  const [deleting, setDeleting] = useState(false)
   const errors = fieldErrors(save.error)
   const change = (changes: Partial<typeof values>) =>
     setValues({ ...values, ...changes })
@@ -70,6 +72,18 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     else onClose()
   }
 
+  if (deleting) {
+    return (
+      <DeleteTransaction
+        id={transaction.id}
+        onCancel={() => setDeleting(false)}
+        onDeleted={onClose}
+      >
+        <Summary transaction={transaction} names={names} />
+      </DeleteTransaction>
+    )
+  }
+
   return (
     <Dialog title="Transaction" onClose={onClose}>
       <Summary transaction={transaction} names={names} />
@@ -77,9 +91,16 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
         onSubmit={submit}
         error={save.error}
         actions={
-          <Button type="submit" busy={save.isPending}>
-            Save
-          </Button>
+          <>
+            <Button type="submit" busy={save.isPending}>
+              Save
+            </Button>
+            {transaction.is_manual && (
+              <Button look="quiet" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            )}
+          </>
         }
       >
         {transaction.is_manual && (
