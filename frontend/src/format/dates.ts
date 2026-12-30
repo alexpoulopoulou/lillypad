@@ -81,3 +81,11 @@ export function isDay(text: string | null): text is Day {
   // JavaScript reads 30 February as a day in March.
   return !isNaN(date.getTime()) && date.toISOString().startsWith(text)
 }
+
+/** The day that it is now in Athens. */
+export function getToday(now = new Date()): Day {
+  // Swedish writes a day like the API does: `2026-12-10`.
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Athens' }).format(
+    now,
+  )
+}
