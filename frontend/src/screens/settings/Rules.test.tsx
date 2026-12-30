@@ -34,8 +34,8 @@ test('shows the rules in their order', async () => {
   renderApp(<Rules />)
 
   expect(textsOf(await screen.findAllByRole('listitem'))).toEqual([
-    '“Corner Bookshop” in the name of the other sideBooks',
-    '“Landlord” in any of their textsRent · Private',
+    '“Corner Bookshop” in the name of the other sideBooks↑↓',
+    '“Landlord” in any of their textsRent · Private↑↓',
   ])
   expect(screen.getByText(/first rule that matches/)).toBeInTheDocument()
 })
@@ -136,4 +136,56 @@ test('can keep a rule', async () => {
   click('Keep it')
 
   expect(screen.getByLabelText('Text to look for')).toHaveValue('Landlord')
+})
+
+const ORDER = '/api/v1/rules/order'
+const patterns = () =>
+  textsOf(screen.getAllByRole('listitem')).map(
+    (text) => /“(.*)”/.exec(text ?? '')?.[1],
+  )
+
+test('moves a rule', async () => {
+  const requests = answer('put', ORDER, [second, rule])
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  answer('get', URL, [second, rule])
+  click('Move “Landlord” up')
+
+  await waitFor(() =>
+    expect(patterns()).toEqual(['Landlord', 'Corner Bookshop']),
+  )
+  expect(
+    screen.getByRole('button', { name: 'Move “Landlord” up' }),
+  ).toHaveFocus()
+  await waitFor(() => expect(requests).toHaveLength(1))
+  expect(await requests[0].json()).toEqual({ rule_ids: [second.id, rule.id] })
+})
+
+test('has nowhere to move the first rule up, or the last one down', async () => {
+  const requests = answer('put', ORDER, [])
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  for (const name of ['Move “Corner Bookshop” up', 'Move “Landlord” down']) {
+    expect(screen.getByRole('button', { name })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    click(name)
+  }
+
+  expect(patterns()).toEqual(['Corner Bookshop', 'Landlord'])
+  expect(requests).toHaveLength(0)
+})
+
+test('goes back to the old order when saving failed', async () => {
+  refuse('put', ORDER, 422, 'It failed.')
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click('Move “Corner Bookshop” down')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
+  expect(patterns()).toEqual(['Corner Bookshop', 'Landlord'])
 })
