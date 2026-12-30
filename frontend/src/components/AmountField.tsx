@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type Cents, formatForTyping, parseAmount } from '../format/money.ts'
+import { type Cents, formatEuro, parseAmount } from '../format/money.ts'
 import { TextField } from './Fields.tsx'
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
 /** A field for an amount in euros. It has no sign, so ask for the direction. */
 export function AmountField({ initial, onChange, error, ...rest }: Props) {
   const [text, setText] = useState(
-    initial === undefined ? '' : formatForTyping(initial),
+    initial === undefined ? '' : formatEuro(initial, { symbol: false }),
   )
   // While somebody is typing, half an amount isn't a mistake yet.
   const [left, setLeft] = useState(false)
