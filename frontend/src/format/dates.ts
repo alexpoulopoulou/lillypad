@@ -3,7 +3,7 @@ import type { Schema } from '../api/types.ts'
 /** A day as the API gives it, such as `2026-12-10`. It has no time zone. */
 export type Day = string
 
-type Month = Pick<Schema<'MonthInfo'>, 'year' | 'number'>
+export type Month = Pick<Schema<'MonthInfo'>, 'year' | 'number'>
 
 // A day has no time, so UTC on both sides gives the same day everywhere.
 const day = makeFormat({ day: 'numeric', month: 'short', year: 'numeric' })

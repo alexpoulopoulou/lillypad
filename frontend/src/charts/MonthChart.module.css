@@ -1,0 +1,26 @@
+.chart {
+  position: relative;
+}
+
+/* Out of the flow, so its old width never keeps the card from shrinking. */
+.chart svg {
+  position: absolute;
+  inset: 0;
+}
+
+.month {
+  fill: var(--color-muted);
+  font-size: 0.75rem;
+  text-anchor: middle;
+}
+
+.zero {
+  stroke: var(--color-axis);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
