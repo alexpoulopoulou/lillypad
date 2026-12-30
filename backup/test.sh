@@ -28,12 +28,12 @@ docker run --detach --name "$id-s3" --network "$id" "$image" sh -c '
   exec rclone serve s3 --auth-key test-access-key,test-secret-key --addr :9000 /tmp/s3' >/dev/null
 
 docker run --rm "$image" age-keygen >"$work/key.txt" 2>/dev/null
-chmod 644 "$work/key.txt" # The user in the container is another one.
 public_key=$(sed -n 's/^# public key: //p' "$work/key.txt")
 
 url() { echo "postgresql://postgres:test@$id-db:5432/$1"; }
 run() {
-  docker run --rm --network "$id" --volume "$work:/work:ro" \
+  # As the current user, because only that one can read the key.
+  docker run --rm --network "$id" --volume "$work:/work:ro" --user "$(id -u)" \
     --env RCLONE_CONFIG_BACKUPS_ENDPOINT="http://$id-s3:9000" \
     --env RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID=test-access-key \
     --env RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY=test-secret-key \
