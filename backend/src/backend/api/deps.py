@@ -16,6 +16,7 @@ from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
 from backend.services.overview import OverviewService
@@ -140,3 +141,13 @@ def get_overview_service(
 
 
 OverviewServiceDep = Annotated[OverviewService, Depends(get_overview_service)]
+
+
+def get_insights_service(
+    session: SessionDep, settings: SettingsServiceDep
+) -> InsightsService:
+    """Build the service of Insights."""
+    return InsightsService(settings, TransactionRepository(session))
+
+
+InsightsServiceDep = Annotated[InsightsService, Depends(get_insights_service)]

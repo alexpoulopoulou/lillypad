@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import joinedload
 
 from backend.models import Account, Transaction
@@ -25,9 +25,16 @@ class TransactionRepository(BaseRepository[Transaction]):
 
     def list_between(self, first_day: date, last_day: date) -> Sequence[Transaction]:
         """Return the transactions of a period with their categories, oldest first."""
+        return self._list(Transaction.booking_date.between(first_day, last_day))
+
+    def list_until(self, day: date) -> Sequence[Transaction]:
+        """Return every transaction up to a day, like `list_between`."""
+        return self._list(Transaction.booking_date <= day)
+
+    def _list(self, condition: ColumnElement[bool]) -> Sequence[Transaction]:
         statement = (
             select(Transaction)
-            .where(Transaction.booking_date.between(first_day, last_day))
+            .where(condition)
             .order_by(Transaction.booking_date, Transaction.id)
             .options(joinedload(Transaction.category))
         )

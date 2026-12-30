@@ -11,6 +11,11 @@ def last_months(count: int, last: Month) -> list[Month]:
     return [last.shift(-back) for back in reversed(range(count))]
 
 
+def months_of_year(month: Month) -> list[Month]:
+    """Return the 12 months of the year that a month belongs to."""
+    return [Month(month.year, number, month.start_day) for number in range(1, 13)]
+
+
 def tracked_months(transactions: Iterable[Transaction], last: Month) -> list[Month]:
     """Return the months from the first transaction to the last month.
 
