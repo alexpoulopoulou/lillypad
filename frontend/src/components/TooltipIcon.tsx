@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import styles from './TooltipIcon.module.css'
+import { useOutsidePress } from './useOutsidePress.ts'
 
 const triangle =
   'M8.7 3.2 1.9 14.9A1.5 1.5 0 0 0 3.2 17.2H16.8A1.5 1.5 0 0 0 18.1 14.9L11.3 3.2A1.5 1.5 0 0 0 8.7 3.2ZM10 7.6V11.2M10 14V14.05'
@@ -27,15 +28,7 @@ export function TooltipIcon({ kind, messages }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const id = useId()
 
-  // On a touch screen, the pointer never leaves the icon.
-  useEffect(() => {
-    if (!open) return
-    const close = ({ target }: PointerEvent) => {
-      if (!container.current?.contains(target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [open])
+  useOutsidePress(container, open, () => setOpen(false))
 
   return (
     <div

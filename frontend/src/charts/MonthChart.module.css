@@ -1,11 +1,18 @@
 .chart {
   position: relative;
+  /* A finger can still scroll the page from here. */
+  touch-action: pan-y;
 }
 
 /* Out of the flow, so its old width never keeps the card from shrinking. */
 .chart svg {
   position: absolute;
   inset: 0;
+}
+
+.active {
+  fill: var(--color-line);
+  opacity: 0.5;
 }
 
 .month {
