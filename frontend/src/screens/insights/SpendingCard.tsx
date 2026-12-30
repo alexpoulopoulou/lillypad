@@ -25,13 +25,6 @@ export function SpendingCard({ spending, className }: Props) {
         <div className={styles.content}>
           <DonutChart slices={types} />
           <table className={styles.table}>
-            <thead hidden>
-              <tr>
-                <th scope="col">Type</th>
-                <th scope="col">Share</th>
-                <th scope="col">Amount</th>
-              </tr>
-            </thead>
             {types
               .filter(
                 ({ id, amount }) => id !== 'uncategorised' || amount !== 0,
