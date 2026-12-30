@@ -33,20 +33,27 @@ export function formatEuro(
 const LARGEST: Cents = 100_000_000_000
 
 /**
- * Reads an amount that a person typed: `12`, `12,5`, `1.234,50` or `12 €`.
+ * Reads an amount that a person typed: `12`, `12.5`, `1,234.50` or `12 €`.
  *
- * Returns `null` for text that isn't clearly an amount. `12.50` is one of these:
- * a dot is for thousands, so it could be a mistake for either `12,50` or `1.250`.
+ * Typing has a dot for cents and a comma for thousands, the other way around than
+ * `formatEuro`. Returns `null` for text that isn't clearly an amount, such as
+ * `12,50`.
  */
 export function parseAmount(text: string): Cents | null {
-  const match = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(
+  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(
     text.replace(/\s|€/g, ''),
   )
   if (!match) return null
   const [, euros, decimals = ''] = match
   // Joined as text, so no fraction of a euro is ever calculated.
-  const cents = Number(euros.replaceAll('.', '') + decimals.padEnd(2, '0'))
+  const cents = Number(euros.replaceAll(',', '') + decimals.padEnd(2, '0'))
   return cents <= LARGEST ? cents : null
+}
+
+/** Writes an amount the way `parseAmount` reads it: `5,270.50`. */
+export function formatForTyping(cents: Cents): string {
+  const text = formatEuro(cents, { symbol: false })
+  return text.replace(/[.,]/g, (sign) => (sign === '.' ? ',' : '.'))
 }
 
 /** A short, rounded amount for the labels of a chart: `850`, `5,1k` or `12k`. */
