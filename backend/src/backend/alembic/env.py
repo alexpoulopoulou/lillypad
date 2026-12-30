@@ -3,7 +3,7 @@
 from alembic import context
 from sqlalchemy import Connection
 
-from backend.core.config import load_settings
+from backend.core.config import load_job_settings
 from backend.core.db import create_db_engine
 from backend.models import Base
 
@@ -23,5 +23,5 @@ if given_connection is not None:
     # The tests pass their own connection.
     run_migrations(given_connection)
 else:
-    with create_db_engine(load_settings()).connect() as new_connection:
+    with create_db_engine(load_job_settings()).connect() as new_connection:
         run_migrations(new_connection)
