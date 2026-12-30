@@ -158,10 +158,12 @@ def get_insights_service(
 InsightsServiceDep = Annotated[InsightsService, Depends(get_insights_service)]
 
 
-def get_balance_service(session: SessionDep) -> BalanceService:
+def get_balance_service(
+    session: SessionDep, settings: SettingsServiceDep
+) -> BalanceService:
     """Build the service of Balances."""
     return BalanceService(
-        AccountRepository(session), BalanceSnapshotRepository(session)
+        settings, AccountRepository(session), BalanceSnapshotRepository(session)
     )
 
 

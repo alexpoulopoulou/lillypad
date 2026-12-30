@@ -48,3 +48,25 @@ def test_no_accounts(user: TestClient) -> None:
     body = user.get(URL).json()
 
     assert (body["total"], body["accounts"]) == (0, [])
+
+
+@pytest.mark.usefixtures("accounts")
+def test_history(user: TestClient) -> None:
+    history = user.get(URL).json()["history"]
+
+    numbers = [point["month"]["number"] for point in history]
+    assert numbers == [*range(4, 13), 1, 2, 3]
+    assert [point["amount"] for point in history] == [
+        *[None] * 9,
+        {"total": 100_00, "business": 0, "private": 100_00},
+        {"total": 200_00, "business": 0, "private": 200_00},
+        {"total": 400_00, "business": 100_00, "private": 300_00},
+    ]
+
+
+@pytest.mark.usefixtures("accounts")
+def test_change_this_month(user: TestClient) -> None:
+    cards = user.get(URL).json()["accounts"]
+
+    # The second account has no balance from before the month.
+    assert [card["change"] for card in cards] == [100_00, None, None]

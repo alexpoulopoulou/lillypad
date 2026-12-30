@@ -10,5 +10,5 @@ router = APIRouter(prefix="/balances", tags=["balances"])
 
 @router.get("")
 def get_balances(service: BalanceServiceDep, today: TodayDep) -> BalancesOverview:
-    """Return the total balance and every account."""
+    """Return the total balance, every account and the last 12 months."""
     return service.get(today)
