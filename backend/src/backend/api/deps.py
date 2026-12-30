@@ -12,6 +12,7 @@ from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
 from backend.exceptions import AccountNotAllowedError, ValidationError
 from backend.models.fields import AppDate
+from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.setting import SettingRepository
@@ -147,7 +148,9 @@ def get_insights_service(
     session: SessionDep, settings: SettingsServiceDep
 ) -> InsightsService:
     """Build the service of Insights."""
-    return InsightsService(settings, TransactionRepository(session))
+    return InsightsService(
+        settings, TransactionRepository(session), BalanceSnapshotRepository(session)
+    )
 
 
 InsightsServiceDep = Annotated[InsightsService, Depends(get_insights_service)]

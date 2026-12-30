@@ -19,13 +19,27 @@ class WealthMonth(Schema):
     total: int
 
 
+class RunwayInfo(Schema):
+    """How many months the total balance would last without income.
+
+    Attributes:
+        months: `None` without a balance, a full month or expenses.
+        month_count: How many full months the average expenses are over.
+    """
+
+    months: float | None
+    month_count: int
+
+
 class Insights(Schema):
     """What Insights shows for a period.
 
     Attributes:
         cash_flow: The 12 months of the year in which the period ends.
         wealth: Every month since tracking began, whatever the period is.
+        runway: Based on today's balance, whatever the period is.
     """
 
     cash_flow: list[CashFlowMonth]
     wealth: list[WealthMonth]
+    runway: RunwayInfo

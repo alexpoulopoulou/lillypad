@@ -2,12 +2,20 @@
 
 from datetime import date
 
-from backend.models.insights import CashFlowMonth, Insights, WealthMonth
+from backend.models.insights import (
+    CashFlowMonth,
+    Insights,
+    RunwayInfo,
+    WealthMonth,
+)
+from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.metrics.balances import summarise_balances
 from backend.services.metrics.cash_flow import cash_flow, cumulative_wealth
 from backend.services.metrics.monthly import months_of_year
 from backend.services.metrics.months import Month
 from backend.services.metrics.periods import Period
+from backend.services.metrics.runway import runway
 from backend.services.settings import SettingsService
 
 
@@ -15,10 +23,14 @@ class InsightsService:
     """Fetches the data of Insights, and calculates its metrics."""
 
     def __init__(
-        self, settings: SettingsService, transactions: TransactionRepository
+        self,
+        settings: SettingsService,
+        transactions: TransactionRepository,
+        snapshots: BalanceSnapshotRepository,
     ) -> None:
         self.settings = settings
         self.transactions = transactions
+        self.snapshots = snapshots
 
     def get(self, period: Period, today: date) -> Insights:
         """Return Insights for a period."""
@@ -28,6 +40,8 @@ class InsightsService:
         year = months_of_year(last)
         # The averages and the wealth line need everything since tracking began.
         items = self.transactions.list_until(max(year[-1], current).last_day)
+        snapshots = self.snapshots.list_latest(today)
+        balance = summarise_balances(snapshots, today).total if snapshots else None
         return Insights(
             cash_flow=[
                 CashFlowMonth.model_validate(flow) for flow in cash_flow(items, year)
@@ -36,4 +50,7 @@ class InsightsService:
                 WealthMonth.model_validate(point)
                 for point in cumulative_wealth(items, current)
             ],
+            runway=RunwayInfo.model_validate(
+                runway(balance, items, current, settings.runway_months)
+            ),
         )

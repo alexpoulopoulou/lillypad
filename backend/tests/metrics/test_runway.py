@@ -56,3 +56,7 @@ def test_no_expenses() -> None:
 @pytest.mark.parametrize("balance", [0, -50_00])
 def test_no_money(balance: int) -> None:
     assert runway(balance, TRANSACTIONS, DECEMBER, 3) == Runway(0, 3)
+
+
+def test_unknown_balance() -> None:
+    assert runway(None, TRANSACTIONS, DECEMBER, 3) == Runway(None, 3)

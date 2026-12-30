@@ -4,13 +4,14 @@ import pytest
 from factories import (
     make_expense_category,
     make_income_category,
+    make_snapshot,
     make_transaction,
     save,
 )
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.models import Category
+from backend.models import Account, Category, Scope
 
 URL = "/api/v1/insights"
 LAST_YEAR = {"from": "2025-12-31", "to": "2026-01-09"}
@@ -75,3 +76,17 @@ def test_no_data(user: TestClient) -> None:
 
     assert body["wealth"] == []
     assert len(body["cash_flow"]) == 12
+
+
+@pytest.mark.usefixtures("data")
+def test_runway(user: TestClient, session: Session) -> None:
+    account = Account(name="One", bank="Test Bank", scope=Scope.PRIVATE)
+    save(session, account)
+    save(session, make_snapshot(account.id, date(2026, 3, 19), 1_000_00))
+
+    # 500 of expenses in the 3 full months.
+    assert user.get(URL).json()["runway"] == {"months": 6.0, "month_count": 3}
+
+
+def test_no_runway_without_data(user: TestClient) -> None:
+    assert user.get(URL).json()["runway"] == {"months": None, "month_count": 0}
