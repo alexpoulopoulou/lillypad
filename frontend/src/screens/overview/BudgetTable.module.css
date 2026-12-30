@@ -63,6 +63,18 @@
   font-weight: 600;
 }
 
+.showAll {
+  padding: 0.5rem 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.showAll:hover {
+  color: var(--color-ink);
+}
+
 .table .overspent {
   color: var(--color-danger);
   font-weight: 600;
