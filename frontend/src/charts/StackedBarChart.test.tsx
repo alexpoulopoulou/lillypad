@@ -48,3 +48,22 @@ test('hangs a negative part below zero', () => {
   // It starts at zero and ends at the lowest point of the chart.
   expect(refund.getAttribute('d')).toMatch(new RegExp(`^M[\\d.]+,${zero}V148Q`))
 })
+
+test('counts only the parts that are on', () => {
+  render(<StackedBarChart label="Expenses" data={data} series={series} />)
+  const toggle = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }))
+
+  toggle('Variable')
+  expect(screen.getAllByText('1k')).toHaveLength(2)
+  expect(
+    screen.queryByRole('columnheader', { name: 'Variable', hidden: true }),
+  ).not.toBeInTheDocument()
+
+  toggle('Fixed')
+  expect(screen.getByText('Choose at least one.')).toBeInTheDocument()
+
+  toggle('Variable')
+  expect(screen.getByText('500')).toBeInTheDocument()
+  expect(screen.getByText('-200')).toBeInTheDocument()
+})

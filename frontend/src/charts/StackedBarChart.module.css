@@ -1,3 +1,16 @@
+/* The first dot lines up with the heading of the card. */
+.legend {
+  margin: 0 0 0.75rem -0.5rem;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 11rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 /* The line in the colour of the card separates the parts. */
 .part {
   stroke: var(--color-surface);
