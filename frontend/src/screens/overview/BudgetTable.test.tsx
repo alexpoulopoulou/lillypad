@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Schema } from '../../api/types.ts'
 import { overview } from '../../test/answers.ts'
+import { renderApp } from '../../test/renderApp.tsx'
 import { BudgetTable } from './BudgetTable.tsx'
 import styles from './BudgetTable.module.css'
 
@@ -17,7 +18,7 @@ const showAll = () =>
   )
 
 test('shows each category, the uncategorised expenses and the total', () => {
-  render(<BudgetTable budget={overview.budget} />)
+  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
   showAll()
 
   expect(rows()).toEqual([
@@ -36,8 +37,9 @@ test('warns when more than 10 € too much was spent', () => {
     category_id: id,
     remaining,
   })
-  render(
+  renderApp(
     <BudgetTable
+      period={overview.period}
       budget={{
         categories: [row('a', -1000), row('b', -1001)],
         total: { planned: 0, actual: 2001, remaining: -2001 },
@@ -51,7 +53,7 @@ test('warns when more than 10 € too much was spent', () => {
 })
 
 test('sorts by a column, and the other way after a second click', () => {
-  render(<BudgetTable budget={overview.budget} />)
+  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
   showAll()
   const sortBy = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }))
@@ -72,7 +74,7 @@ test('sorts by a column, and the other way after a second click', () => {
 })
 
 test('hides categories without spending, but not their budgets', () => {
-  render(<BudgetTable budget={overview.budget} />)
+  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
   const names = () => rows().map(([name]) => name)
 
   expect(names()).toEqual(['Books', 'Rent', 'Uncategorised', 'Total'])
@@ -89,9 +91,26 @@ test('hides categories without spending, but not their budgets', () => {
 
 test('has nothing to show or hide when every category has spending', () => {
   const [category] = overview.budget.categories
-  render(
-    <BudgetTable budget={{ ...overview.budget, categories: [category] }} />,
+  renderApp(
+    <BudgetTable
+      period={overview.period}
+      budget={{ ...overview.budget, categories: [category] }}
+    />,
   )
 
   expect(screen.queryByText(/without spending/)).not.toBeInTheDocument()
+})
+
+test('links each row to its transactions in the period', () => {
+  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
+  const days = 'from=2026-12-01&to=2026-12-31'
+
+  expect(screen.getByRole('link', { name: 'Books' })).toHaveAttribute(
+    'href',
+    `/transactions?category_id=00000000-0000-4000-8000-000000000001&${days}`,
+  )
+  expect(screen.getByRole('link', { name: 'Uncategorised' })).toHaveAttribute(
+    'href',
+    `/transactions?uncategorised=true&${days}`,
+  )
 })

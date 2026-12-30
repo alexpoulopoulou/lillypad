@@ -59,6 +59,26 @@
   font-weight: 400;
 }
 
+/* The whole row opens the transactions, and not only the name. */
+.table tbody tr {
+  position: relative;
+}
+
+.table tbody tr:hover {
+  background: var(--color-page);
+}
+
+.table a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.table a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .table tfoot {
   font-weight: 600;
 }

@@ -26,7 +26,7 @@ export function Overview() {
             <SavingsCard overview={overview} />
             <ExpensesCard overview={overview} />
             <Card title="Budget, in €" className={styles.wide}>
-              <BudgetTable budget={overview.budget} />
+              <BudgetTable budget={overview.budget} period={overview.period} />
             </Card>
           </>
         )}
