@@ -222,19 +222,19 @@ def _describe(error: Exception, account_id: UUID) -> str:
 def _add_keys(items: Iterable[BankTransaction]) -> dict[str, BankTransaction]:
     """Give each transaction a key that is the same in every sync.
 
-    The key has the ID of the bank and the amount, because some banks use one ID
-    for two transactions, such as a payment and its fee. Without an ID, it is a
-    hash with a counter, so two identical purchases on one day are both kept.
+    The ID of the bank is not enough: some banks use one ID for a payment and its
+    fee, or for a standing order every month. So the key also has the day and the
+    amount. Without an ID, it has the description. A counter keeps both of two
+    identical payments on one day.
     """
     counts: Counter[str] = Counter()
     by_key = {}
     for item in items:
         if item.reference is not None:
-            key = f"{item.reference}:{item.amount}"
+            base = f"{item.reference}:{item.booking_date}:{item.amount}"
         else:
             values = [str(item.booking_date), item.amount, item.description]
-            digest = sha256(json.dumps(values).encode()).hexdigest()
-            counts[digest] += 1
-            key = f"{digest}:{counts[digest]}"
-        by_key[key] = item
+            base = sha256(json.dumps(values).encode()).hexdigest()
+        counts[base] += 1
+        by_key[f"{base}:{counts[base]}"] = item
     return by_key
