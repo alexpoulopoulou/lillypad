@@ -31,6 +31,8 @@ Then open <http://localhost:8000/api/v1/auth/login>. Use `localhost` and not `12
 
 ## Check
 
+The tests need the [local database](../README.md#local-database).
+
 ```bash
 uv run ruff check .
 uv run ruff format --check .

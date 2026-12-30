@@ -1,9 +1,11 @@
 """Dependencies of the routes."""
 
+from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from fastgate import User, current_user
+from sqlalchemy.orm import Session
 
 from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
@@ -20,6 +22,19 @@ def get_settings(request: Request) -> Settings:
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def get_session(request: Request) -> Iterator[Session]:
+    """Give a database session, and close it after the request.
+
+    It never commits by itself, because only services commit. Closing it undoes
+    everything that is not committed.
+    """
+    with Session(request.app.state.engine) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 def get_allowed_user(

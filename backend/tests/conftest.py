@@ -14,7 +14,9 @@ from backend.main import create_app
 def settings() -> Settings:
     return Settings(
         _env_file=None,
-        database_url=PostgresDsn("postgresql+psycopg://test:test@localhost:5432/test"),
+        database_url=PostgresDsn(
+            "postgresql+psycopg://lillypad:lillypad@localhost:5432/lillypad"
+        ),
         google_client_id="test-client",
         google_client_secret=SecretStr("test-client-secret"),
         google_redirect_uri="https://testserver/api/v1/auth/callback",
