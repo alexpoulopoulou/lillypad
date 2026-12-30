@@ -8,6 +8,7 @@ import { Card } from '../../components/Card.tsx'
 import { TextField } from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
 import { categoryOf, type Names } from '../transactions/names.ts'
+import { ApplyRule } from './ApplyRule.tsx'
 import styles from './RuleOffer.module.css'
 
 type Props = {
@@ -21,12 +22,18 @@ type Props = {
 export function RuleOffer({ suggestion, names, onDone }: Props) {
   const { match_count: count, ...rule } = suggestion
   const [pattern, setPattern] = useState(rule.pattern)
+  const isUnchanged = pattern === rule.pattern
   const save = useMutation({
     mutationFn: () =>
       load(api.POST('/api/v1/rules', { body: { ...rule, pattern } })),
-    onSuccess: onDone,
+    onSuccess: () => {
+      // Then there is nothing to apply it to.
+      if (isUnchanged && count === 0) onDone()
+    },
   })
   const category = categoryOf(rule, names)
+
+  if (save.data) return <ApplyRule id={save.data.id} onDone={onDone} />
 
   return (
     <Card title={`Always use “${category}” for these?`}>
@@ -56,7 +63,7 @@ export function RuleOffer({ suggestion, names, onDone }: Props) {
           error={fieldErrors(save.error).pattern}
         />
         {/* The count is only known for the text of the suggestion. */}
-        {pattern === rule.pattern && (
+        {isUnchanged && (
           <p className={styles.hint}>
             {count === 0
               ? 'No other uncategorised transaction has it.'
