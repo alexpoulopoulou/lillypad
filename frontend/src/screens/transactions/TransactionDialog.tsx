@@ -4,6 +4,7 @@ import { api, load } from '../../api/client.ts'
 import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { Button } from '../../components/Button.tsx'
+import { ConfirmDelete } from '../../components/ConfirmDelete.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
 import {
   CheckboxField,
@@ -14,7 +15,6 @@ import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
 import { findChanges } from './changes.ts'
-import { DeleteTransaction } from './DeleteTransaction.tsx'
 import { type ManualValues, toSigned } from './manual.ts'
 import { ManualFields } from './ManualFields.tsx'
 import { accountOf, describe, type Names } from './names.ts'
@@ -74,13 +74,20 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
 
   if (deleting) {
     return (
-      <DeleteTransaction
-        id={transaction.id}
+      <ConfirmDelete
+        title="Delete this transaction?"
+        remove={() =>
+          load(
+            api.DELETE('/api/v1/transactions/{transaction_id}', {
+              params: { path: { transaction_id: transaction.id } },
+            }),
+          )
+        }
         onCancel={() => setDeleting(false)}
         onDeleted={onClose}
       >
         <Summary transaction={transaction} names={names} />
-      </DeleteTransaction>
+      </ConfirmDelete>
     )
   }
 

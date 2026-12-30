@@ -70,3 +70,16 @@ export const inboxQuery = queryOptions({
       }),
     ),
 })
+
+/** How many transactions match the filters. */
+export const countQuery = (filters: Filters) =>
+  queryOptions({
+    queryKey: ['transactions', 'count', filters],
+    queryFn: async ({ signal }) => {
+      const query = { ...filters, limit: 1 }
+      const page = await load(
+        api.GET('/api/v1/transactions', { params: { query }, signal }),
+      )
+      return page.total
+    },
+  })
