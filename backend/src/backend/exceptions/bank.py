@@ -3,6 +3,13 @@
 from backend.exceptions.base import ServiceError
 
 
+class BankNotConfiguredError(ServiceError):
+    """Signal that the settings of Enable Banking are missing."""
+
+    def __init__(self) -> None:
+        super().__init__("Bank linking is not set up on the server.")
+
+
 class BankConnectionError(ServiceError):
     """Signal that Enable Banking, or the bank behind it, did not do its part."""
 

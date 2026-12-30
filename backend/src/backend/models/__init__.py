@@ -5,6 +5,7 @@ Import every table here, so migrations can find it.
 
 from backend.models.account import Account, Scope
 from backend.models.balance_snapshot import BalanceSnapshot
+from backend.models.bank_link import BankLink
 from backend.models.bank_session import BankSession, BankSessionStatus
 from backend.models.base import Base
 from backend.models.budget_override import BudgetOverride
@@ -17,6 +18,7 @@ __all__ = [
     "Account",
     "AppSettings",
     "BalanceSnapshot",
+    "BankLink",
     "BankSession",
     "BankSessionStatus",
     "Base",

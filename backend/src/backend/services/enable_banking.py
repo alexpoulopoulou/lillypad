@@ -16,12 +16,14 @@ from joserfc import jwt
 from joserfc.jwk import RSAKey
 from pydantic import ValidationError
 
+from backend.core.config import Settings
 from backend.exceptions import (
     BankConnectionError,
     BankConsentEndedError,
     BankRateLimitError,
 )
 from backend.models.bank_data import (
+    AuthorizationData,
     BalanceList,
     Bank,
     BankData,
@@ -62,6 +64,7 @@ class EnableBankingClient:
         self,
         app_id: str,
         private_key: str,
+        redirect_uri: str,
         transport: httpx2.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -70,10 +73,12 @@ class EnableBankingClient:
         Args:
             app_id: The ID of the application at Enable Banking.
             private_key: Its RSA key, in the PEM format.
+            redirect_uri: Where a bank sends the user back to.
             transport: Sends the requests. The tests replace it.
             sleep: Waits this many seconds. The tests replace it.
         """
         self._app_id = app_id
+        self._redirect_uri = redirect_uri
         self._sleep = sleep
         self._key = RSAKey.import_key(private_key)
         self._http = httpx2.Client(
@@ -88,6 +93,28 @@ class EnableBankingClient:
         """Return the banks of a country, such as GR."""
         answer = self._request("GET", "/aspsps", params={"country": country})
         return _parse(BankList, answer).aspsps
+
+    def start_authorization(
+        self,
+        bank: str,
+        country: str,
+        customer_type: str,
+        state: str,
+        valid_until: datetime,
+    ) -> str:
+        """Ask for the consent of the user, and return the URL to give it."""
+        body = {
+            "access": {
+                "valid_until": valid_until.isoformat(),
+                "balances": True,
+                "transactions": True,
+            },
+            "aspsp": {"name": bank, "country": country},
+            "psu_type": customer_type,
+            "state": state,
+            "redirect_url": self._redirect_uri,
+        }
+        return _parse(AuthorizationData, self._request("POST", "/auth", body=body)).url
 
     def get_balance(self, account_id: UUID) -> int:
         """Return the current balance of an account, in cents."""
@@ -180,6 +207,24 @@ class EnableBankingClient:
             "exp": now + TOKEN_SECONDS,
         }
         return jwt.encode(header, claims, self._key)
+
+
+def create_bank_client(
+    settings: Settings, transport: httpx2.BaseTransport | None = None
+) -> EnableBankingClient | None:
+    """Create the client, or return `None` if Enable Banking is not set up."""
+    if (
+        settings.enable_banking_app_id is None
+        or settings.enable_banking_private_key is None
+        or settings.enable_banking_redirect_uri is None
+    ):
+        return None
+    return EnableBankingClient(
+        settings.enable_banking_app_id,
+        settings.enable_banking_private_key.get_secret_value(),
+        settings.enable_banking_redirect_uri,
+        transport,
+    )
 
 
 def _parse[T: BankData](model: type[T], answer: httpx2.Response) -> T:

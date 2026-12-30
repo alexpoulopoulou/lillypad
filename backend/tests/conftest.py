@@ -1,12 +1,13 @@
 import os
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fake_bank import PRIVATE_KEY, FakeEnableBanking
 from fake_google import FakeGoogle, sign_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -14,7 +15,7 @@ from pydantic import PostgresDsn, SecretStr
 from sqlalchemy import Connection, Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session
 
-from backend.api.deps import get_session
+from backend.api.deps import get_now, get_session
 from backend.core.config import Settings
 from backend.main import create_app
 from backend.services.metrics.months import get_today
@@ -26,6 +27,7 @@ TEST_DATABASE_URL = os.environ.get(
 
 # The date of today in the tests of the API.
 TODAY = date(2026, 3, 20)
+NOW = datetime(2026, 3, 20, 12, tzinfo=UTC)
 
 
 @pytest.fixture(scope="session")
@@ -91,6 +93,9 @@ def settings() -> Settings:
         google_redirect_uri="https://testserver/api/v1/auth/callback",
         session_secret=SecretStr("a-session-secret-for-the-tests-only"),
         allowed_email="me@example.com",
+        enable_banking_app_id="test-app",
+        enable_banking_private_key=SecretStr(PRIVATE_KEY),
+        enable_banking_redirect_uri="https://testserver/api/v1/bank/callback",
     )
 
 
@@ -100,8 +105,18 @@ def google() -> FakeGoogle:
 
 
 @pytest.fixture
-def app(settings: Settings, google: FakeGoogle, connection: Connection) -> FastAPI:
-    app = create_app(settings, google_transport=google)
+def bank() -> FakeEnableBanking:
+    return FakeEnableBanking()
+
+
+@pytest.fixture
+def app(
+    settings: Settings,
+    google: FakeGoogle,
+    bank: FakeEnableBanking,
+    connection: Connection,
+) -> FastAPI:
+    app = create_app(settings, google_transport=google, bank_transport=bank)
 
     def get_test_session() -> Iterator[Session]:
         with open_session(connection) as session:
@@ -109,6 +124,7 @@ def app(settings: Settings, google: FakeGoogle, connection: Connection) -> FastA
 
     app.dependency_overrides[get_session] = get_test_session
     app.dependency_overrides[get_today] = lambda: TODAY
+    app.dependency_overrides[get_now] = lambda: NOW
     return app
 
 
