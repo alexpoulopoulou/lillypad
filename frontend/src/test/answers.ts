@@ -145,3 +145,42 @@ export const insights: Schema<'Insights'> = {
     ],
   },
 }
+
+/** One healthy account, and one that was never synced. */
+export const balances: Schema<'BalancesOverview'> = {
+  total: 500000,
+  tax: { set_aside: 120050, yours_to_use: 379950 },
+  accounts: [
+    {
+      account_id: '00000000-0000-4000-8000-000000000011',
+      name: 'Daily',
+      bank: 'Test Bank',
+      scope: 'private',
+      balance: 500000,
+      share: 1,
+      change: 25000,
+      last_synced_at: '2026-12-20T10:05:00Z',
+      last_sync_error: null,
+      consent: { status: 'healthy', valid_until: '2027-06-01T10:00:00Z' },
+    },
+    {
+      account_id: '00000000-0000-4000-8000-000000000012',
+      name: 'Studio',
+      bank: 'Other Bank',
+      scope: 'business',
+      balance: null,
+      share: null,
+      change: null,
+      last_synced_at: null,
+      last_sync_error: null,
+      consent: { status: 'healthy', valid_until: '2027-06-01T10:00:00Z' },
+    },
+  ],
+  history: months.map((month) => ({
+    month,
+    amount:
+      month.number < 11
+        ? null
+        : { total: 500000, business: 200000, private: 300000 },
+  })),
+}

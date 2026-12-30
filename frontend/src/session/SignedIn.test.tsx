@@ -1,9 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, expect, test } from 'vitest'
 import { App } from '../App.tsx'
-import { settings } from '../test/answers.ts'
+import { balances, settings } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
+
+beforeEach(() => void answer('get', '/api/v1/balances', balances))
 
 const signIn = { name: 'Sign in with Google' }
 
@@ -20,10 +22,11 @@ test('a session that ends opens the sign-in page, and forgets the data', async (
   await screen.findByRole('heading', { name: 'Balances' })
 
   refuse('get', '/api/v1/settings', 401)
+  refuse('get', '/api/v1/balances', 401)
   void client.invalidateQueries()
 
   expect(await screen.findByRole('link', signIn)).toBeInTheDocument()
-  expect(client.getQueryCache().getAll()).toEqual([])
+  await waitFor(() => expect(client.getQueryCache().getAll()).toEqual([]))
 })
 
 test('another error can be tried again', async () => {

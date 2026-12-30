@@ -25,3 +25,8 @@ export const insightsQuery = (period: Period) =>
       load(api.GET('/api/v1/insights', { params: { query: period }, signal })),
     placeholderData: keepPreviousData,
   })
+
+export const balancesQuery = queryOptions({
+  queryKey: ['balances'],
+  queryFn: ({ signal }) => load(api.GET('/api/v1/balances', { signal })),
+})
