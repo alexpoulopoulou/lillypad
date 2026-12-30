@@ -192,6 +192,7 @@ def get_balance_service(
         AccountRepository(session),
         BalanceSnapshotRepository(session),
         TransactionRepository(session),
+        BankSessionRepository(session),
     )
 
 
