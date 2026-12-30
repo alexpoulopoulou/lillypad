@@ -6,6 +6,7 @@ from fastgate import Provider, create_router
 from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
 from backend.api.routes import (
+    accounts,
     balances,
     bank,
     budget_overrides,
@@ -29,6 +30,7 @@ error_mappings: list[ErrorStatuses] = [
     budget_overrides.error_statuses,
     rules.error_statuses,
     bank.error_statuses,
+    accounts.error_statuses,
 ]
 
 
@@ -70,4 +72,5 @@ def create_private_router() -> APIRouter:
     router.include_router(rules.router)
     router.include_router(settings.router)
     router.include_router(bank.router)
+    router.include_router(accounts.router)
     return router

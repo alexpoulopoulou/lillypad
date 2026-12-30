@@ -4,8 +4,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 
 class BankData(BaseModel):
@@ -38,6 +39,53 @@ class AuthorizationData(BankData):
     """Where the user signs in at the bank."""
 
     url: str
+
+
+class AccountNumber(BankData):
+    """The number of an account."""
+
+    iban: str | None = None
+
+
+class AccountData(BankData):
+    """An account that the user shared. It also has the name of its holder.
+
+    Attributes:
+        uid: The ID to read it with. `None` if it can't be read.
+        details: The name that the user or the bank gave to the account.
+        product: What the bank calls this kind of account.
+        usage: ORGA for a business account, and PRIV for a private one.
+    """
+
+    uid: UUID | None = None
+    identification_hash: str
+    currency: str
+    account_id: AccountNumber | None = None
+    details: str | None = None
+    product: str | None = None
+    usage: str | None = None
+
+
+class ConsentBank(BankData):
+    """The bank of a consent."""
+
+    name: str
+
+
+class ConsentAccess(BankData):
+    """What a consent allows."""
+
+    valid_until: AwareDatetime
+
+
+class ConsentData(BankData):
+    """The consent that the user gave at the bank."""
+
+    session_id: str
+    accounts: list[AccountData]
+    aspsp: ConsentBank
+    psu_type: str
+    access: ConsentAccess
 
 
 class Money(BankData):

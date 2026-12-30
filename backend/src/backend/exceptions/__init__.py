@@ -1,9 +1,11 @@
 """Errors that services raise. They know nothing about HTTP."""
 
+from backend.exceptions.account import AccountNotFoundError
 from backend.exceptions.auth import AccountNotAllowedError
 from backend.exceptions.bank import (
     BankConnectionError,
     BankConsentEndedError,
+    BankLinkError,
     BankNotConfiguredError,
     BankRateLimitError,
 )
@@ -27,9 +29,11 @@ from backend.exceptions.transaction import (
 
 __all__ = [
     "AccountNotAllowedError",
+    "AccountNotFoundError",
     "BankConnectionError",
     "BankConsentEndedError",
     "BankDataError",
+    "BankLinkError",
     "BankNotConfiguredError",
     "BankRateLimitError",
     "BankTransactionDeletionError",

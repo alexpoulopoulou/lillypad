@@ -29,6 +29,7 @@ from backend.models.bank_data import (
     BankData,
     BankList,
     BankTransaction,
+    ConsentData,
     TransactionData,
     TransactionPageData,
 )
@@ -115,6 +116,12 @@ class EnableBankingClient:
             "redirect_url": self._redirect_uri,
         }
         return _parse(AuthorizationData, self._request("POST", "/auth", body=body)).url
+
+    def finish_authorization(self, code: str) -> ConsentData:
+        """Exchange the code of the bank for the consent. A code works once."""
+        return _parse(
+            ConsentData, self._request("POST", "/sessions", body={"code": code})
+        )
 
     def get_balance(self, account_id: UUID) -> int:
         """Return the current balance of an account, in cents."""

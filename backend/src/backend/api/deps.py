@@ -19,11 +19,13 @@ from backend.models.fields import AppDate
 from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.bank_link import BankLinkRepository
+from backend.repositories.bank_session import BankSessionRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.account import AccountService
 from backend.services.balance import BalanceService
 from backend.services.bank_connection import BankConnectionService
 from backend.services.budget_override import BudgetOverrideService
@@ -265,9 +267,25 @@ def get_bank_connection_service(
     session: SessionDep, client: BankClientDep
 ) -> BankConnectionService:
     """Build the service that links banks."""
-    return BankConnectionService(session, client, BankLinkRepository(session))
+    return BankConnectionService(
+        session,
+        client,
+        BankLinkRepository(session),
+        BankSessionRepository(session),
+        AccountRepository(session),
+    )
 
 
 BankConnectionServiceDep = Annotated[
     BankConnectionService, Depends(get_bank_connection_service)
 ]
+
+
+def get_account_service(session: SessionDep) -> AccountService:
+    """Build the service of the accounts."""
+    return AccountService(
+        session, AccountRepository(session), TransactionRepository(session)
+    )
+
+
+AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
