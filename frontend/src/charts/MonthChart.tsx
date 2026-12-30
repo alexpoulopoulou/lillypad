@@ -14,7 +14,12 @@ import {
 } from '../format/dates.ts'
 import type { Cents } from '../format/money.ts'
 import styles from './MonthChart.module.css'
-import { hasLabel, makeAmountScale, makeMonthScale } from './scales.ts'
+import {
+  hasLabel,
+  keepInside,
+  makeAmountScale,
+  makeMonthScale,
+} from './scales.ts'
 import { useWidth } from './useWidth.ts'
 import { ValueBox, type ValueRow } from './ValueBox.tsx'
 
@@ -69,6 +74,9 @@ export function MonthChart({
   const { band, center } = makeMonthScale(count, width)
   const y = makeAmountScale(known, { top, bottom: height - AXIS_HEIGHT })
   const isLong = count > 12
+  // The width of a label, and with the space to the next one.
+  const labelWidth = isLong ? 40 : 24
+  const room = isLong ? 56 : 28
   const formatMonth = isLong ? formatMonthAndYear : formatShortMonth
 
   // The month whose values are on the screen.
@@ -136,11 +144,11 @@ export function MonthChart({
         {children({ band, x: center, y })}
         {months.map(
           (month, index) =>
-            hasLabel(index, { count, band, room: isLong ? 48 : 28 }) && (
+            hasLabel(index, { count, band, room }) && (
               <text
                 key={index}
                 className={styles.month}
-                x={center(index)}
+                x={keepInside(center(index), labelWidth, width)}
                 y={height - 6}
               >
                 {formatMonth(month)}

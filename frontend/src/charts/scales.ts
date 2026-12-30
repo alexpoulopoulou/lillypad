@@ -20,6 +20,11 @@ export function makeMonthScale(count: number, width: number) {
   return { band, center: (index: number) => (scale(index) ?? 0) + band / 2 }
 }
 
+/** Moves the middle of a label, so that none of it is outside the chart. */
+export function keepInside(center: number, room: number, width: number) {
+  return Math.max(room / 2, Math.min(width - room / 2, center))
+}
+
 /**
  * Tells which months get a label when there is no room for all of them. The last
  * one always does, because it is the one that people look for.
