@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { overviewQuery } from '../api/queries.ts'
+import { Card } from '../components/Card.tsx'
 import { Page } from '../components/Page.tsx'
 import { LoadError, Loading } from '../components/States.tsx'
 import { PeriodPicker } from '../period/PeriodPicker.tsx'
 import { usePeriod } from '../period/usePeriod.ts'
+import { BudgetTable } from './overview/BudgetTable.tsx'
 import { ExpensesCard } from './overview/ExpensesCard.tsx'
 import { SavingsCard } from './overview/SavingsCard.tsx'
 import styles from './Overview.module.css'
@@ -22,6 +24,9 @@ export function Overview() {
         <div className={styles.cards} aria-busy={isPlaceholderData}>
           <SavingsCard overview={data} />
           <ExpensesCard overview={data} />
+          <Card title="Budget, in €" className={styles.wide}>
+            <BudgetTable budget={data.budget} />
+          </Card>
         </div>
       ) : error ? (
         <LoadError
