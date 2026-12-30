@@ -1,0 +1,37 @@
+/* Above the chart, so it never covers the marks. It moves along with its place
+   and stays between the edges: at 0% it starts there, and at 100% it ends. */
+.box {
+  position: absolute;
+  bottom: 100%;
+  left: var(--place);
+  z-index: 20;
+  translate: calc(-1 * var(--place));
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  box-shadow: 0 1px 4px rgb(35 64 79 / 20%);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.title,
+.name {
+  color: var(--color-muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row strong {
+  font-weight: 600;
+}
+
+.key {
+  width: 0.75rem;
+  height: 0.125rem;
+}
