@@ -223,3 +223,16 @@ test('opens a transaction', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+test('folds the filters, and says how many are on', async () => {
+  answer('get', URL, transactions)
+  renderApp(<Transactions />, `/?category_id=${books.id}&from=2026-12-01`)
+
+  const button = await screen.findByRole('button', { name: 'Filters (2)' })
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(button).toHaveTextContent(/^Filters$/)
+})

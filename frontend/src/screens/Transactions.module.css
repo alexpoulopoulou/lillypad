@@ -7,3 +7,14 @@
   margin-bottom: 1rem;
   font-size: 0.875rem;
 }
+
+/* Only a phone folds the filters. */
+.filters {
+  margin-right: auto;
+}
+
+@media (min-width: 40rem) {
+  .filters {
+    display: none;
+  }
+}
