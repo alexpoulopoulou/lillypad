@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from backend.exceptions import BankLinkError, ValidationError
+from backend.exceptions import BankLinkError, BankLinkReason, ValidationError
 from backend.models import Account, BankLink, BankSession, Scope
 from backend.models.bank_data import AccountData, ConsentData
 from backend.models.bank_schemas import BankItem, BankLinkUrl, NewBankLink
@@ -94,9 +94,13 @@ class BankConnectionService:
         # Commit now, so the state is used even if the rest fails.
         self.session.commit()
         if expires_at is None or expires_at <= now:
-            raise BankLinkError("This link is not valid any more. Start again.")
+            raise BankLinkError(
+                BankLinkReason.EXPIRED, "This link is not valid any more. Start again."
+            )
         if code is None:
-            raise BankLinkError("The bank did not give access. Start again.")
+            raise BankLinkError(
+                BankLinkReason.REFUSED, "The bank did not give access. Start again."
+            )
         self._save(self.client.finish_authorization(code))
         self.session.commit()
 
@@ -104,8 +108,9 @@ class BankConnectionService:
         shared = [item for item in consent.accounts if _can_be_read(item)]
         if not shared:
             raise BankLinkError(
+                BankLinkReason.NO_ACCOUNT,
                 "The bank shared no account in euros. Check that your accounts are "
-                "linked to the application at Enable Banking."
+                "linked to the application at Enable Banking.",
             )
         bank_session = self.sessions.save(
             BankSession(

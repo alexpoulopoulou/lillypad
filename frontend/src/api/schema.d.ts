@@ -487,6 +487,9 @@ export interface paths {
         /**
          * Finish Link
          * @description Finish a link. The bank sends the user here, and then the app opens.
+         *
+         *     The frontend gets a code of our own if it failed. Nothing that came from the
+         *     bank gets into the URL.
          */
         get: operations["finish_link_api_v1_bank_callback_get"];
         put?: never;
