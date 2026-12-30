@@ -35,6 +35,18 @@
   font-weight: 500;
 }
 
+.table thead button {
+  /* Easier to hit than the text alone. */
+  margin: -0.625rem 0;
+  padding: 0.625rem 0;
+  white-space: nowrap;
+}
+
+.table thead button:hover,
+.table [aria-sort] {
+  color: var(--color-ink);
+}
+
 .table thead tr {
   border-bottom: 1px solid var(--color-axis);
 }

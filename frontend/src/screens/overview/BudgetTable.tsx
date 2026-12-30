@@ -1,29 +1,61 @@
+import { useState } from 'react'
 import type { Schema } from '../../api/types.ts'
 import { type Cents, formatEuro } from '../../format/money.ts'
+import { type Column, nameOf, sortCategories } from './budget.ts'
 import styles from './BudgetTable.module.css'
 
 // A few euros over the budget aren't worth a warning.
 const TOLERANCE: Cents = 1000
 
+const columns: { id: Column; label: string }[] = [
+  { id: 'name', label: 'Category' },
+  { id: 'planned', label: 'Planned' },
+  { id: 'actual', label: 'Actual' },
+  { id: 'remaining', label: 'Remaining' },
+]
+
 type Props = { budget: Schema<'Budget'> }
 
 /** What was planned and spent in each category. */
 export function BudgetTable({ budget }: Props) {
+  const [column, setColumn] = useState<Column>('name')
+  const [isDescending, setIsDescending] = useState(false)
+  const categories = sortCategories(budget.categories, column, isDescending)
+
+  const sortBy = (next: Column) => {
+    setColumn(next)
+    // Names start with A, and amounts with the largest one.
+    setIsDescending(next === column ? !isDescending : next !== 'name')
+  }
+
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">Category</th>
-            <th scope="col">Planned</th>
-            <th scope="col">Actual</th>
-            <th scope="col">Remaining</th>
+            {columns.map(({ id, label }) => {
+              const direction = isDescending ? 'descending' : 'ascending'
+              return (
+                <th
+                  key={id}
+                  scope="col"
+                  aria-sort={id === column ? direction : undefined}
+                >
+                  <button type="button" onClick={() => sortBy(id)}>
+                    {label}
+                    {id === column && (
+                      <span aria-hidden> {isDescending ? '↓' : '↑'}</span>
+                    )}
+                  </button>
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody>
-          {budget.categories.map((category) => (
+          {categories.map((category) => (
             <tr key={category.category_id ?? 'uncategorised'}>
-              <th scope="row">{category.name ?? 'Uncategorised'}</th>
+              <th scope="row">{nameOf(category)}</th>
               <Amounts of={category} />
             </tr>
           ))}
