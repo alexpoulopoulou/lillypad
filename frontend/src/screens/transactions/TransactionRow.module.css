@@ -98,4 +98,9 @@
   .place {
     display: contents;
   }
+
+  /* Without a category, there is no gap for it. */
+  .place > :empty {
+    display: none;
+  }
 }
