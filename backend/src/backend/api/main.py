@@ -1,11 +1,11 @@
 """Collects the routes of the API."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastgate import Provider, create_router
 
 from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
-from backend.api.routes import health
+from backend.api.routes import docs, health
 
 API_PREFIX = "/api/v1"
 
@@ -16,6 +16,9 @@ error_mappings: list[ErrorStatuses] = [deps.error_statuses]
 def create_api_router(sign_in: Provider) -> APIRouter:
     """Create the router that every route goes under.
 
+    New routes go in the private router, so nobody has to remember to protect
+    them. The health check and sign-in are the only public routes.
+
     Args:
         sign_in: The provider that signs users in.
     """
@@ -25,4 +28,8 @@ def create_api_router(sign_in: Provider) -> APIRouter:
     )
     router.include_router(health.router)
     router.include_router(create_router(sign_in), prefix="/auth", tags=["auth"])
+
+    private = APIRouter(dependencies=[Depends(deps.get_allowed_user)])
+    private.include_router(docs.router)
+    router.include_router(private)
     return router
