@@ -36,7 +36,7 @@ Routes → services → repositories → database. Each layer only calls the one
 - **Repositories** (`repositories/`) hold every query. They call `flush()`, never `commit()`, so one service can use several repositories in one transaction.
 - **Models** (`models/`) hold the tables and the request and response schemas.
 - **Core** (`core/`) holds the configuration and the database engine.
-- **Errors** (`exceptions/`): services raise their own errors, based on `ServiceError`. Each route module maps its errors to HTTP status codes.
+- **Errors** (`exceptions/`): services raise their own errors, based on `ServiceError`. Each route module maps its errors to HTTP status codes, and `api/main.py` collects the mappings. Every error response has the same body: `detail`, and `errors` with the refused fields.
 
 `api/deps.py` builds the repositories and services, and passes them to the routes. Commands and scheduled jobs call services too, never the database directly.
 
