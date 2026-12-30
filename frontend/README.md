@@ -28,9 +28,18 @@ After signing in, Google sends the browser to the redirect URI. To come back to 
    ENABLE_BANKING_REDIRECT_URI=http://localhost:5173/api/v1/bank/callback
    ```
 
+## API types
+
+`src/api/schema.d.ts` is made from `backend/openapi.json`, so don't change it by hand. After a change of the API, [write the schema again](../backend/README.md#api-schema), and then run:
+
+```bash
+pnpm types
+```
+
 ## Check
 
 ```bash
+pnpm types:check
 pnpm lint
 pnpm format:check
 pnpm test
