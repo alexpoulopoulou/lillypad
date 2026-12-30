@@ -1,5 +1,6 @@
 """Routes of the connection to the banks."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -27,8 +28,12 @@ from backend.models.bank_schemas import (
 
 router = APIRouter(prefix="/bank", tags=["bank"])
 
+logger = logging.getLogger(__name__)
+
+ACCOUNTS_PAGE = "/settings/accounts"
+"""The page of the frontend that links banks and shows the result."""
+
 error_statuses: ErrorStatuses = {
-    BankLinkError: 400,
     BankConnectionError: 502,
     BankNotConfiguredError: 503,
     SyncRunningError: 409,
@@ -56,9 +61,20 @@ def start_link(
 def finish_link(
     service: BankConnectionServiceDep, now: NowDep, state: str, code: str | None = None
 ) -> str:
-    """Finish a link. The bank sends the user here, and then the app opens."""
-    service.finish(state, code, now)
-    return "/"
+    """Finish a link. The bank sends the user here, and then the app opens.
+
+    The frontend gets a code of our own if it failed. Nothing that came from the
+    bank gets into the URL.
+    """
+    try:
+        service.finish(state, code, now)
+    except BankLinkError as error:
+        logger.warning("A bank was not linked: %s", error.message)
+        return f"{ACCOUNTS_PAGE}?error={error.reason}"
+    except BankConnectionError as error:
+        logger.warning("A bank was not linked: %s", error.message)
+        return f"{ACCOUNTS_PAGE}?error=unavailable"
+    return f"{ACCOUNTS_PAGE}?linked=true"
 
 
 @router.post("/sync")

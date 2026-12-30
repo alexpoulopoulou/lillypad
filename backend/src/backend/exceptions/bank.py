@@ -1,5 +1,7 @@
 """Errors about the connection to the banks."""
 
+from enum import StrEnum
+
 from backend.exceptions.base import ConflictError, ServiceError
 
 
@@ -10,8 +12,20 @@ class BankNotConfiguredError(ServiceError):
         super().__init__("Bank linking is not set up on the server.")
 
 
+class BankLinkReason(StrEnum):
+    """Why a bank could not be linked, as a code for the URL of the frontend."""
+
+    EXPIRED = "expired"
+    REFUSED = "refused"
+    NO_ACCOUNT = "no_account"
+
+
 class BankLinkError(ServiceError):
     """Signal that a bank could not be linked, and the user can start again."""
+
+    def __init__(self, reason: BankLinkReason, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class BankConnectionError(ServiceError):

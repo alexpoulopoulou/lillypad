@@ -139,7 +139,7 @@ def link_bank(client: TestClient, bank: FakeEnableBanking, **new: str) -> None:
     start = client.post("/api/v1/bank/link", json={"bank": "First Bank"} | new)
     assert start.status_code == 200, start.text
     end = client.get("/api/v1/bank/callback", params=bank.approve())
-    assert end.status_code == 303, end.text
+    assert end.headers["location"].endswith("?linked=true"), end.text
 
 
 def make_transaction_data(

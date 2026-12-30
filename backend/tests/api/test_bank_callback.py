@@ -34,7 +34,10 @@ def test_success(
 
     response = user.get(URL, params=answer)
 
-    assert (response.status_code, response.headers["location"]) == (303, "/")
+    assert (response.status_code, response.headers["location"]) == (
+        303,
+        "/settings/accounts?linked=true",
+    )
     bank_session = session.scalars(select(BankSession)).one()
     assert bank_session.bank == "First Bank"
     assert bank_session.valid_until == NOW + timedelta(days=180)
@@ -61,22 +64,25 @@ def test_business_customer(
 
 
 def check_refused(
-    client: TestClient, session: Session, params: dict[str, str], message: str
+    client: TestClient, session: Session, params: dict[str, str], reason: str
 ) -> None:
     before = len(session.scalars(select(Account)).all())
     response = client.get(URL, params=params)
-    assert response.status_code == 400, response.text
-    assert message in response.json()["detail"]
+    # The whole URL, so nothing from the bank is in it.
+    assert (response.status_code, response.headers["location"]) == (
+        303,
+        f"/settings/accounts?error={reason}",
+    )
     assert len(session.scalars(select(Account)).all()) == before
 
 
 def test_wrong_state(
     user: TestClient, session: Session, answer: dict[str, str]
 ) -> None:
-    check_refused(user, session, answer | {"state": "other"}, "not valid any more")
+    check_refused(user, session, answer | {"state": "other"}, "expired")
 
     # The right one still works.
-    assert user.get(URL, params=answer).status_code == 303
+    assert user.get(URL, params=answer).headers["location"].endswith("linked=true")
 
 
 def test_state_works_once(
@@ -84,7 +90,7 @@ def test_state_works_once(
 ) -> None:
     assert user.get(URL, params=answer).status_code == 303
 
-    check_refused(user, session, answer, "not valid any more")
+    check_refused(user, session, answer, "expired")
 
 
 def test_expired_state(
@@ -93,7 +99,7 @@ def test_expired_state(
     session.scalars(select(BankLink)).one().expires_at = NOW
     session.commit()
 
-    check_refused(user, session, answer, "not valid any more")
+    check_refused(user, session, answer, "expired")
 
 
 def test_refusal_at_the_bank(
@@ -105,9 +111,9 @@ def test_refusal_at_the_bank(
         "error_description": "Text from outside",
     }
 
-    check_refused(user, session, refusal, "did not give access")
+    check_refused(user, session, refusal, "refused")
     # The state is used now.
-    check_refused(user, session, answer, "not valid any more")
+    check_refused(user, session, answer, "expired")
 
 
 @pytest.mark.parametrize(
@@ -122,15 +128,19 @@ def test_no_account(
 ) -> None:
     bank.accounts = accounts
 
-    check_refused(user, session, answer, "no account in euros")
+    check_refused(user, session, answer, "no_account")
     assert session.scalars(select(BankSession)).all() == []
 
 
-def test_wrong_code(user: TestClient, answer: dict[str, str]) -> None:
-    response = user.get(URL, params=answer | {"code": "other"})
+def test_wrong_code(
+    user: TestClient,
+    session: Session,
+    answer: dict[str, str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    check_refused(user, session, answer | {"code": "other"}, "unavailable")
 
-    assert response.status_code == 502
-    assert "WRONG_AUTHORIZATION_CODE" in response.json()["detail"]
+    assert "WRONG_AUTHORIZATION_CODE" in caplog.text
 
 
 def test_signed_out_visitor(client: TestClient) -> None:
