@@ -1,6 +1,6 @@
 """Configuration, read from the environment."""
 
-from pydantic import Field, PostgresDsn, ValidationError
+from pydantic import Field, PostgresDsn, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,12 +11,24 @@ class ConfigurationError(Exception):
 class Settings(BaseSettings):
     """The configuration of the app.
 
-    Secrets have `repr=False`, so they never end up in a log.
+    Secrets are hidden in the representation, so they never end up in a log.
+
+    Attributes:
+        database_url: The URL of the Postgres database, with its password.
+        google_client_id: The ID of the Google OAuth client.
+        google_client_secret: The secret of the Google OAuth client.
+        google_redirect_uri: The URL of the sign-in callback, exactly as in the
+            Google client. With HTTPS, the session cookie is only sent over HTTPS.
+        session_secret: The key that signs the session cookie.
     """
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: PostgresDsn = Field(repr=False)
+    google_client_id: str = Field(min_length=1)
+    google_client_secret: SecretStr = Field(min_length=1)
+    google_redirect_uri: str = Field(pattern=r"^https?://.+/api/v1/auth/callback$")
+    session_secret: SecretStr = Field(min_length=32)
 
 
 def load_settings() -> Settings:
