@@ -29,6 +29,26 @@ export function formatEuro(
   return `${cents < 0 ? '-' : ''}${euros}${decimals}${symbol ? '\u00a0€' : ''}`
 }
 
+// The backend refuses more than a billion euros.
+const LARGEST: Cents = 100_000_000_000
+
+/**
+ * Reads an amount that a person typed: `12`, `12,5`, `1.234,50` or `12 €`.
+ *
+ * Returns `null` for text that isn't clearly an amount. `12.50` is one of these:
+ * a dot is for thousands, so it could be a mistake for either `12,50` or `1.250`.
+ */
+export function parseAmount(text: string): Cents | null {
+  const match = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(
+    text.replace(/\s|€/g, ''),
+  )
+  if (!match) return null
+  const [, euros, decimals = ''] = match
+  // Joined as text, so no fraction of a euro is ever calculated.
+  const cents = Number(euros.replaceAll('.', '') + decimals.padEnd(2, '0'))
+  return cents <= LARGEST ? cents : null
+}
+
 /** A short, rounded amount for the labels of a chart: `850`, `5,1k` or `12k`. */
 export function formatCompact(cents: Cents): string {
   const absolute = Math.abs(cents)
