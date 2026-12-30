@@ -252,7 +252,7 @@ test('says how many are waiting for a category', async () => {
   const link = await screen.findByRole('link', {
     name: 'Review 15 without a category',
   })
-  expect(link).toHaveTextContent('Review15')
+  expect(link).toHaveTextContent('Review 15')
   expect(link).toHaveAttribute('href', '/transactions/review')
   expect(requests.map(({ url }) => new window.URL(url).search)).toContain(
     '?uncategorised=true&limit=1',

@@ -51,7 +51,7 @@ export function Transactions() {
                       }
                       className={styles.review}
                     >
-                      Review
+                      Review{' '}
                       {waiting !== undefined && (
                         <span className={styles.count}>{waiting}</span>
                       )}
