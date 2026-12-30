@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatCompact, formatEuro, formatShare } from './money.ts'
+import { formatCompact, formatEuro, formatShare, parseAmount } from './money.ts'
 
 test.each([
   [0, '0 €'],
@@ -47,4 +47,35 @@ test.each([
   [-0.2, '-20%'],
 ])('formats the share %d as %s', (share, text) => {
   expect(formatShare(share)).toBe(text)
+})
+
+test.each([
+  ['0', 0],
+  ['12', 1200],
+  ['12,5', 1250],
+  ['12,50', 1250],
+  ['0,07', 7],
+  [' 1.234,50 € ', 123450],
+  ['1234', 123400],
+  ['1.000.000', 100000000],
+  ['1.000.000.000', 100000000000],
+])('reads "%s" as %i cents', (text, cents) => {
+  expect(parseAmount(text)).toBe(cents)
+})
+
+test.each([
+  '',
+  '-5',
+  '12.50',
+  '1.23',
+  '12,345',
+  '1,234.50',
+  '1.2345',
+  ',5',
+  '12,',
+  'twelve',
+  '1e3',
+  '1.000.000.001',
+])('does not guess what "%s" means', (text) => {
+  expect(parseAmount(text)).toBeNull()
 })
