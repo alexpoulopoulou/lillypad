@@ -6,6 +6,7 @@ from uuid import UUID, uuid7
 from sqlalchemy.orm import Session
 
 from backend.models import (
+    Account,
     BalanceSnapshot,
     Base,
     Category,
@@ -70,3 +71,16 @@ def save(session: Session, *items: Base) -> None:
             item.is_manual = True
         session.add(item)
     session.commit()
+
+
+def make_account(name: str = "One", scope: Scope = Scope.PRIVATE) -> Account:
+    return Account(id=uuid7(), name=name, bank="Test Bank", scope=scope)
+
+
+def make_bank_transaction(
+    account: Account, amount: int, category: Category | None = None, day: date = DAY
+) -> Transaction:
+    item = make_transaction(amount, category, day, account.scope)
+    item.account_id = account.id
+    item.bank_transaction_id = str(uuid7())
+    return item

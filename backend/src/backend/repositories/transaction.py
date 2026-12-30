@@ -3,10 +3,11 @@
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import joinedload
 
 from backend.models import Account, Transaction
+from backend.models.transaction_schemas import TransactionFilter
 from backend.repositories.base import BaseRepository
 
 
@@ -39,3 +40,31 @@ class TransactionRepository(BaseRepository[Transaction]):
             .options(joinedload(Transaction.category))
         )
         return self.session.scalars(statement).all()
+
+    def search(self, filters: TransactionFilter) -> tuple[Sequence[Transaction], int]:
+        """Return one page of the matches, newest first, and how many there are."""
+        conditions: list[ColumnElement[bool]] = []
+        if filters.first_day is not None:
+            conditions.append(Transaction.booking_date >= filters.first_day)
+        if filters.last_day is not None:
+            conditions.append(Transaction.booking_date <= filters.last_day)
+        if filters.account_id is not None:
+            conditions.append(Transaction.account_id == filters.account_id)
+        if filters.category_id is not None:
+            conditions.append(Transaction.category_id == filters.category_id)
+        if filters.scope is not None:
+            conditions.append(Transaction.scope == filters.scope)
+        if filters.uncategorised:
+            conditions += [
+                Transaction.category_id.is_(None),
+                Transaction.is_transfer.is_(False),
+                Transaction.is_tax_payment.is_(False),
+            ]
+        statement = (
+            select(Transaction)
+            .where(*conditions)
+            .order_by(Transaction.booking_date.desc(), Transaction.id.desc())
+        )
+        count = select(func.count()).select_from(Transaction).where(*conditions)
+        page = self._page(statement, filters.offset, filters.limit)
+        return page, self.session.scalar(count) or 0

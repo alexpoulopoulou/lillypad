@@ -24,6 +24,7 @@ from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
 from backend.services.overview import OverviewService
 from backend.services.settings import SettingsService
+from backend.services.transaction import TransactionService
 
 # A value that breaks a rule gets the same status as one of the wrong type.
 error_statuses: ErrorStatuses = {AccountNotAllowedError: 403, ValidationError: 422}
@@ -171,3 +172,11 @@ def get_balance_service(
 
 
 BalanceServiceDep = Annotated[BalanceService, Depends(get_balance_service)]
+
+
+def get_transaction_service(session: SessionDep) -> TransactionService:
+    """Build the service of the transactions."""
+    return TransactionService(TransactionRepository(session))
+
+
+TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
