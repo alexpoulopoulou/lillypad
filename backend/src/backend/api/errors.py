@@ -5,11 +5,14 @@ from http import HTTPStatus
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
 from backend.exceptions import ServiceError
+
+# The browser itself opens these, so a person sees what they answer.
+SIGN_IN_PATHS = {"/api/v1/auth/login", "/api/v1/auth/callback"}
 
 type ErrorStatuses = Mapping[type[ServiceError], int]
 """The HTTP status code of each service error. Every route module has its own."""
@@ -53,15 +56,30 @@ def register_error_handlers(app: FastAPI, mappings: Iterable[ErrorStatuses]) -> 
     app.add_exception_handler(Exception, _handle_unexpected_error)
 
 
-def _handle_http_error(_: Request, error: Exception) -> JSONResponse:
+def _handle_http_error(request: Request, error: Exception) -> Response:
     assert isinstance(error, HTTPException)
     detail: object = error.detail
+    if request.url.path in SIGN_IN_PATHS:
+        return _return_to_sign_in(error.status_code, detail)
     if isinstance(detail, dict):
         # The errors of fastgate are an object with this text.
         detail = detail.get("error_description")
     if not isinstance(detail, str):
         detail = HTTPStatus(error.status_code).phrase
     return _respond(error.status_code, detail, headers=error.headers)
+
+
+def _return_to_sign_in(status_code: int, detail: object) -> RedirectResponse:
+    """Open the sign-in page of the frontend, with a code of our own.
+
+    fastgate logs the details. The visitor can choose them in the callback URL,
+    so none of them get into the new one.
+    """
+    if isinstance(detail, dict) and detail.get("error") == "access_denied":
+        code = "cancelled"
+    else:
+        code = "unavailable" if status_code >= 500 else "failed"
+    return RedirectResponse(f"/login?error={code}", status_code=303)
 
 
 def _handle_request_error(_: Request, error: Exception) -> JSONResponse:
