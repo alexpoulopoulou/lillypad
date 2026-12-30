@@ -118,3 +118,39 @@ def test_fixed_and_variable_spending(
         },
         "uncategorised": {"total": 7_00, "largest": []},
     }
+
+
+@pytest.mark.usefixtures("data")
+@pytest.mark.parametrize(
+    ("params", "month", "is_running", "amount", "usual"),
+    [
+        # Nothing was spent from the 10th to the 20th of the earlier months.
+        ({}, 3, True, 100_00, 0),
+        # 300 in two months, and nothing in February.
+        ({"period": "last_month"}, 2, False, 0, 150_00),
+        # A month in the future has nothing to compare yet.
+        ({"from": "2026-03-10", "to": "2026-08-01"}, 3, True, 100_00, 0),
+    ],
+)
+def test_what_changed(
+    user: TestClient,
+    food: Category,
+    params: dict[str, str],
+    month: int,
+    is_running: bool,
+    amount: int,
+    usual: int,
+) -> None:
+    changes = user.get(URL, params=params).json()["changes"]
+
+    assert changes["month"]["number"] == month
+    assert changes["is_running"] is is_running
+    assert changes["categories"] == [
+        {
+            "category_id": str(food.id),
+            "name": "Food",
+            "amount": amount,
+            "usual": usual,
+            "difference": amount - usual,
+        }
+    ]

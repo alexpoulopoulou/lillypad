@@ -56,6 +56,30 @@ class SpendingSplit(Schema):
     uncategorised: SpendingOfType
 
 
+class CategoryChange(Schema):
+    """A category that differs from a usual month."""
+
+    category_id: UUID
+    name: str
+    amount: int
+    usual: int
+    difference: int
+
+
+class Changes(Schema):
+    """The categories that changed most, largest difference first.
+
+    Attributes:
+        month: The month in which the period ends, but never one after today's.
+        is_running: If the month is not over. Variable categories are then
+            compared with the same days of the earlier months.
+    """
+
+    month: MonthInfo
+    is_running: bool
+    categories: list[CategoryChange]
+
+
 class Insights(Schema):
     """What Insights shows for a period.
 
@@ -69,3 +93,4 @@ class Insights(Schema):
     wealth: list[WealthMonth]
     runway: RunwayInfo
     spending: SpendingSplit
+    changes: Changes
