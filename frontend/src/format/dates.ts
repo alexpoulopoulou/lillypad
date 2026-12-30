@@ -70,3 +70,14 @@ export function formatDayOfTime(time: string): string {
 export function formatTime(time: string): string {
   return athensTime.format(new Date(time))
 }
+
+/**
+ * Tells if a text is a day that the backend accepts. It refuses other years,
+ * which are typing mistakes.
+ */
+export function isDay(text: string | null): text is Day {
+  if (!text || !/^20\d\d-\d\d-\d\d$/.test(text)) return false
+  const date = new Date(text)
+  // JavaScript reads 30 February as a day in March.
+  return !isNaN(date.getTime()) && date.toISOString().startsWith(text)
+}
