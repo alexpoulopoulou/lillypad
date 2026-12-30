@@ -2,7 +2,8 @@
 
 from fastapi import FastAPI
 
-from backend.api.main import API_PREFIX, api_router
+from backend.api.errors import register_error_handlers
+from backend.api.main import API_PREFIX, api_router, error_mappings
 from backend.core.config import Settings, load_settings
 
 
@@ -20,5 +21,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings
+    register_error_handlers(app, error_mappings)
     app.include_router(api_router)
     return app

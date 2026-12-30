@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn
@@ -17,3 +19,8 @@ def settings() -> Settings:
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
     return TestClient(create_app(settings))
+
+
+@pytest.fixture
+def app_schema(settings: Settings) -> dict[str, Any]:
+    return create_app(settings).openapi()
