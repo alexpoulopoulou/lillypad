@@ -11,9 +11,10 @@ export function renderApp(content: ReactNode, path = '/') {
   client.setDefaultOptions({
     queries: { ...client.getDefaultOptions().queries, retryDelay: 0 },
   })
-  return render(
+  const result = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>{content}</MemoryRouter>
     </QueryClientProvider>,
   )
+  return { ...result, client }
 }
