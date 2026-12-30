@@ -50,3 +50,16 @@ test('the navigation opens every screen, and marks the current one', async () =>
     expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent(title)
   }
 })
+
+test('Overview and Insights share the period', async () => {
+  renderApp(<App />, '/?period=last_month')
+  const nav = within(await screen.findByRole('navigation', { name: 'Screens' }))
+  const address = (name: string) =>
+    nav.getByRole('link', { name }).getAttribute('href')
+
+  expect(address('Insights')).toBe('/insights?period=last_month')
+  expect(address('Transactions')).toBe('/transactions')
+
+  fireEvent.click(nav.getByRole('link', { name: 'Balances' }))
+  expect(address('Insights')).toBe('/insights')
+})
