@@ -1,0 +1,17 @@
+"""Errors about categories."""
+
+from backend.exceptions.base import ConflictError, NotFoundError
+
+
+class CategoryNotFoundError(NotFoundError):
+    """Signal that a category does not exist."""
+
+    def __init__(self) -> None:
+        super().__init__("Category")
+
+
+class CategoryNameTakenError(ConflictError):
+    """Signal that another category has the same name."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"There is already a category with the name {name}.")

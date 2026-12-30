@@ -13,7 +13,10 @@ from backend.core.config import ConfigurationError, load_settings
 from backend.core.db import create_db_engine
 from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
+from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.rule import RuleRepository
+from backend.repositories.transaction import TransactionRepository
 from backend.services.category import CategoryService
 
 
@@ -65,7 +68,13 @@ def main() -> None:
         categories = read_categories(path)
         engine = create_db_engine(load_settings())
         with Session(engine) as session:
-            service = CategoryService(session, CategoryRepository(session))
+            service = CategoryService(
+                session,
+                CategoryRepository(session),
+                TransactionRepository(session),
+                RuleRepository(session),
+                BudgetOverrideRepository(session),
+            )
             result = service.import_categories(categories)
     except FileNotFoundError:
         raise SystemExit(f"{path} not found.") from None

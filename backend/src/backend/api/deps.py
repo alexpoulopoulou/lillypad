@@ -16,9 +16,11 @@ from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.balance import BalanceService
+from backend.services.category import CategoryService
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
@@ -185,3 +187,17 @@ def get_transaction_service(session: SessionDep) -> TransactionService:
 
 
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
+
+
+def get_category_service(session: SessionDep) -> CategoryService:
+    """Build the service of the categories."""
+    return CategoryService(
+        session,
+        CategoryRepository(session),
+        TransactionRepository(session),
+        RuleRepository(session),
+        BudgetOverrideRepository(session),
+    )
+
+
+CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]

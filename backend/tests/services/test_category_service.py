@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session
 
 from backend.exceptions import ValidationError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
+from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.rule import RuleRepository
+from backend.repositories.transaction import TransactionRepository
 from backend.services.category import CategoryService, ImportResult
 
 FOOD = CategoryData("Food", CategoryType.VARIABLE, monthly_budget=100_00)
@@ -21,7 +24,13 @@ def repository(session: Session) -> CategoryRepository:
 
 @pytest.fixture
 def service(session: Session, repository: CategoryRepository) -> CategoryService:
-    return CategoryService(session, repository)
+    return CategoryService(
+        session,
+        repository,
+        TransactionRepository(session),
+        RuleRepository(session),
+        BudgetOverrideRepository(session),
+    )
 
 
 def test_second_import_updates_the_categories(

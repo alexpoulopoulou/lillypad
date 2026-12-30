@@ -7,6 +7,7 @@ from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
 from backend.api.routes import (
     balances,
+    categories,
     docs,
     health,
     insights,
@@ -17,7 +18,11 @@ from backend.api.routes import (
 API_PREFIX = "/api/v1"
 
 # The mapping of each module that has one.
-error_mappings: list[ErrorStatuses] = [deps.error_statuses, transactions.error_statuses]
+error_mappings: list[ErrorStatuses] = [
+    deps.error_statuses,
+    transactions.error_statuses,
+    categories.error_statuses,
+]
 
 
 def create_api_router(sign_in: Provider) -> APIRouter:
@@ -53,4 +58,5 @@ def create_private_router() -> APIRouter:
     router.include_router(insights.router)
     router.include_router(balances.router)
     router.include_router(transactions.router)
+    router.include_router(categories.router)
     return router

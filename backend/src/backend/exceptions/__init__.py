@@ -7,6 +7,10 @@ from backend.exceptions.base import (
     ServiceError,
     ValidationError,
 )
+from backend.exceptions.category import (
+    CategoryNameTakenError,
+    CategoryNotFoundError,
+)
 from backend.exceptions.transaction import (
     BankDataError,
     BankTransactionDeletionError,
@@ -17,6 +21,8 @@ __all__ = [
     "AccountNotAllowedError",
     "BankDataError",
     "BankTransactionDeletionError",
+    "CategoryNameTakenError",
+    "CategoryNotFoundError",
     "ConflictError",
     "NotFoundError",
     "ServiceError",
