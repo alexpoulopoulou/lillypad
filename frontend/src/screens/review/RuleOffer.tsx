@@ -7,6 +7,7 @@ import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
 import { TextField } from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
+import { ruleFields } from '../settings/ruleFields.ts'
 import { categoryOf, type Names } from '../transactions/names.ts'
 import { ApplyRule } from './ApplyRule.tsx'
 import styles from './RuleOffer.module.css'
@@ -52,8 +53,8 @@ export function RuleOffer({ suggestion, names, onDone }: Props) {
         }
       >
         <p className={styles.hint}>
-          New transactions with this text in {fields[rule.field ?? 'any']} will
-          get the category <strong>{category}</strong>.
+          New transactions with this text in {ruleFields[rule.field ?? 'any']}{' '}
+          will get the category <strong>{category}</strong>.
         </p>
         <TextField
           label="Text to look for"
@@ -75,10 +76,4 @@ export function RuleOffer({ suggestion, names, onDone }: Props) {
       </Form>
     </Card>
   )
-}
-
-const fields = {
-  any: 'any of their texts',
-  description: 'the description',
-  counterparty: 'the name of the other side',
 }
