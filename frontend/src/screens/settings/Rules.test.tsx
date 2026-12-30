@@ -111,3 +111,29 @@ test('asks for categories first', async () => {
     await screen.findByRole('link', { name: 'Add categories' }),
   ).toBeInTheDocument()
 })
+
+test('deletes a rule after asking', async () => {
+  const requests = answer('delete', ONE, undefined)
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click(/^“Landlord”/)
+  click('Delete')
+  expect(screen.getByRole('dialog')).toHaveTextContent('category keep it')
+  expect(requests).toHaveLength(0)
+  click('Delete')
+
+  await waitForClosing()
+  expect(requests[0].url).toContain(second.id)
+})
+
+test('can keep a rule', async () => {
+  renderApp(<Rules />)
+  await screen.findAllByRole('listitem')
+
+  click(/^“Landlord”/)
+  click('Delete')
+  click('Keep it')
+
+  expect(screen.getByLabelText('Text to look for')).toHaveValue('Landlord')
+})

@@ -4,6 +4,7 @@ import { api, load } from '../../api/client.ts'
 import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { Button } from '../../components/Button.tsx'
+import { ConfirmDelete } from '../../components/ConfirmDelete.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
 import { SelectField, TextField } from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
@@ -46,7 +47,30 @@ export function RuleDialog({ rule, categories, onClose }: Props) {
     },
     onSuccess: onClose,
   })
+  const [deleting, setDeleting] = useState(false)
   const errors = fieldErrors(save.error)
+
+  if (rule && deleting) {
+    return (
+      <ConfirmDelete
+        title="Delete this rule?"
+        remove={() =>
+          load(
+            api.DELETE('/api/v1/rules/{rule_id}', {
+              params: { path: { rule_id: rule.id } },
+            }),
+          )
+        }
+        onCancel={() => setDeleting(false)}
+        onDeleted={onClose}
+      >
+        <p>
+          The rule looks for “{rule.pattern}”. Transactions that already have a
+          category keep it.
+        </p>
+      </ConfirmDelete>
+    )
+  }
 
   return (
     <Dialog title={rule ? 'Change rule' : 'Add rule'} onClose={onClose}>
@@ -54,9 +78,16 @@ export function RuleDialog({ rule, categories, onClose }: Props) {
         onSubmit={() => save.mutate()}
         error={save.error}
         actions={
-          <Button type="submit" busy={save.isPending}>
-            Save
-          </Button>
+          <>
+            <Button type="submit" busy={save.isPending}>
+              Save
+            </Button>
+            {rule && (
+              <Button look="quiet" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            )}
+          </>
         }
       >
         <TextField
