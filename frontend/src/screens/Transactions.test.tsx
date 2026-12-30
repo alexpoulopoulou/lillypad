@@ -212,3 +212,14 @@ test('filters for uncategorised ones, instead of a category', async () => {
   fireEvent.click(screen.getByLabelText('Only without a category'))
   expect(screen.getByLabelText('Category')).toBeEnabled()
 })
+
+test('opens a transaction', async () => {
+  answer('get', URL, transactions)
+  renderApp(<Transactions />)
+
+  fireEvent.click(await screen.findByRole('button', { name: /Card payment/ }))
+  expect(screen.getByRole('dialog')).toHaveTextContent('Corner Bookshop')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

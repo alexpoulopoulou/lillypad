@@ -1,0 +1,96 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { api, load } from '../../api/client.ts'
+import { fieldErrors } from '../../api/errors.ts'
+import type { Schema } from '../../api/types.ts'
+import { Button } from '../../components/Button.tsx'
+import { Dialog } from '../../components/Dialog.tsx'
+import { SelectField } from '../../components/Fields.tsx'
+import { Form } from '../../components/Form.tsx'
+import { formatDay } from '../../format/dates.ts'
+import { formatEuro } from '../../format/money.ts'
+import { findChanges } from './changes.ts'
+import { accountOf, describe, type Names } from './names.ts'
+import styles from './TransactionDialog.module.css'
+
+type Props = {
+  transaction: Schema<'TransactionItem'>
+  names: Names
+  onClose: () => void
+}
+
+/** Shows a transaction, and changes it. */
+export function TransactionDialog({ transaction, names, onClose }: Props) {
+  const [values, setValues] = useState({
+    category_id: transaction.category_id,
+  })
+  const save = useMutation({
+    mutationFn: (body: Schema<'TransactionChange'>) =>
+      load(
+        api.PATCH('/api/v1/transactions/{transaction_id}', {
+          params: { path: { transaction_id: transaction.id } },
+          body,
+        }),
+      ),
+    onSuccess: onClose,
+  })
+  const errors = fieldErrors(save.error)
+  const change = (changes: Partial<typeof values>) =>
+    setValues({ ...values, ...changes })
+
+  const submit = () => {
+    const changes = findChanges(transaction, values)
+    if (Object.keys(changes).length > 0) save.mutate(changes)
+    else onClose()
+  }
+
+  return (
+    <Dialog title="Transaction" onClose={onClose}>
+      <Summary transaction={transaction} names={names} />
+      <Form
+        onSubmit={submit}
+        error={save.error}
+        actions={
+          <Button type="submit" busy={save.isPending}>
+            Save
+          </Button>
+        }
+      >
+        <SelectField
+          label="Category"
+          value={values.category_id ?? ''}
+          onChange={(id) => change({ category_id: id || null })}
+          error={errors.category_id}
+          options={[
+            { value: '', label: 'None' },
+            ...names.categories.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            })),
+          ]}
+        />
+      </Form>
+    </Dialog>
+  )
+}
+
+function Summary({ transaction, names }: Omit<Props, 'onClose'>) {
+  const [main, rest] = describe(transaction)
+  return (
+    <div className={styles.summary}>
+      <div className={styles.text}>
+        <p>
+          <strong>{main}</strong>
+        </p>
+        {rest && <p>{rest}</p>}
+        <p>
+          {formatDay(transaction.booking_date)} ·{' '}
+          {accountOf(transaction, names)}
+        </p>
+      </div>
+      <p className={styles.amount}>
+        {formatEuro(transaction.amount, { alwaysShowCents: true })}
+      </p>
+    </div>
+  )
+}

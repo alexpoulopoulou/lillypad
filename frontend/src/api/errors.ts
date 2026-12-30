@@ -25,6 +25,13 @@ export class ApiError extends Error {
   }
 }
 
+/** What is wrong with each field, if the backend said so. */
+export function fieldErrors(
+  error: Error | null,
+): Readonly<Partial<Record<string, string>>> {
+  return error instanceof ApiError ? error.fields : {}
+}
+
 /** There was no answer: the connection is lost, or the backend is off. */
 export class ConnectionError extends Error {
   override name = 'ConnectionError'

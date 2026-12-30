@@ -11,3 +11,12 @@
   color: var(--color-muted);
   font-size: 0.875rem;
 }
+
+.item {
+  display: block;
+  width: 100%;
+}
+
+.item:hover {
+  background: var(--color-page);
+}

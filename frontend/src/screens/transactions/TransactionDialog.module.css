@@ -1,0 +1,27 @@
+.summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.875rem;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text strong,
+.amount {
+  font-weight: 600;
+}
+
+.text p + p {
+  color: var(--color-muted);
+}
+
+.amount {
+  white-space: nowrap;
+}
