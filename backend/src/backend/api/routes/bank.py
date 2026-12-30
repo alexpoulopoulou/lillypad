@@ -3,15 +3,21 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from fastapi.responses import RedirectResponse
 
 from backend.api.deps import BankConnectionServiceDep, NowDep
 from backend.api.errors import ErrorStatuses
-from backend.exceptions import BankConnectionError, BankNotConfiguredError
+from backend.exceptions import (
+    BankConnectionError,
+    BankLinkError,
+    BankNotConfiguredError,
+)
 from backend.models.bank_schemas import BankItem, BankLinkUrl, NewBankLink
 
 router = APIRouter(prefix="/bank", tags=["bank"])
 
 error_statuses: ErrorStatuses = {
+    BankLinkError: 400,
     BankConnectionError: 502,
     BankNotConfiguredError: 503,
 }
@@ -32,3 +38,12 @@ def start_link(
 ) -> BankLinkUrl:
     """Start to link a bank. The user then opens the URL to sign in there."""
     return service.start(new, now)
+
+
+@router.get("/callback", status_code=303, response_class=RedirectResponse)
+def finish_link(
+    service: BankConnectionServiceDep, now: NowDep, state: str, code: str | None = None
+) -> str:
+    """Finish a link. The bank sends the user here, and then the app opens."""
+    service.finish(state, code, now)
+    return "/"

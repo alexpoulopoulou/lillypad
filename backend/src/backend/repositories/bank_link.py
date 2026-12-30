@@ -13,6 +13,18 @@ class BankLinkRepository(BaseRepository[BankLink]):
 
     model = BankLink
 
+    def take(self, state: str) -> datetime | None:
+        """Delete the link with this state, and return when it expires.
+
+        Two requests at the same time can't both get it.
+        """
+        statement = (
+            delete(BankLink)
+            .where(BankLink.state == state)
+            .returning(BankLink.expires_at)
+        )
+        return self.session.scalar(statement)
+
     def delete_expired(self, now: datetime) -> None:
         """Delete the links that nobody finished in time."""
         self.session.execute(delete(BankLink).where(BankLink.expires_at <= now))

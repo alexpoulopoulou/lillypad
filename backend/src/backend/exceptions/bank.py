@@ -10,6 +10,10 @@ class BankNotConfiguredError(ServiceError):
         super().__init__("Bank linking is not set up on the server.")
 
 
+class BankLinkError(ServiceError):
+    """Signal that a bank could not be linked, and the user can start again."""
+
+
 class BankConnectionError(ServiceError):
     """Signal that Enable Banking, or the bank behind it, did not do its part."""
 

@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import joinedload
 
-from backend.models import Account, Transaction
+from backend.models import Account, Category, Scope, Transaction
 from backend.models.transaction_schemas import TransactionFilter
 from backend.repositories.base import BaseRepository
 
@@ -100,3 +100,22 @@ class TransactionRepository(BaseRepository[Transaction]):
             Transaction.account_id.is_not(None), Transaction.transfer_pair_id.is_(None)
         )
         return self.session.scalars(statement).all()
+
+    def change_account_scope(self, account_id: UUID, scope: Scope) -> None:
+        """Give a scope to the transactions that have the one of their account.
+
+        A scope that was set by hand stays, and so does one from a category.
+        """
+        without_scope = select(Category.id).where(Category.default_scope.is_(None))
+        self.session.execute(
+            update(Transaction)
+            .where(
+                Transaction.account_id == account_id,
+                func.array_position(Transaction.hand_set_fields, "scope").is_(None),
+                or_(
+                    Transaction.category_id.is_(None),
+                    Transaction.category_id.in_(without_scope),
+                ),
+            )
+            .values(scope=scope)
+        )
