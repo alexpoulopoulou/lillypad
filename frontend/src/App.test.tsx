@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { App } from './App.tsx'
 import { renderApp } from './test/renderApp.tsx'
@@ -24,4 +24,23 @@ test('an unknown address leads back to Overview', () => {
 
   expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
   expect(document.title).toBe('Overview · Lillypad')
+})
+
+test('the navigation opens every screen, and marks the current one', () => {
+  renderApp(<App />)
+  const nav = within(screen.getByRole('navigation', { name: 'Screens' }))
+  const titles = [
+    'Insights',
+    'Balances',
+    'Transactions',
+    'Settings',
+    'Overview',
+  ]
+
+  for (const title of titles) {
+    fireEvent.click(nav.getByRole('link', { name: title }))
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent(title)
+  }
 })

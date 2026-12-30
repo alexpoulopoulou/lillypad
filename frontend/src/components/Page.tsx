@@ -14,7 +14,7 @@ export function Page({ title, children }: Props) {
   }, [title])
 
   return (
-    <main>
+    <main className={styles.page}>
       <h1 className={styles.heading}>{title}</h1>
       {children}
     </main>
