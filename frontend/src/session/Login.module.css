@@ -37,6 +37,12 @@
   color: var(--color-muted);
 }
 
+.content .error {
+  margin-top: 1.5rem;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
 .signIn {
   display: flex;
   align-items: center;
