@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { Schema } from '../../api/types.ts'
 import { Card } from '../../components/Card.tsx'
 import { TooltipIcon } from '../../components/TooltipIcon.tsx'
@@ -14,6 +15,7 @@ type Props = {
 
 export function AccountCard({ account, monthStart }: Props) {
   const { name, bank, scope, balance, change, share, last_synced_at } = account
+  const { consent } = account
   const warning = findWarning(account, new Date())
 
   return (
@@ -50,6 +52,11 @@ export function AccountCard({ account, monthStart }: Props) {
             ? `Last synced ${formatTime(last_synced_at)}`
             : 'Never synced'}
         </p>
+        {consent && consent.status !== 'healthy' && (
+          <p>
+            <Link to="/settings/accounts">Link the bank again</Link>
+          </p>
+        )}
       </div>
       {warning && <TooltipIcon {...warning} />}
     </Card>

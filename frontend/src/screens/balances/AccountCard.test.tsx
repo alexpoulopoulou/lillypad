@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { balances } from '../../test/answers.ts'
+import { renderApp } from '../../test/renderApp.tsx'
 import { AccountCard } from './AccountCard.tsx'
 
 const [daily, studio] = balances.accounts
@@ -49,4 +50,18 @@ test('warns when the last sync failed', () => {
   expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
     'The last sync failed. No answer.',
   )
+})
+
+test('leads to Settings when the access ends', () => {
+  const consent = {
+    status: 'expiring',
+    valid_until: '2027-01-05T10:00:00Z',
+  } as const
+  renderApp(
+    <AccountCard account={{ ...daily, consent }} monthStart="2026-12-10" />,
+  )
+
+  expect(
+    screen.getByRole('link', { name: 'Link the bank again' }),
+  ).toHaveAttribute('href', '/settings/accounts')
 })

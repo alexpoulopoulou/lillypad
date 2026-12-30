@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { Schema } from '../../api/types.ts'
+import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
 import { formatTime } from '../../format/dates.ts'
 import { describeConsent } from '../balances/warnings.ts'
 import { AccountDialog } from './AccountDialog.tsx'
 import styles from './BankCard.module.css'
+import { LinkBank } from './LinkBank.tsx'
 import listStyles from './List.module.css'
 
 type Account = Schema<'AccountCard'>
@@ -12,6 +14,10 @@ type Account = Schema<'AccountCard'>
 type Props = { bank: string; accounts: Account[] }
 
 export function BankCard({ bank, accounts }: Props) {
+  const [linking, setLinking] = useState(false)
+  const needsLink = accounts.some(
+    ({ consent }) => consent && consent.status !== 'healthy',
+  )
   const [opened, setOpened] = useState<Account | null>(null)
 
   return (
@@ -23,6 +29,20 @@ export function BankCard({ bank, accounts }: Props) {
           </li>
         ))}
       </ul>
+      {needsLink && (
+        <Button onClick={() => setLinking(true)}>Link again</Button>
+      )}
+      {linking && (
+        <LinkBank
+          again={{
+            bank,
+            customerType: accounts.every(({ scope }) => scope === 'business')
+              ? 'business'
+              : 'personal',
+          }}
+          onClose={() => setLinking(false)}
+        />
+      )}
       {opened && (
         <AccountDialog account={opened} onClose={() => setOpened(null)} />
       )}

@@ -109,3 +109,35 @@ test('ignores a code that it does not know', () => {
 
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+
+test('links a bank again when its access ends', async () => {
+  answer('get', BANKS, banks)
+  const requests = answer('post', LINK, { url: 'https://bank.example' })
+  const [daily, studio] = balances.accounts
+  const valid_until = '2020-01-05T10:00:00Z'
+  answer('get', '/api/v1/balances', {
+    ...balances,
+    accounts: [
+      {
+        ...daily,
+        scope: 'business',
+        consent: { status: 'expired', valid_until },
+      },
+      studio,
+    ],
+  })
+  renderApp(<Accounts />)
+
+  // The other bank is healthy.
+  fireEvent.click(await screen.findByRole('button', { name: 'Link again' }))
+  expect(await screen.findByLabelText('Bank')).toHaveValue('Test Bank')
+  expect(screen.getByRole('dialog')).toHaveTextContent('keep their names')
+  click('Go to the bank')
+
+  await waitFor(() => expect(requests).toHaveLength(1))
+  expect(await requests[0].json()).toEqual({
+    bank: 'Test Bank',
+    country: 'GR',
+    customer_type: 'business',
+  })
+})
