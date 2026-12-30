@@ -35,22 +35,24 @@ export function LinkBank({ again, onClose }: Props) {
       title={again ? `Link ${again.bank} again` : 'Link a bank'}
       onClose={onClose}
     >
-      <SelectField
-        label="Country"
-        value={country}
-        onChange={setCountry}
-        options={countries}
-      />
-      <Loaded query={banks}>
-        {(banks) => (
-          <BankForm
-            key={country}
-            country={country}
-            banks={banks}
-            again={again}
-          />
-        )}
-      </Loaded>
+      <div className={styles.cards}>
+        <SelectField
+          label="Country"
+          value={country}
+          onChange={setCountry}
+          options={countries}
+        />
+        <Loaded query={banks}>
+          {(banks) => (
+            <BankForm
+              key={country}
+              country={country}
+              banks={banks}
+              again={again}
+            />
+          )}
+        </Loaded>
+      </div>
     </Dialog>
   )
 }

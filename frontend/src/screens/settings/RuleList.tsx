@@ -109,7 +109,7 @@ function RuleRow({ rule, categories, onOpen }: RowProps) {
     <button
       type="button"
       aria-haspopup="dialog"
-      className={styles.item}
+      className={`${styles.item} ${orderStyles.rule}`}
       onClick={onOpen}
     >
       <span className={styles.text}>
