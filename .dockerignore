@@ -1,0 +1,17 @@
+# Only what the image of the app needs, so a secret can never end up in it.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/README.md
+!backend/alembic.ini
+!backend/src
+!frontend/package.json
+!frontend/pnpm-lock.yaml
+!frontend/pnpm-workspace.yaml
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/public
+!frontend/src
+**/__pycache__
+**/.env*

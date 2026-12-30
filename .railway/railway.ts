@@ -13,21 +13,24 @@ import {
 const REGION = "europe-west4-drams3a";
 
 // Deploys the main branch, after its checks on GitHub pass.
-const source = (rootDirectory: string) =>
+const source = (rootDirectory?: string) =>
   github("alexpoulopoulou/lillypad", { branch: "main", rootDirectory, checkSuites: true });
 
-const build = (folder: string) => ({
+const build = (dockerfilePath: string, folders: string[]) => ({
   builder: "DOCKERFILE" as const,
-  dockerfilePath: "Dockerfile",
-  watchPatterns: [`/${folder}/**`],
+  dockerfilePath,
+  watchPatterns: folders.map((folder) => `/${folder}/**`),
 });
+
+// The image has the backend and the frontend, so it is built from the whole repository.
+const APP = "backend/Dockerfile";
 
 export default defineRailway((ctx) => {
   const db = postgres("postgres", { region: REGION });
 
   const api = service("api", {
-    source: source("backend"),
-    build: build("backend"),
+    source: source(),
+    build: build(APP, ["backend", "frontend"]),
     preDeploy: "alembic upgrade head",
     healthcheck: "/api/v1/health",
     replicas: { [REGION]: 1 },
@@ -47,8 +50,9 @@ export default defineRailway((ctx) => {
 
   // It gets no sign-in secrets, because it doesn't need them. The time is in UTC.
   const sync = service("sync", {
-    source: source("backend"),
-    build: build("backend"),
+    source: source(),
+    // It never shows the frontend, so a change there is no reason to deploy it.
+    build: build(APP, ["backend"]),
     start: "python -m backend.commands.sync_banks",
     deploy: { cronSchedule: "0 4 * * *", restartPolicyType: "NEVER" },
     replicas: { [REGION]: 1 },
@@ -65,7 +69,7 @@ export default defineRailway((ctx) => {
   // An hour before the sync.
   const backup = service("backup", {
     source: source("backup"),
-    build: build("backup"),
+    build: build("Dockerfile", ["backup"]),
     deploy: { cronSchedule: "0 3 * * *", restartPolicyType: "NEVER" },
     replicas: { [REGION]: 1 },
     env: {

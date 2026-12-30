@@ -1,8 +1,0 @@
-# Only what the image needs, so a secret can never end up in it.
-*
-!pyproject.toml
-!uv.lock
-!README.md
-!alembic.ini
-!src
-**/__pycache__

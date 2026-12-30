@@ -1,11 +1,11 @@
 # Deployment
 
-The backend runs on [Railway](https://railway.com), in Amsterdam. [`.railway/railway.ts`](.railway/railway.ts) describes all of it:
+The app runs on [Railway](https://railway.com), in Amsterdam. [`.railway/railway.ts`](.railway/railway.ts) describes all of it:
 
 | Name | What it does |
 |---|---|
 | `postgres` | The database. It is not open to the internet |
-| `api` | The backend. A deploy first applies the new migrations |
+| `api` | The backend, which also serves the frontend. A deploy first applies the new migrations |
 | `sync` | Syncs the banks every day at 04:00 UTC |
 | `backup` | Saves an encrypted backup every day at 03:00 UTC |
 | `backups` | The bucket with the backups of the last 30 days |
@@ -69,11 +69,19 @@ This repository is public, so never write a secret, an email address or a domain
 ## Check
 
 - `https://<address>/api/v1/health` answers `{"status":"ok"}`.
-- `https://<address>/api/v1/auth/login` signs you in, and refuses another Google account.
+- `https://<address>` shows the sign-in page. It signs you in, and refuses another Google account.
 - `railway cron run --service backup` saves a backup. Then [restore it once](backup/README.md#restore).
 - `railway cron run --service sync` works after a bank is linked. Until Enable Banking is set up, this run fails every day.
 
-A failed run of `sync` means that an account failed. The Balances endpoint says why.
+A failed run of `sync` means that an account failed. The bank accounts in Settings say why.
+
+## Try the image
+
+To build it on your own computer, from this folder:
+
+```bash
+docker build -f backend/Dockerfile -t lillypad .
+```
 
 ## Change it
 
