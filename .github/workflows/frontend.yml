@@ -25,6 +25,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm types:check
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test

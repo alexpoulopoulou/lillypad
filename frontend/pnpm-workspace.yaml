@@ -1,0 +1,4 @@
+# The generator asks for TypeScript 5, but also works with the API of version 6.
+peerDependencyRules:
+  allowedVersions:
+    'openapi-typescript>typescript': '6'
