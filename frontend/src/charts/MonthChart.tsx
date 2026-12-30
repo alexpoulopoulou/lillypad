@@ -26,7 +26,7 @@ export type Plot = {
   band: number
   /** The middle of a month. */
   x: (index: number) => number
-  y: (cents: Cents) => number
+  y: ReturnType<typeof makeAmountScale>
 }
 
 type Props = {
