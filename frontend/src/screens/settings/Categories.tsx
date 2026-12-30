@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { categoriesQuery } from '../../api/queries.ts'
 import type { Schema } from '../../api/types.ts'
+import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
 import { Loaded } from '../../components/Loaded.tsx'
 import { Empty } from '../../components/States.tsx'
 import { formatEuro } from '../../format/money.ts'
+import { CategoryDialog } from './CategoryDialog.tsx'
 import { sources, types } from './categoryTypes.ts'
 import styles from './List.module.css'
 import { SettingsPage } from './SettingsPage.tsx'
@@ -14,9 +17,13 @@ type Category = Schema<'CategoryItem'>
 /** The categories by type, each with what only its type has. */
 export function Categories() {
   const query = useQuery(categoriesQuery)
+  const [adding, setAdding] = useState(false)
 
   return (
     <SettingsPage title="Categories">
+      <div className={styles.actions}>
+        <Button onClick={() => setAdding(true)}>Add category</Button>
+      </div>
       <Loaded query={query} className={styles.cards}>
         {(categories) => (
           <>
@@ -39,6 +46,7 @@ export function Categories() {
           </>
         )}
       </Loaded>
+      {adding && <CategoryDialog onClose={() => setAdding(false)} />}
     </SettingsPage>
   )
 }
