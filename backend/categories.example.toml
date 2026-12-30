@@ -1,0 +1,35 @@
+# Copy this file to categories.toml and fill in your own categories.
+# Never commit categories.toml, because this repository is public.
+#
+# type:          "fixed", "variable" or "income"
+# budget:        euros per month, for fixed and variable only
+# source:        "employer", "freelance" or "other", for income only
+# taxable:       true or false, for income only (false if left out)
+# default_scope: "business" or "private" (the scope of the account if left out)
+
+[[category]]
+name = "Example rent"
+type = "fixed"
+budget = 500
+
+[[category]]
+name = "Example food"
+type = "variable"
+budget = 123.45
+
+[[category]]
+name = "Example tools"
+type = "variable"
+budget = 10
+default_scope = "business"
+
+[[category]]
+name = "Example salary"
+type = "income"
+source = "employer"
+taxable = true
+
+[[category]]
+name = "Example gifts received"
+type = "income"
+source = "other"

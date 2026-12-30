@@ -1,0 +1,73 @@
+from dataclasses import replace
+
+import pytest
+from sqlalchemy.orm import Session
+
+from backend.exceptions import ValidationError
+from backend.models import CategoryData, CategoryType, IncomeSource, Scope
+from backend.repositories.category import CategoryRepository
+from backend.services.category import CategoryService, ImportResult
+
+FOOD = CategoryData("Food", CategoryType.VARIABLE, monthly_budget=100_00)
+SALARY = CategoryData(
+    "Salary", CategoryType.INCOME, is_taxable=True, income_source=IncomeSource.EMPLOYER
+)
+
+
+@pytest.fixture
+def repository(session: Session) -> CategoryRepository:
+    return CategoryRepository(session)
+
+
+@pytest.fixture
+def service(session: Session, repository: CategoryRepository) -> CategoryService:
+    return CategoryService(session, repository)
+
+
+def test_second_import_updates_the_categories(
+    service: CategoryService, repository: CategoryRepository, session: Session
+) -> None:
+    assert service.import_categories([FOOD, SALARY]) == ImportResult(2, 0)
+    ids = [category.id for category in repository.list_all()]
+    changed = replace(FOOD, monthly_budget=1, default_scope=Scope.BUSINESS)
+
+    assert service.import_categories([changed, SALARY]) == ImportResult(0, 2)
+    # The service committed, so this undoes nothing.
+    session.rollback()
+
+    food, salary = repository.list_all()
+    assert [food.id, salary.id] == ids
+    assert (food.monthly_budget, food.default_scope) == (1, Scope.BUSINESS)
+    assert (salary.is_taxable, salary.monthly_budget) == (True, None)
+
+
+def test_category_that_is_not_in_the_import_stays(
+    service: CategoryService, repository: CategoryRepository
+) -> None:
+    service.import_categories([FOOD])
+    service.import_categories([SALARY])
+
+    assert [category.name for category in repository.list_all()] == ["Food", "Salary"]
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        (FOOD, "more than once"),
+        (replace(SALARY, monthly_budget=0), "can't have a budget"),
+        (replace(SALARY, income_source=None), "needs a source"),
+        (replace(FOOD, name="Rent", monthly_budget=None), "needs a budget"),
+        (replace(FOOD, name="Rent", monthly_budget=-1), "below zero"),
+        (replace(FOOD, name="Rent", is_taxable=True), "only income"),
+    ],
+)
+def test_wrong_category_saves_nothing(
+    service: CategoryService,
+    repository: CategoryRepository,
+    data: CategoryData,
+    message: str,
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        service.import_categories([FOOD, data])
+
+    assert repository.list_all() == []
