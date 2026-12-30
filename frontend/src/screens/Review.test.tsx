@@ -129,3 +129,12 @@ test('goes on when the suggestion failed', async () => {
   expect(await screen.findByText(/Second/)).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+
+test('leads to Settings when there are no categories', async () => {
+  answer('get', '/api/v1/categories', [])
+  renderApp(<Review />)
+
+  expect(
+    await screen.findByRole('link', { name: 'Add categories' }),
+  ).toHaveAttribute('href', '/settings/categories')
+})

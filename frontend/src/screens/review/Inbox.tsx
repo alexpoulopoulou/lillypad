@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api, load } from '../../api/client.ts'
 import { inboxQuery } from '../../api/queries.ts'
 import type { Schema } from '../../api/types.ts'
@@ -61,6 +62,13 @@ export function Inbox({ page, names }: Props) {
         names={names}
         onDone={() => setSuggestion(null)}
       />
+    )
+  }
+  if (names.categories.length === 0) {
+    return (
+      <Empty message="There are no categories to choose from yet.">
+        <Link to="/settings/categories">Add categories</Link>
+      </Empty>
     )
   }
   if (page.total === 0) {
