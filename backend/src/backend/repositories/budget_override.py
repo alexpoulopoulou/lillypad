@@ -29,3 +29,17 @@ class BudgetOverrideRepository(BaseRepository[BudgetOverride]):
         self.session.execute(
             delete(BudgetOverride).where(BudgetOverride.category_id == category_id)
         )
+
+    def list_all(self) -> Sequence[BudgetOverride]:
+        """Return every override, oldest month first."""
+        statement = select(BudgetOverride).order_by(
+            BudgetOverride.month, BudgetOverride.category_id
+        )
+        return self.session.scalars(statement).all()
+
+    def get_of_month(self, category_id: UUID, month: date) -> BudgetOverride | None:
+        """Return the override of a category in one calendar month, or `None`."""
+        statement = select(BudgetOverride).where(
+            BudgetOverride.category_id == category_id, BudgetOverride.month == month
+        )
+        return self.session.scalar(statement)

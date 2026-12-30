@@ -20,6 +20,7 @@ from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.balance import BalanceService
+from backend.services.budget_override import BudgetOverrideService
 from backend.services.category import CategoryService
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
@@ -201,3 +202,15 @@ def get_category_service(session: SessionDep) -> CategoryService:
 
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_budget_override_service(session: SessionDep) -> BudgetOverrideService:
+    """Build the service of the budget overrides."""
+    return BudgetOverrideService(
+        session, BudgetOverrideRepository(session), CategoryRepository(session)
+    )
+
+
+BudgetOverrideServiceDep = Annotated[
+    BudgetOverrideService, Depends(get_budget_override_service)
+]

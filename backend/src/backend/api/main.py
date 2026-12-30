@@ -7,6 +7,7 @@ from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
 from backend.api.routes import (
     balances,
+    budget_overrides,
     categories,
     docs,
     health,
@@ -22,6 +23,7 @@ error_mappings: list[ErrorStatuses] = [
     deps.error_statuses,
     transactions.error_statuses,
     categories.error_statuses,
+    budget_overrides.error_statuses,
 ]
 
 
@@ -59,4 +61,5 @@ def create_private_router() -> APIRouter:
     router.include_router(balances.router)
     router.include_router(transactions.router)
     router.include_router(categories.router)
+    router.include_router(budget_overrides.router)
     return router
