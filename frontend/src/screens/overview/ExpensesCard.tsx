@@ -1,5 +1,7 @@
 import type { Schema } from '../../api/types.ts'
 import { StretchingCat } from '../../cat/StretchingCat.tsx'
+import { expenseSeries } from '../../charts/expenseSeries.ts'
+import { StackedBarChart } from '../../charts/StackedBarChart.tsx'
 import { Card } from '../../components/Card.tsx'
 import { formatEuro } from '../../format/money.ts'
 import styles from './cards.module.css'
@@ -19,6 +21,12 @@ export function ExpensesCard({ overview }: Props) {
         <StretchingCat className={own.cat} />
         <ScopeSplit amounts={expenses} />
       </div>
+      <h3 className={styles.chartTitle}>Expenses, last 12 months</h3>
+      <StackedBarChart
+        label="Expenses"
+        data={overview.expenses_by_month}
+        series={expenseSeries}
+      />
     </Card>
   )
 }
