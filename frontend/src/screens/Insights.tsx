@@ -4,6 +4,7 @@ import { Loaded } from '../components/Loaded.tsx'
 import { Page } from '../components/Page.tsx'
 import { PeriodPicker } from '../period/PeriodPicker.tsx'
 import { usePeriod } from '../period/usePeriod.ts'
+import { WealthCard } from './insights/WealthCard.tsx'
 import styles from './Insights.module.css'
 
 /** How the money develops, and where it goes. */
@@ -17,7 +18,11 @@ export function Insights() {
         days={query.isPlaceholderData ? undefined : query.data?.period}
       />
       <Loaded query={query} className={styles.cards}>
-        {() => null}
+        {(insights) => (
+          <>
+            <WealthCard wealth={insights.wealth} className={styles.full} />
+          </>
+        )}
       </Loaded>
     </Page>
   )
