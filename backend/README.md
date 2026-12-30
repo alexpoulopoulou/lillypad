@@ -46,6 +46,16 @@ uv run python -m backend.commands.seed_categories
 
 You can run it again after a change: it updates the categories that exist with the same name. A category that you take out of the file stays in the database.
 
+## Demo data
+
+To try the app without a bank, fill an empty database with made-up data for 12 months:
+
+```bash
+uv run python -m backend.commands.create_demo_data
+```
+
+The command stops if there are accounts, categories or transactions, because they could be real. To start over, [reset the local database](../README.md#local-database) and apply the migrations again.
+
 ## Google sign-in
 
 Sign-in uses [fastgate](https://dpoulopoulos.github.io/fastgate/) with a Google OAuth client. To make the client:
