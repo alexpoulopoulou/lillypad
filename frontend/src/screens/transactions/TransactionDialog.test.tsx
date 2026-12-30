@@ -1,0 +1,73 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import type { Schema } from '../../api/types.ts'
+import { balances, categories, transaction } from '../../test/answers.ts'
+import { answer, refuse } from '../../test/fakeApi.ts'
+import { renderApp } from '../../test/renderApp.tsx'
+import { TransactionDialog } from './TransactionDialog.tsx'
+
+const URL = '/api/v1/transactions/{transaction_id}'
+const [, rent] = categories
+
+function open(changes: Partial<Schema<'TransactionItem'>> = {}) {
+  const onClose = vi.fn()
+  renderApp(
+    <TransactionDialog
+      transaction={{ ...transaction, ...changes }}
+      names={{ categories, accounts: balances.accounts }}
+      onClose={onClose}
+    />,
+  )
+  return onClose
+}
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const click = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+
+test('changes the category', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open()
+  expect(screen.getByLabelText('Category')).toHaveDisplayValue('Books')
+
+  type('Category', rent.id)
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(requests[0].url).toContain(transaction.id)
+  expect(await requests[0].json()).toEqual({ category_id: rent.id })
+})
+
+test('removes the category', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open()
+
+  type('Category', '')
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({ category_id: null })
+})
+
+test('keeps the choice when saving failed', async () => {
+  refuse('patch', URL, 422, 'The category does not exist.')
+  const onClose = open()
+
+  type('Category', rent.id)
+  click('Save')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The category does not exist.',
+  )
+  expect(screen.getByLabelText('Category')).toHaveValue(rent.id)
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+test('sends nothing when nothing changed', () => {
+  const onClose = open()
+
+  click('Save')
+
+  expect(onClose).toHaveBeenCalled()
+})
