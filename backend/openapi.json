@@ -1,0 +1,3216 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lillypad",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Check Health",
+        "description": "Report that the app is up.",
+        "operationId": "check_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Check Health Api V1 Health Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "description": "Send the user to the provider to sign in.\n\nRaises:\n    HTTPException: With the status 502 if fastgate cannot get valid\n        metadata from the provider.",
+        "operationId": "login_api_v1_auth_login_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/callback": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Callback",
+        "description": "Receive the user back from the provider and sign them in.\n\nAuthlib checks the `state`, exchanges the code for tokens with the PKCE\nverifier, and validates the ID token: signature, `iss`, `aud`, `exp`,\n`iat`, and `nonce`. It deletes the values of this sign-in.\n\nSome providers do not put the email and the name in the ID token. Then\nthe route gets them from the UserInfo endpoint. It does not keep the\naccess token after that.\n\nRaises:\n    HTTPException: With the status 400 if a check fails, or 502 if a\n        request to the provider fails, its answer is not usable, or\n        fastgate refuses its metadata.",
+        "operationId": "callback_api_v1_auth_callback_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "description": "Sign the user out of this application.\n\nThe route accepts only `POST`. The cookie is `SameSite=Lax`, so a form\non another site cannot sign the user out. A form on a different\nsubdomain of the same site can. The user stays signed in at the provider.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "tags": [
+          "overview"
+        ],
+        "summary": "Get Overview",
+        "description": "Return the savings, the expenses and the budget of a period, and the charts.",
+        "operationId": "get_overview_api_v1_overview_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PeriodPreset"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Get Insights",
+        "description": "Return the charts and figures of Insights for a period.",
+        "operationId": "get_insights_api_v1_insights_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PeriodPreset"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/balances": {
+      "get": {
+        "tags": [
+          "balances"
+        ],
+        "summary": "Get Balances",
+        "description": "Return the total balance, every account and the last 12 months.",
+        "operationId": "get_balances_api_v1_balances_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalancesOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List Transactions",
+        "description": "Return one page of transactions, newest first.",
+        "operationId": "list_transactions_api_v1_transactions_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Scope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "uncategorised",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Uncategorised"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Add Transaction",
+        "description": "Add a manual entry.",
+        "operationId": "add_transaction_api_v1_transactions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTransaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/{transaction_id}": {
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Change Transaction",
+        "description": "Change the fields of a transaction that are in the request.",
+        "operationId": "change_transaction_api_v1_transactions__transaction_id__patch",
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Delete Transaction",
+        "description": "Delete a manual entry.",
+        "operationId": "delete_transaction_api_v1_transactions__transaction_id__delete",
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "List Categories",
+        "description": "Return every category by name.",
+        "operationId": "list_categories_api_v1_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Categories Api V1 Categories Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Add Category",
+        "description": "Add a category.",
+        "operationId": "add_category_api_v1_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categories/{category_id}": {
+      "put": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Change Category",
+        "description": "Replace all the values of a category.",
+        "operationId": "change_category_api_v1_categories__category_id__put",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Delete Category",
+        "description": "Delete a category. Its transactions become uncategorised.",
+        "operationId": "delete_category_api_v1_categories__category_id__delete",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-overrides": {
+      "get": {
+        "tags": [
+          "budget overrides"
+        ],
+        "summary": "List Budget Overrides",
+        "description": "Return every override, oldest month first.",
+        "operationId": "list_budget_overrides_api_v1_budget_overrides_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetOverrideItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Budget Overrides Api V1 Budget Overrides Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budget-overrides/{category_id}/{year}/{month}": {
+      "put": {
+        "tags": [
+          "budget overrides"
+        ],
+        "summary": "Set Budget Override",
+        "description": "Set the budget of a category in one month.",
+        "operationId": "set_budget_override_api_v1_budget_overrides__category_id___year___month__put",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2099,
+              "minimum": 2000,
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetOverrideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetOverrideItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "budget overrides"
+        ],
+        "summary": "Remove Budget Override",
+        "description": "Remove an override, so the usual budget counts again.",
+        "operationId": "remove_budget_override_api_v1_budget_overrides__category_id___year___month__delete",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2099,
+              "minimum": 2000,
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules": {
+      "get": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "List Rules",
+        "description": "Return every rule, in the order to try them.",
+        "operationId": "list_rules_api_v1_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Rules Api V1 Rules Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Add Rule",
+        "description": "Add a rule, which is tried last.",
+        "operationId": "add_rule_api_v1_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/suggestion": {
+      "get": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Suggest Rule",
+        "description": "Suggest a rule for transactions like this one, or nothing.",
+        "operationId": "suggest_rule_api_v1_rules_suggestion_get",
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RuleSuggestion"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Suggest Rule Api V1 Rules Suggestion Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/order": {
+      "put": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Reorder Rules",
+        "description": "Set the order of the rules.",
+        "operationId": "reorder_rules_api_v1_rules_order_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleItem"
+                  },
+                  "type": "array",
+                  "title": "Response Reorder Rules Api V1 Rules Order Put"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Change Rule",
+        "description": "Replace all the values of a rule. It keeps its place in the order.",
+        "operationId": "change_rule_api_v1_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Delete Rule",
+        "description": "Delete a rule. Transactions keep the category it gave them.",
+        "operationId": "delete_rule_api_v1_rules__rule_id__delete",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/{rule_id}/apply": {
+      "post": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Apply Rule",
+        "description": "Give the category of a rule to the uncategorised transactions it matches.",
+        "operationId": "apply_rule_api_v1_rules__rule_id__apply_post",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "description": "Return every setting.",
+        "operationId": "get_settings_api_v1_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingValues"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Change Settings",
+        "description": "Replace every setting. The limits are checked by the service.",
+        "operationId": "change_settings_api_v1_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingValues"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingValues"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank/banks": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "List Banks",
+        "description": "Return the banks of a country that can be linked.",
+        "operationId": "list_banks_api_v1_bank_banks_get",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "default": "GR",
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankItem"
+                  },
+                  "title": "Response List Banks Api V1 Bank Banks Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank/link": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Start Link",
+        "description": "Start to link a bank. The user then opens the URL to sign in there.",
+        "operationId": "start_link_api_v1_bank_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBankLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankLinkUrl"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank/callback": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Finish Link",
+        "description": "Finish a link. The bank sends the user here, and then the app opens.",
+        "operationId": "finish_link_api_v1_bank_callback_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "State"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank/sync": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Sync Banks",
+        "description": "Sync every linked account, and return what happened to each one.",
+        "operationId": "sync_banks_api_v1_bank_sync_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountSync"
+                  },
+                  "type": "array",
+                  "title": "Response Sync Banks Api V1 Bank Sync Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}": {
+      "put": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Change Account",
+        "description": "Change the name and the scope of an account.",
+        "operationId": "change_account_api_v1_accounts__account_id__put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountCard": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bank": {
+            "type": "string",
+            "title": "Bank"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "last_sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync Error"
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "bank",
+          "scope",
+          "balance",
+          "share",
+          "change",
+          "last_synced_at",
+          "last_sync_error",
+          "consent"
+        ],
+        "title": "AccountCard",
+        "description": "An account with its latest balance.\n\nAttributes:\n    balance: `None` before the first sync.\n    share: The part of the total, where 1 is everything. `None` without a\n        balance, or if the total is not above zero.\n    change: The difference since the day before the month began. `None` if\n        the balance of that day is not known.\n    last_synced_at: When the last successful sync started.\n    last_sync_error: Why the last sync failed. `None` if it worked.\n    consent: `None` if the account is not linked to a bank."
+      },
+      "AccountInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__2"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "scope"
+        ],
+        "title": "AccountInput",
+        "description": "The values of an account that the user chooses."
+      },
+      "AccountItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bank": {
+            "type": "string",
+            "title": "Bank"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "bank",
+          "scope"
+        ],
+        "title": "AccountItem",
+        "description": "An account."
+      },
+      "AccountSync": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "added",
+          "error"
+        ],
+        "title": "AccountSync",
+        "description": "What a sync did for one account.\n\nAttributes:\n    added: How many transactions are new.\n    error: Why it failed. `None` if it worked."
+      },
+      "AmountByScope": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "business": {
+            "type": "integer",
+            "title": "Business"
+          },
+          "private": {
+            "type": "integer",
+            "title": "Private"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "business",
+          "private"
+        ],
+        "title": "AmountByScope",
+        "description": "An amount, and its business and private parts."
+      },
+      "AppDate": {
+        "type": "string",
+        "format": "date"
+      },
+      "AppText-Output": {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "^[^\\x00]*$"
+      },
+      "BalanceMonth": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountByScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "amount"
+        ],
+        "title": "BalanceMonth",
+        "description": "The balance at the end of a month. `None` before the first sync."
+      },
+      "BalancesOverview": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/TaxShare"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountCard"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceMonth"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "tax",
+          "accounts",
+          "history"
+        ],
+        "title": "BalancesOverview",
+        "description": "What Balances shows. The total is always the sum of the accounts.\n\nAttributes:\n    history: The last 12 months. The running one has the balance of today."
+      },
+      "BankItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "psu_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Psu Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "country",
+          "psu_types"
+        ],
+        "title": "BankItem",
+        "description": "A bank that can be linked, with the kinds of customer it can sign in."
+      },
+      "BankLinkUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "BankLinkUrl",
+        "description": "Where the user signs in at the bank."
+      },
+      "Budget": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "total": {
+            "$ref": "#/components/schemas/BudgetTotal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "total"
+        ],
+        "title": "Budget",
+        "description": "The budget table: every expense category by name, and the total."
+      },
+      "BudgetCategory": {
+        "properties": {
+          "planned": {
+            "type": "integer",
+            "title": "Planned"
+          },
+          "actual": {
+            "type": "integer",
+            "title": "Actual"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "has_spending": {
+            "type": "boolean",
+            "title": "Has Spending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planned",
+          "actual",
+          "remaining",
+          "category_id",
+          "name",
+          "has_spending"
+        ],
+        "title": "BudgetCategory",
+        "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    has_spending: If the category has any expense or refund in the period.\n        The table hides the other categories, but the total has their budget."
+      },
+      "BudgetOverrideInput": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/backend__models__fields__Amount__2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "BudgetOverrideInput",
+        "description": "The budget of one month, in cents."
+      },
+      "BudgetOverrideItem": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "year",
+          "month",
+          "amount"
+        ],
+        "title": "BudgetOverrideItem",
+        "description": "The budget of a category in one month, in place of its usual budget.\n\nAttributes:\n    month: The number of the calendar month that the month is named after."
+      },
+      "BudgetTotal": {
+        "properties": {
+          "planned": {
+            "type": "integer",
+            "title": "Planned"
+          },
+          "actual": {
+            "type": "integer",
+            "title": "Actual"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planned",
+          "actual",
+          "remaining"
+        ],
+        "title": "BudgetTotal",
+        "description": "What was planned and spent. The rest is below zero if more was spent."
+      },
+      "CashFlowMonth": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "income": {
+            "type": "integer",
+            "title": "Income"
+          },
+          "expenses": {
+            "type": "integer",
+            "title": "Expenses"
+          },
+          "net": {
+            "type": "integer",
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "income",
+          "expenses",
+          "net"
+        ],
+        "title": "CashFlowMonth",
+        "description": "The money that came in and went out in one month, with tax payments."
+      },
+      "CategoryChange": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "usual": {
+            "type": "integer",
+            "title": "Usual"
+          },
+          "difference": {
+            "type": "integer",
+            "title": "Difference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "amount",
+          "usual",
+          "difference"
+        ],
+        "title": "CategoryChange",
+        "description": "A category that differs from a usual month."
+      },
+      "CategoryInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__2"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CategoryType"
+          },
+          "default_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_taxable": {
+            "type": "boolean",
+            "title": "Is Taxable",
+            "default": false
+          },
+          "income_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncomeSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "CategoryInput",
+        "description": "All the values of a category.\n\nAttributes:\n    monthly_budget: Expenses need one, and income can't have one.\n    is_taxable: Income only.\n    income_source: Income needs one, and expenses can't have one."
+      },
+      "CategoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CategoryType"
+          },
+          "default_scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget"
+          },
+          "is_taxable": {
+            "type": "boolean",
+            "title": "Is Taxable"
+          },
+          "income_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncomeSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "default_scope",
+          "monthly_budget",
+          "is_taxable",
+          "income_source"
+        ],
+        "title": "CategoryItem",
+        "description": "A category."
+      },
+      "CategorySpending": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "amount"
+        ],
+        "title": "CategorySpending",
+        "description": "The spending of one category."
+      },
+      "CategoryType": {
+        "type": "string",
+        "enum": [
+          "fixed",
+          "variable",
+          "income"
+        ],
+        "title": "CategoryType",
+        "description": "What kind of money a category holds. Fixed and variable are expenses."
+      },
+      "Changes": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "is_running": {
+            "type": "boolean",
+            "title": "Is Running"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryChange"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "is_running",
+          "categories"
+        ],
+        "title": "Changes",
+        "description": "The categories that changed most, largest difference first.\n\nAttributes:\n    month: The month in which the period ends, but never one after today's.\n    is_running: If the month is not over. Variable categories are then\n        compared with the same days of the earlier months."
+      },
+      "ConsentInfo": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ConsentStatus"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "valid_until"
+        ],
+        "title": "ConsentInfo",
+        "description": "The consent to read an account, and when it expires."
+      },
+      "ConsentStatus": {
+        "type": "string",
+        "enum": [
+          "healthy",
+          "expiring",
+          "expired"
+        ],
+        "title": "ConsentStatus",
+        "description": "If the bank must be linked again: not yet, soon, or now."
+      },
+      "CustomerType": {
+        "type": "string",
+        "enum": [
+          "personal",
+          "business"
+        ],
+        "title": "CustomerType",
+        "description": "The kind of customer that signs in at the bank."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "description": "The body of every error response."
+      },
+      "ExpensesMonth": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "fixed": {
+            "type": "integer",
+            "title": "Fixed"
+          },
+          "variable": {
+            "type": "integer",
+            "title": "Variable"
+          },
+          "uncategorised": {
+            "type": "integer",
+            "title": "Uncategorised"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "fixed",
+          "variable",
+          "uncategorised"
+        ],
+        "title": "ExpensesMonth",
+        "description": "The expenses of one month, by type."
+      },
+      "FieldError": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "FieldError",
+        "description": "What is wrong with one field of a request."
+      },
+      "IncomeMonth": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "employer": {
+            "type": "integer",
+            "title": "Employer"
+          },
+          "freelance": {
+            "type": "integer",
+            "title": "Freelance"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "employer",
+          "freelance",
+          "other"
+        ],
+        "title": "IncomeMonth",
+        "description": "The income of one month before tax, by source."
+      },
+      "IncomeSource": {
+        "type": "string",
+        "enum": [
+          "employer",
+          "freelance",
+          "other"
+        ],
+        "title": "IncomeSource",
+        "description": "Where income comes from."
+      },
+      "Insights": {
+        "properties": {
+          "cash_flow": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlowMonth"
+            },
+            "type": "array",
+            "title": "Cash Flow"
+          },
+          "wealth": {
+            "items": {
+              "$ref": "#/components/schemas/WealthMonth"
+            },
+            "type": "array",
+            "title": "Wealth"
+          },
+          "runway": {
+            "$ref": "#/components/schemas/RunwayInfo"
+          },
+          "spending": {
+            "$ref": "#/components/schemas/SpendingSplit"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cash_flow",
+          "wealth",
+          "runway",
+          "spending",
+          "changes"
+        ],
+        "title": "Insights",
+        "description": "What Insights shows for a period.\n\nAttributes:\n    cash_flow: The 12 months of the year in which the period ends.\n    wealth: Every month since tracking began, whatever the period is.\n    runway: Based on today's balance, whatever the period is."
+      },
+      "MonthInfo": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "number",
+          "first_day",
+          "last_day"
+        ],
+        "title": "MonthInfo",
+        "description": "A month, named after the calendar month it starts in."
+      },
+      "NewBankLink": {
+        "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__2"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country",
+            "default": "GR"
+          },
+          "customer_type": {
+            "$ref": "#/components/schemas/CustomerType",
+            "default": "personal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank"
+        ],
+        "title": "NewBankLink",
+        "description": "The bank to link. The name is the one in the list of banks."
+      },
+      "NewTransaction": {
+        "properties": {
+          "booking_date": {
+            "$ref": "#/components/schemas/AppDate"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+          },
+          "description": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__1",
+            "default": ""
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_transfer": {
+            "type": "boolean",
+            "title": "Is Transfer",
+            "default": false
+          },
+          "is_tax_payment": {
+            "type": "boolean",
+            "title": "Is Tax Payment",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "booking_date",
+          "amount"
+        ],
+        "title": "NewTransaction",
+        "description": "A manual entry, for cash or anything that the banks don't report.\n\nAttributes:\n    scope: Without one, it is the default scope of the category, or else the\n        scope of the account."
+      },
+      "Overview": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodInfo"
+          },
+          "savings": {
+            "$ref": "#/components/schemas/AmountByScope"
+          },
+          "savings_before_tax": {
+            "$ref": "#/components/schemas/AmountByScope"
+          },
+          "expenses": {
+            "$ref": "#/components/schemas/AmountByScope"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/Budget"
+          },
+          "income_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeMonth"
+            },
+            "type": "array",
+            "title": "Income By Month"
+          },
+          "expenses_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/ExpensesMonth"
+            },
+            "type": "array",
+            "title": "Expenses By Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "savings",
+          "savings_before_tax",
+          "expenses",
+          "budget",
+          "income_by_month",
+          "expenses_by_month"
+        ],
+        "title": "Overview",
+        "description": "What the Overview shows for a period.\n\nAttributes:\n    savings: Income − tax provision − expenses.\n    savings_before_tax: Income − expenses.\n    expenses: The spending, without tax payments.\n    budget: The plan of the period. Its total matches the expenses.\n    income_by_month: The last 12 months up to today, whatever the period is.\n    expenses_by_month: The same months."
+      },
+      "PeriodInfo": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          },
+          "is_one_month": {
+            "type": "boolean",
+            "title": "Is One Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day",
+          "is_one_month"
+        ],
+        "title": "PeriodInfo",
+        "description": "The period of a response. If it is one month, the titles say \"monthly\"."
+      },
+      "PeriodPreset": {
+        "type": "string",
+        "enum": [
+          "this_month",
+          "last_month",
+          "year_to_date"
+        ],
+        "title": "PeriodPreset",
+        "description": "The periods that the user can choose without giving dates."
+      },
+      "RuleField": {
+        "type": "string",
+        "enum": [
+          "any",
+          "description",
+          "counterparty"
+        ],
+        "title": "RuleField",
+        "description": "Where a rule looks for its pattern."
+      },
+      "RuleInput": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/RuleField",
+            "default": "any"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pattern",
+          "category_id"
+        ],
+        "title": "RuleInput",
+        "description": "All the values of a rule. Its place in the order is set separately."
+      },
+      "RuleItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "field": {
+            "$ref": "#/components/schemas/RuleField"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "field",
+          "pattern",
+          "category_id",
+          "scope"
+        ],
+        "title": "RuleItem",
+        "description": "A rule: if the field contains the pattern, use the category."
+      },
+      "RuleOrder": {
+        "properties": {
+          "rule_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Rule Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_ids"
+        ],
+        "title": "RuleOrder",
+        "description": "The ID of every rule, in the order to try them."
+      },
+      "RuleResult": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "RuleResult",
+        "description": "How many transactions got a category."
+      },
+      "RuleSuggestion": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/RuleField",
+            "default": "any"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/AppText-Output"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_count": {
+            "type": "integer",
+            "title": "Match Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pattern",
+          "category_id",
+          "match_count"
+        ],
+        "title": "RuleSuggestion",
+        "description": "A rule that would treat similar transactions the same.\n\nAttributes:\n    match_count: How many uncategorised transactions it would match."
+      },
+      "RunwayInfo": {
+        "properties": {
+          "months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "month_count": {
+            "type": "integer",
+            "title": "Month Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "month_count"
+        ],
+        "title": "RunwayInfo",
+        "description": "How many months the total balance would last without income.\n\nAttributes:\n    months: `None` without a balance, a full month or expenses.\n    month_count: How many full months the average expenses are over."
+      },
+      "Scope": {
+        "type": "string",
+        "enum": [
+          "business",
+          "private"
+        ],
+        "title": "Scope",
+        "description": "What money is for. Every metric can be split by it."
+      },
+      "SettingValues": {
+        "properties": {
+          "income_tax_rate_bp": {
+            "type": "integer",
+            "title": "Income Tax Rate Bp"
+          },
+          "tax_prepayment_rate_bp": {
+            "type": "integer",
+            "title": "Tax Prepayment Rate Bp"
+          },
+          "runway_months": {
+            "type": "integer",
+            "title": "Runway Months"
+          },
+          "month_start_day": {
+            "type": "integer",
+            "title": "Month Start Day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "income_tax_rate_bp",
+          "tax_prepayment_rate_bp",
+          "runway_months",
+          "month_start_day"
+        ],
+        "title": "SettingValues",
+        "description": "Every setting. A change needs all of them, so none is reset by mistake.\n\nAttributes:\n    income_tax_rate_bp: The income tax rate in basis points (1% is 100).\n    tax_prepayment_rate_bp: The prepayment, as a part of that tax, in basis\n        points.\n    runway_months: How many full months the averages look back.\n    month_start_day: The day of the calendar month on which a month starts."
+      },
+      "SpendingOfType": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "largest": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySpending"
+            },
+            "type": "array",
+            "title": "Largest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "largest"
+        ],
+        "title": "SpendingOfType",
+        "description": "The spending of one type, with its two largest categories."
+      },
+      "SpendingSplit": {
+        "properties": {
+          "fixed": {
+            "$ref": "#/components/schemas/SpendingOfType"
+          },
+          "variable": {
+            "$ref": "#/components/schemas/SpendingOfType"
+          },
+          "uncategorised": {
+            "$ref": "#/components/schemas/SpendingOfType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fixed",
+          "variable",
+          "uncategorised"
+        ],
+        "title": "SpendingSplit",
+        "description": "The spending of the period by type. The parts add up to the expenses."
+      },
+      "TaxShare": {
+        "properties": {
+          "set_aside": {
+            "type": "integer",
+            "title": "Set Aside"
+          },
+          "yours_to_use": {
+            "type": "integer",
+            "title": "Yours To Use"
+          }
+        },
+        "type": "object",
+        "required": [
+          "set_aside",
+          "yours_to_use"
+        ],
+        "title": "TaxShare",
+        "description": "The total balance, split into the part for tax and the rest."
+      },
+      "TransactionChange": {
+        "properties": {
+          "booking_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_transfer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Transfer"
+          },
+          "is_tax_payment": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Tax Payment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TransactionChange",
+        "description": "The fields to change. A field that is not in the request stays as it is.\n\nAttributes:\n    booking_date: Only for a manual entry, like the next three. This is the\n        data that a bank gives.\n    category_id: `None` makes the transaction uncategorised."
+      },
+      "TransactionItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "is_transfer": {
+            "type": "boolean",
+            "title": "Is Transfer"
+          },
+          "is_tax_payment": {
+            "type": "boolean",
+            "title": "Is Tax Payment"
+          },
+          "is_manual": {
+            "type": "boolean",
+            "title": "Is Manual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_date",
+          "amount",
+          "currency",
+          "description",
+          "counterparty",
+          "account_id",
+          "category_id",
+          "scope",
+          "note",
+          "is_transfer",
+          "is_tax_payment",
+          "is_manual"
+        ],
+        "title": "TransactionItem",
+        "description": "A transaction. The amount is below zero if the money went out."
+      },
+      "TransactionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TransactionPage",
+        "description": "A page of transactions, newest first. The total counts every page."
+      },
+      "WealthMonth": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthInfo"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "total"
+        ],
+        "title": "WealthMonth",
+        "description": "The net cash flow since tracking began, up to the end of a month."
+      },
+      "backend__models__fields__Amount__1": {
+        "type": "integer",
+        "maximum": 100000000000.0,
+        "minimum": -100000000000.0
+      },
+      "backend__models__fields__Amount__2": {
+        "type": "integer",
+        "maximum": 100000000000.0,
+        "minimum": 0.0
+      },
+      "backend__models__fields__AppText__1": {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "^[^\\x00]*$"
+      },
+      "backend__models__fields__AppText__2": {
+        "type": "string",
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "^[^\\x00]*$"
+      }
+    }
+  }
+}
