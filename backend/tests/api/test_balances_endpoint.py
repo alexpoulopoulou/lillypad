@@ -1,0 +1,50 @@
+from datetime import date
+
+import pytest
+from factories import make_snapshot, save
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from backend.models import Account, Scope
+
+URL = "/api/v1/balances"
+
+
+@pytest.fixture
+def accounts(session: Session) -> list[Account]:
+    """Save three accounts. The last one has no balance. Today is 20 March 2026."""
+    one = Account(name="One", bank="Test Bank", scope=Scope.PRIVATE)
+    two = Account(name="Two", bank="Test Bank", scope=Scope.BUSINESS)
+    unsynced = Account(name="Unsynced", bank="Test Bank", scope=Scope.PRIVATE)
+    save(session, two, unsynced, one)
+    save(
+        session,
+        make_snapshot(one.id, date(2026, 2, 9), 100_00),
+        make_snapshot(one.id, date(2026, 3, 9), 200_00),
+        make_snapshot(one.id, date(2026, 3, 19), 300_00),
+        make_snapshot(two.id, date(2026, 3, 12), 100_00),
+    )
+    return [one, two, unsynced]
+
+
+def test_total_is_the_sum_of_the_accounts(
+    user: TestClient, accounts: list[Account]
+) -> None:
+    body = user.get(URL).json()
+
+    cards = body["accounts"]
+    assert [card["account_id"] for card in cards] == [str(item.id) for item in accounts]
+    assert [(card["balance"], card["share"]) for card in cards] == [
+        (300_00, 0.75),
+        (100_00, 0.25),
+        (None, None),
+    ]
+    assert body["total"] == sum(card["balance"] or 0 for card in cards) == 400_00
+    assert (cards[1]["name"], cards[1]["bank"]) == ("Two", "Test Bank")
+    assert cards[1]["scope"] == "business"
+
+
+def test_no_accounts(user: TestClient) -> None:
+    body = user.get(URL).json()
+
+    assert (body["total"], body["accounts"]) == (0, [])
