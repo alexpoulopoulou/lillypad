@@ -19,5 +19,5 @@ export function LinkResult() {
 
   if (error) return <Notice kind="error">{error}</Notice>
   if (params.get('linked') !== 'true') return null
-  return <Notice>The bank is linked.</Notice>
+  return <Notice>The bank is linked. Sync now to get its transactions.</Notice>
 }
