@@ -1,9 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
-import { overview } from '../test/answers.ts'
+import { beforeEach, expect, test } from 'vitest'
+import { balances, overview } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { Overview } from './Overview.tsx'
+
+beforeEach(() => {
+  answer('get', '/api/v1/balances', balances)
+})
 
 const queryOf = (request: Request) => new URL(request.url).search
 
