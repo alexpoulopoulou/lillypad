@@ -1,0 +1,86 @@
+.list {
+  /* The bars depend on the width of the card, and not of the window. */
+  container-type: inline-size;
+  margin-top: 0.75rem;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  font-size: 0.875rem;
+}
+
+.list li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.category {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.usual,
+.empty {
+  color: var(--color-muted);
+}
+
+.usual {
+  font-size: 0.75rem;
+}
+
+.empty {
+  margin-top: 1rem;
+}
+
+.difference {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* It grows from the line in the middle, which stands for a usual month. */
+.bar {
+  position: relative;
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 1.25rem;
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--color-axis);
+}
+
+.bar span {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+}
+
+.more {
+  left: 50%;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--chart-expenses);
+}
+
+.less {
+  right: 50%;
+  border-radius: 0.25rem 0 0 0.25rem;
+  background: var(--color-accent);
+}
+
+@container (min-width: 24rem) {
+  .bar {
+    width: 7rem;
+  }
+}
