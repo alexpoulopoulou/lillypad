@@ -1,0 +1,16 @@
+/* The line in the colour of the card separates the parts. */
+.part {
+  stroke: var(--color-surface);
+}
+
+.total {
+  fill: var(--color-faint);
+  font-size: 0.625rem;
+  text-anchor: middle;
+}
+
+@media (min-width: 40rem) {
+  .total {
+    font-size: 0.75rem;
+  }
+}
