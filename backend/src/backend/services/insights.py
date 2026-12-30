@@ -4,15 +4,19 @@ from datetime import date
 
 from backend.models.insights import (
     CashFlowMonth,
+    CategoryChange,
+    Changes,
     Insights,
     RunwayInfo,
     SpendingSplit,
     WealthMonth,
 )
+from backend.models.schemas import MonthInfo
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.balances import summarise_balances
 from backend.services.metrics.cash_flow import cash_flow, cumulative_wealth
+from backend.services.metrics.changes import find_changes
 from backend.services.metrics.monthly import months_of_year
 from backend.services.metrics.months import Month
 from backend.services.metrics.periods import Period
@@ -49,6 +53,7 @@ class InsightsService:
             for item in items
             if period.first_day <= item.booking_date <= period.last_day
         ]
+        changed_month = min(last, current)
         return Insights(
             cash_flow=[
                 CashFlowMonth.model_validate(flow) for flow in cash_flow(items, year)
@@ -61,4 +66,14 @@ class InsightsService:
                 runway(balance, items, current, settings.runway_months)
             ),
             spending=SpendingSplit.model_validate(split_spending(in_period)),
+            changes=Changes(
+                month=MonthInfo.model_validate(changed_month),
+                is_running=changed_month == current,
+                categories=[
+                    CategoryChange.model_validate(change)
+                    for change in find_changes(
+                        items, changed_month, today, settings.runway_months
+                    )
+                ],
+            ),
         )
