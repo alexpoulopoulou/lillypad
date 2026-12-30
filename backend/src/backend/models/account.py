@@ -1,8 +1,9 @@
 """Bank accounts."""
 
 from enum import StrEnum
+from uuid import UUID
 
-from sqlalchemy import String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.models.base import Base
@@ -23,6 +24,7 @@ class Account(PrimaryKeyMixin, Base):
         currency: The code of the currency, such as EUR.
         bank_account_id: The ID that the bank connection gives to the account.
             `None` until the account is linked.
+        bank_session_id: The consent that the account is read with.
     """
 
     __tablename__ = "account"
@@ -32,3 +34,6 @@ class Account(PrimaryKeyMixin, Base):
     scope: Mapped[Scope]
     currency: Mapped[str] = mapped_column(String(3), default="EUR")
     bank_account_id: Mapped[str | None] = mapped_column(unique=True)
+    bank_session_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("bank_session.id", ondelete="SET NULL")
+    )
