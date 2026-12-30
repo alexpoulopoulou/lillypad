@@ -14,7 +14,8 @@
 }
 
 .slice:focus-visible {
-  stroke: var(--color-accent);
+  stroke: var(--color-ink);
+  stroke-width: 4;
 }
 
 .active {
