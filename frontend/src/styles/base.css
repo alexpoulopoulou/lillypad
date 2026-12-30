@@ -1,0 +1,82 @@
+/* The look is "Aegean afternoon": pale sea blue, near-white cards, deep blue and
+   ginger. Components use these variables, and never a colour of their own. */
+:root {
+  --color-page: #e6eff3;
+  --color-surface: #fcfeff;
+  --color-ink: #23404f;
+  --color-muted: #4f6875;
+  /* Only for the labels in charts: too light for other text. */
+  --color-faint: #838d92;
+  --color-line: #dbe7ec;
+  --color-axis: #a9bec8;
+  --color-accent: #2f6580;
+  --color-on-accent: #ffffff;
+  --color-danger: #a8323a;
+  --color-warning: #a8690f;
+
+  --chart-expenses: #e2a365;
+  --chart-fixed: #4d4542;
+  --chart-freelance: #7dbccb;
+  --chart-other-income: #cfa24a;
+  --chart-uncategorised: #c3d3db;
+  --chart-net: #23404f;
+
+  color-scheme: light;
+  background: var(--color-page);
+  color: var(--color-ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+svg {
+  display: block;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+/* Wins over the `display` of a component. */
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
