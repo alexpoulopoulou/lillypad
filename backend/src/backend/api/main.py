@@ -13,6 +13,7 @@ from backend.api.routes import (
     health,
     insights,
     overview,
+    settings,
     transactions,
 )
 
@@ -62,4 +63,5 @@ def create_private_router() -> APIRouter:
     router.include_router(transactions.router)
     router.include_router(categories.router)
     router.include_router(budget_overrides.router)
+    router.include_router(settings.router)
     return router
