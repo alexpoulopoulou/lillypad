@@ -19,15 +19,22 @@ const customerTypes: { value: CustomerType; label: string }[] = [
   { value: 'business', label: 'Business' },
 ]
 
-type Props = { onClose: () => void }
+type Props = {
+  /** The bank to link again. */
+  again?: { bank: string; customerType: CustomerType }
+  onClose: () => void
+}
 
 /** Asks which bank to link, and then opens the page of the bank. */
-export function LinkBank({ onClose }: Props) {
+export function LinkBank({ again, onClose }: Props) {
   const [country, setCountry] = useState('GR')
   const banks = useQuery(banksQuery(country))
 
   return (
-    <Dialog title="Link a bank" onClose={onClose}>
+    <Dialog
+      title={again ? `Link ${again.bank} again` : 'Link a bank'}
+      onClose={onClose}
+    >
       <SelectField
         label="Country"
         value={country}
@@ -35,17 +42,31 @@ export function LinkBank({ onClose }: Props) {
         options={countries}
       />
       <Loaded query={banks}>
-        {(banks) => <BankForm key={country} country={country} banks={banks} />}
+        {(banks) => (
+          <BankForm
+            key={country}
+            country={country}
+            banks={banks}
+            again={again}
+          />
+        )}
       </Loaded>
     </Dialog>
   )
 }
 
-type FormProps = { country: string; banks: Schema<'BankItem'>[] }
+type FormProps = {
+  country: string
+  banks: Schema<'BankItem'>[]
+  again: Props['again']
+}
 
-function BankForm({ country, banks }: FormProps) {
-  const [name, setName] = useState('')
-  const [wanted, setWanted] = useState<CustomerType>('personal')
+function BankForm({ country, banks, again }: FormProps) {
+  const [name, setName] = useState(
+    // It can be a bank of another country.
+    banks.find(({ name }) => name === again?.bank)?.name ?? '',
+  )
+  const [wanted, setWanted] = useState(again?.customerType ?? 'personal')
   const link = useMutation({
     mutationFn: (body: Schema<'NewBankLink'>) =>
       load(api.POST('/api/v1/bank/link', { body })),
@@ -94,6 +115,7 @@ function BankForm({ country, banks }: FormProps) {
       <p className={styles.hint}>
         You sign in on the page of your bank. Lillypad can only read your
         accounts, and never move money.
+        {again && ' Your accounts keep their names and their transactions.'}
       </p>
     </Form>
   )
