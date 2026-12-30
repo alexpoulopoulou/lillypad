@@ -115,21 +115,33 @@ export function CheckboxField({
   value,
   onChange,
   error,
+  hint,
   ...rest
-}: FieldProps<boolean> & Extra<'input'>) {
+}: FieldProps<boolean> & Extra<'input'> & { hint?: string }) {
   const { id, attributes, message } = useField(error)
+  const hintId = `${id}-hint`
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.checkbox}>
         <input
           {...rest}
           {...attributes}
+          aria-describedby={
+            [hint && hintId, attributes['aria-describedby']]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           type="checkbox"
           checked={value}
           onChange={(event) => onChange(event.target.checked)}
         />
         {label}
       </label>
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
       {message}
     </div>
   )

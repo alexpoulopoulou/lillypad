@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Schema } from '../../api/types.ts'
 import { balances, categories, transaction } from '../../test/answers.ts'
@@ -96,4 +96,27 @@ test('removes the note', async () => {
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(await requests[0].json()).toEqual({ note: null })
+})
+
+test.each([
+  ['Transfer', 'is_transfer'],
+  ['Tax payment', 'is_tax_payment'],
+])('marks and unmarks: %s', async (label, name) => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open({ is_transfer: false, is_tax_payment: false })
+  expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/\w/)
+
+  fireEvent.click(screen.getByLabelText(label))
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({ [name]: true })
+
+  cleanup()
+  const onCloseAgain = open({ [name]: true })
+  fireEvent.click(screen.getByLabelText(label))
+  click('Save')
+
+  await waitFor(() => expect(onCloseAgain).toHaveBeenCalled())
+  expect(await requests[1].json()).toEqual({ [name]: false })
 })
