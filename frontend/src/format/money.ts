@@ -1,0 +1,56 @@
+/** An amount in integer euro cents, as the API gives it. */
+export type Cents = number
+
+type EuroOptions = {
+  /** Also show `,00`. Otherwise cents only appear when there are any. */
+  alwaysShowCents?: boolean
+  /** Leave the symbol out where a heading already says "in €". */
+  symbol?: boolean
+}
+
+/**
+ * Formats an amount the Greek way: `5.270 €` or `5.270,50 €`.
+ *
+ * It only uses whole numbers, so an amount never becomes a fraction of a euro.
+ */
+export function formatEuro(
+  cents: Cents,
+  { alwaysShowCents = false, symbol = true }: EuroOptions = {},
+): string {
+  if (!Number.isSafeInteger(cents)) {
+    throw new RangeError('An amount must be a whole number of cents.')
+  }
+  const absolute = Math.abs(cents)
+  const rest = absolute % 100
+  const euros = groupThousands((absolute - rest) / 100)
+  const decimals =
+    alwaysShowCents || rest > 0 ? `,${String(rest).padStart(2, '0')}` : ''
+  // The space doesn't break, so the symbol stays on the line of the number.
+  return `${cents < 0 ? '-' : ''}${euros}${decimals}${symbol ? '\u00a0€' : ''}`
+}
+
+/** A short, rounded amount for the labels of a chart: `850`, `5,1k` or `12k`. */
+export function formatCompact(cents: Cents): string {
+  const absolute = Math.abs(cents)
+  const text = compact(absolute)
+  return cents < 0 && text !== '0' ? `-${text}` : text
+}
+
+function compact(cents: Cents): string {
+  const euros = Math.round(cents / 100)
+  if (euros < 1000) return String(euros)
+  const tenths = Math.round(cents / 10_000)
+  if (tenths >= 100) return `${groupThousands(Math.round(cents / 100_000))}k`
+  const decimal = tenths % 10
+  return `${(tenths - decimal) / 10}${decimal > 0 ? `,${decimal}` : ''}k`
+}
+
+function groupThousands(value: number): string {
+  return String(value).replace(/\B(?=(\d{3})+$)/g, '.')
+}
+
+/** A share, where 1 is all of it, as a whole percentage: `46%`. */
+export function formatShare(share: number): string {
+  if (share > 0 && share < 0.01) return '<1%'
+  return `${Math.round(share * 100)}%`
+}
