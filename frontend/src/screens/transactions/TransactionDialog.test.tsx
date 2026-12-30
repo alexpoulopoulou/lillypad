@@ -154,3 +154,45 @@ test('has no fields for the data of a bank', () => {
   expect(screen.queryByLabelText('Amount, in €')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Date')).not.toBeInTheDocument()
 })
+
+test('deletes a manual transaction after asking', async () => {
+  const requests = answer('delete', URL, undefined)
+  const onClose = open({ is_manual: true })
+
+  click('Delete')
+  expect(screen.getByRole('dialog')).toHaveTextContent('Corner Bookshop')
+  expect(requests).toHaveLength(0)
+  click('Delete')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(requests[0].url).toContain(transaction.id)
+})
+
+test('can still keep a manual transaction', () => {
+  const onClose = open({ is_manual: true })
+
+  type('Note', 'Typed before')
+  click('Delete')
+  click('Keep it')
+
+  expect(screen.getByLabelText('Note')).toHaveValue('Typed before')
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+test('says when deleting failed', async () => {
+  refuse('delete', URL, 404, 'The transaction does not exist.')
+  open({ is_manual: true })
+
+  click('Delete')
+  click('Delete')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('does not exist')
+})
+
+test('has no way to delete the data of a bank', () => {
+  open()
+
+  expect(
+    screen.queryByRole('button', { name: 'Delete' }),
+  ).not.toBeInTheDocument()
+})
