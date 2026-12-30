@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type Cents, formatEuro, parseAmount } from '../format/money.ts'
+import { type Cents, formatForTyping, parseAmount } from '../format/money.ts'
 import { TextField } from './Fields.tsx'
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
 /** A field for an amount in euros. It has no sign, so ask for the direction. */
 export function AmountField({ initial, onChange, error, ...rest }: Props) {
   const [text, setText] = useState(
-    initial === undefined ? '' : formatEuro(initial, { symbol: false }),
+    initial === undefined ? '' : formatForTyping(initial),
   )
   // While somebody is typing, half an amount isn't a mistake yet.
   const [left, setLeft] = useState(false)
@@ -25,9 +25,9 @@ export function AmountField({ initial, onChange, error, ...rest }: Props) {
     <TextField
       {...rest}
       value={text}
-      inputMode="decimal"
+      // No `inputMode`: a phone set to Greek has only a comma on its number keys.
       autoComplete="off"
-      error={isUnclear ? 'Type an amount such as 12,50.' : error}
+      error={isUnclear ? 'Type an amount such as 12.50.' : error}
       onBlur={() => setLeft(true)}
       onChange={(next) => {
         setText(next)
