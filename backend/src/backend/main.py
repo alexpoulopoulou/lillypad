@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastgate import Provider, ProviderConfig, add_session_middleware
 
 from backend.api.errors import register_error_handlers
+from backend.api.frontend import FrontendFiles
 from backend.api.main import create_api_router, error_mappings
 from backend.core.config import Settings, load_settings
 from backend.core.db import create_db_engine
@@ -68,4 +69,7 @@ def create_app(
     google.client.authorize_params = {"prompt": "select_account"}
     register_error_handlers(app, error_mappings)
     app.include_router(create_api_router(google))
+    if settings.frontend_dir is not None:
+        # It answers every address that the API doesn't have, so it comes last.
+        app.mount("/", FrontendFiles(directory=settings.frontend_dir))
     return app

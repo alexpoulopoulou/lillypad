@@ -19,6 +19,10 @@ Then open <http://localhost:8000/api/v1/health>. After you sign in, the API docs
 
 The app reads its configuration from environment variables or from `.env`, which git ignores. [`.env.example`](.env.example) lists every setting. The app doesn't start when a value is missing or not valid.
 
+## Frontend
+
+The app also serves the built frontend if `FRONTEND_DIR` is set, such as in the image for production. To try that here, run `pnpm build` in `frontend`, set `FRONTEND_DIR=../frontend/dist` in `.env`, and start the app again. In development, use the [Vite server](../frontend/README.md#run) instead.
+
 ## Migrations
 
 [Alembic](https://alembic.sqlalchemy.org/) changes the database schema. Apply every new migration:
