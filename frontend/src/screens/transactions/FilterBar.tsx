@@ -1,10 +1,15 @@
+import { useState } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
-import { SelectField } from '../../components/Fields.tsx'
+import { DateField, SelectField } from '../../components/Fields.tsx'
+import { type Day, isDay } from '../../format/dates.ts'
 import type { Filters } from './filters.ts'
 import styles from './FilterBar.module.css'
 import type { Names } from './names.ts'
 import { scopes } from './scopes.ts'
+
+/** An empty one is off. */
+type Days = { from: Day; to: Day }
 
 type Props = {
   filters: Filters
@@ -13,7 +18,22 @@ type Props = {
 }
 
 export function FilterBar({ filters, onChange, names }: Props) {
+  // Days that can't be a filter, such as a year that is still being typed.
+  const [draft, setDraft] = useState<Days | null>(null)
+  const { from = '', to = '' } = draft ?? filters
+  const isReversed = isDay(from) && isDay(to) && to < from
+
   const change = (changes: Filters) => onChange({ ...filters, ...changes })
+
+  const changeDays = (days: Days) => {
+    const isValid = [days.from, days.to].every((day) => !day || isDay(day))
+    if (isValid && !(days.from && days.to && days.to < days.from)) {
+      setDraft(null)
+      change({ from: days.from || undefined, to: days.to || undefined })
+    } else {
+      setDraft(days)
+    }
+  }
 
   return (
     <Card className={styles.bar}>
@@ -52,10 +72,29 @@ export function FilterBar({ filters, onChange, names }: Props) {
           }
           options={[{ value: '', label: 'All' }, ...scopes]}
         />
+        <DateField
+          label="From"
+          value={from}
+          onChange={(day) => changeDays({ from: day, to })}
+        />
+        <DateField
+          label="To"
+          value={to}
+          onChange={(day) => changeDays({ from, to: day })}
+          error={
+            isReversed ? 'The last day is before the first one.' : undefined
+          }
+        />
       </div>
       <div className={styles.end}>
-        {Object.keys(filters).length > 0 && (
-          <Button look="quiet" onClick={() => onChange({})}>
+        {(draft !== null || Object.keys(filters).length > 0) && (
+          <Button
+            look="quiet"
+            onClick={() => {
+              setDraft(null)
+              onChange({})
+            }}
+          >
             Clear filters
           </Button>
         )}
