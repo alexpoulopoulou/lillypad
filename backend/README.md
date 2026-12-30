@@ -12,7 +12,7 @@ uv sync
 uv run uvicorn --factory backend.main:create_app --reload
 ```
 
-Then open <http://localhost:8000/api/v1/health>. The API docs are at <http://localhost:8000/api/v1/docs>.
+Then open <http://localhost:8000/api/v1/health>. After you sign in, the API docs are at <http://localhost:8000/api/v1/docs>.
 
 ## Configuration
 
@@ -42,7 +42,7 @@ uv run pytest
 
 Routes → services → repositories → database. Each layer only calls the one below it.
 
-- **Routes** (`api/routes/`) read the request, call one service and return its result. `api/main.py` collects them under `/api/v1`.
+- **Routes** (`api/routes/`) read the request, call one service and return its result. `api/main.py` collects them under `/api/v1`. New routes go in its private router, which only the allowed account can use.
 - **Services** (`services/`) hold the logic and own the transaction: only services call `commit()`. They know nothing about HTTP.
 - **Repositories** (`repositories/`) hold every query. They call `flush()`, never `commit()`, so one service can use several repositories in one transaction.
 - **Models** (`models/`) hold the tables and the request and response schemas.

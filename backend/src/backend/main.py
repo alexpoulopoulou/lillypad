@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastgate import Provider, ProviderConfig, add_session_middleware
 
 from backend.api.errors import register_error_handlers
-from backend.api.main import API_PREFIX, create_api_router, error_mappings
+from backend.api.main import create_api_router, error_mappings
 from backend.core.config import Settings, load_settings
 
 GOOGLE_ISSUER = "https://accounts.google.com"
@@ -24,8 +24,9 @@ def create_app(
     settings = settings or load_settings()
     app = FastAPI(
         title="Lillypad",
-        openapi_url=f"{API_PREFIX}/openapi.json",
-        docs_url=f"{API_PREFIX}/docs",
+        # The private router has its own routes for these.
+        openapi_url=None,
+        docs_url=None,
         redoc_url=None,
     )
     app.state.settings = settings
