@@ -39,3 +39,6 @@ def test_latest_snapshot_of_each_account(session: Session) -> None:
 
     assert {item.account_id: item.amount for item in latest} == {one.id: 12, two.id: 11}
     assert snapshots.list_latest(date(2026, 1, 9)) == []
+
+    since = snapshots.list_since(date(2026, 1, 13))
+    assert sorted(item.amount for item in since) == [11, 12, 14, 14]

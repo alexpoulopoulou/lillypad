@@ -24,3 +24,11 @@ class BalanceSnapshotRepository(BaseRepository[BalanceSnapshot]):
             .order_by(BalanceSnapshot.account_id, BalanceSnapshot.date.desc())
         )
         return self.session.scalars(statement).all()
+
+    def list_since(self, day: date) -> Sequence[BalanceSnapshot]:
+        """Return the snapshots after a day, and the latest one up to it.
+
+        So the balance of every account is known on each day from this one.
+        """
+        statement = select(BalanceSnapshot).where(BalanceSnapshot.date > day)
+        return [*self.list_latest(day), *self.session.scalars(statement)]
