@@ -17,8 +17,13 @@ beforeEach(() => {
   answer('get', '/api/v1/balances', balances)
 })
 
-const lastQuery = (requests: Request[]) =>
-  new window.URL(requests[requests.length - 1].url).search
+// The page also asks how many need a category, which isn't about the list.
+const listsIn = (requests: Request[]) =>
+  requests
+    .map(({ url }) => new window.URL(url))
+    .filter(({ searchParams }) => searchParams.has('offset'))
+
+const lastQuery = (requests: Request[]) => listsIn(requests).at(-1)?.search
 
 const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -95,7 +100,7 @@ test('loads more, until there are no more', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
 
   expect(await screen.findByText('An older one')).toBeInTheDocument()
-  expect(new window.URL(next[0].url).searchParams.get('offset')).toBe('1')
+  expect(lastQuery(next)).toBe('?offset=1')
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
   expect(screen.getByText('2 of 2 transactions')).toBeInTheDocument()
   expect(
@@ -192,7 +197,7 @@ test('refuses a last day before the first one', async () => {
   expect(screen.getByLabelText('To')).toHaveAccessibleDescription(
     'The last day is before the first one.',
   )
-  expect(requests).toHaveLength(1)
+  expect(listsIn(requests)).toHaveLength(1)
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(screen.getByLabelText('To')).toHaveValue('')
@@ -238,4 +243,30 @@ test('folds the filters, and says how many are on', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(button).toHaveTextContent(/^Filters$/)
+})
+
+test('says how many are waiting for a category', async () => {
+  const requests = answer('get', URL, { items: [transaction], total: 15 })
+  renderApp(<Transactions />)
+
+  const link = await screen.findByRole('link', {
+    name: 'Review 15 without a category',
+  })
+  expect(link).toHaveTextContent('Review15')
+  expect(link).toHaveAttribute('href', '/transactions/review')
+  expect(requests.map(({ url }) => new window.URL(url).search)).toContain(
+    '?uncategorised=true&limit=1',
+  )
+})
+
+test('does not offer a review when nothing is waiting', async () => {
+  answer('get', URL, { items: [], total: 0 })
+  renderApp(<Transactions />)
+  await screen.findByText('No transactions yet.')
+
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('link', { name: /^Review/ }),
+    ).not.toBeInTheDocument(),
+  )
 })
