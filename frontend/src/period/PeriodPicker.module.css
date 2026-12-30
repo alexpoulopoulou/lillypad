@@ -1,0 +1,7 @@
+.days {
+  /* Keeps its place while the days load. */
+  min-height: 1.3125rem;
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
