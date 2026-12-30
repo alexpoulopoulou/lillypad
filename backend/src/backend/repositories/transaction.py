@@ -93,3 +93,10 @@ class TransactionRepository(BaseRepository[Transaction]):
     def list_uncategorised(self) -> Sequence[Transaction]:
         """Return every transaction that still needs a category."""
         return self.session.scalars(select(Transaction).where(*NEEDS_CATEGORY)).all()
+
+    def list_unpaired(self) -> Sequence[Transaction]:
+        """Return the transactions of an account that are in no transfer pair."""
+        statement = select(Transaction).where(
+            Transaction.account_id.is_not(None), Transaction.transfer_pair_id.is_(None)
+        )
+        return self.session.scalars(statement).all()
