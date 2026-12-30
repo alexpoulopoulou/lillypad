@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { balances } from '../../test/answers.ts'
 import { AccountCard } from './AccountCard.tsx'
@@ -34,5 +34,19 @@ test('shows an account that was never synced', () => {
 
   expect(container).toHaveTextContent(
     /^OStudio–Other Bank · BusinessNever synced$/,
+  )
+})
+
+test('warns when the last sync failed', () => {
+  render(
+    <AccountCard
+      account={{ ...daily, last_sync_error: 'No answer.' }}
+      monthStart="2026-12-10"
+    />,
+  )
+
+  expect(screen.getByRole('button', { name: 'Problem' })).toBeInTheDocument()
+  expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+    'The last sync failed. No answer.',
   )
 })
