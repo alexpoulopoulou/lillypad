@@ -37,5 +37,20 @@ export default defineRailway((ctx) => {
     },
   });
 
-  return project("lillypad", { resources: [db, api] });
+  // It gets no sign-in secrets, because it doesn't need them. The time is in UTC.
+  const sync = service("sync", {
+    source: source("backend"),
+    build: build("backend"),
+    start: "python -m backend.commands.sync_banks",
+    deploy: { cronSchedule: "0 4 * * *", restartPolicyType: "NEVER" },
+    replicas: { [REGION]: 1 },
+    env: {
+      DATABASE_URL: db.env.DATABASE_URL,
+      ENABLE_BANKING_APP_ID: ctx.shared.ENABLE_BANKING_APP_ID,
+      ENABLE_BANKING_PRIVATE_KEY: ctx.shared.ENABLE_BANKING_PRIVATE_KEY,
+      ENABLE_BANKING_REDIRECT_URI: api.env.ENABLE_BANKING_REDIRECT_URI,
+    },
+  });
+
+  return project("lillypad", { resources: [db, api, sync] });
 });
