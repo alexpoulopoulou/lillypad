@@ -48,7 +48,7 @@ Then open <http://localhost:8000/api/v1/auth/login>. Use `localhost` and not `12
 
 ## Check
 
-The tests need the [local database](../README.md#local-database).
+The tests need the [local database](../README.md#local-database) server. They create a database of their own, `lillypad_test`, so they never touch your data. To use another server, set `TEST_DATABASE_URL`.
 
 ```bash
 uv run ruff check .

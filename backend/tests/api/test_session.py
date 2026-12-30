@@ -1,8 +1,16 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from backend.api.deps import SessionDep
+from backend.api.deps import SessionDep, get_session
+
+
+@pytest.fixture
+def app(app: FastAPI) -> FastAPI:
+    """Give the app with its own sessions, and not the ones of the tests."""
+    del app.dependency_overrides[get_session]
+    return app
 
 
 def test_route_can_query_the_database(app: FastAPI, client: TestClient) -> None:
