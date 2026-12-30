@@ -9,10 +9,12 @@ from backend.models.base import Base
 from backend.models.budget_override import BudgetOverride
 from backend.models.category import Category, CategoryType, IncomeSource
 from backend.models.rule import Rule, RuleField
+from backend.models.setting import AppSettings, Setting
 from backend.models.transaction import Transaction
 
 __all__ = [
     "Account",
+    "AppSettings",
     "BalanceSnapshot",
     "Base",
     "BudgetOverride",
@@ -22,5 +24,6 @@ __all__ = [
     "Rule",
     "RuleField",
     "Scope",
+    "Setting",
     "Transaction",
 ]
