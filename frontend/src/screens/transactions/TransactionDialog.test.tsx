@@ -120,3 +120,37 @@ test.each([
   await waitFor(() => expect(onCloseAgain).toHaveBeenCalled())
   expect(await requests[1].json()).toEqual({ [name]: false })
 })
+
+test('changes the data of a manual transaction', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open({ is_manual: true })
+  expect(screen.getByLabelText('Amount, in €')).toHaveValue('12.50')
+
+  type('Amount, in €', '20')
+  type('Paid to or received from', '')
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({
+    amount: -2000,
+    counterparty: null,
+  })
+})
+
+test('changes the direction of a manual transaction', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open({ is_manual: true })
+
+  click('Money in')
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({ amount: 1250 })
+})
+
+test('has no fields for the data of a bank', () => {
+  open()
+
+  expect(screen.queryByLabelText('Amount, in €')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Date')).not.toBeInTheDocument()
+})
