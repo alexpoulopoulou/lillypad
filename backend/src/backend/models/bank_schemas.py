@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import ConfigDict, Field
 
@@ -38,3 +39,17 @@ class BankLinkUrl(Schema):
     """Where the user signs in at the bank."""
 
     url: str
+
+
+class AccountSync(Schema):
+    """What a sync did for one account.
+
+    Attributes:
+        added: How many transactions are new.
+        error: Why it failed. `None` if it worked.
+    """
+
+    account_id: UUID
+    name: str
+    added: int
+    error: str | None

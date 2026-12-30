@@ -29,6 +29,7 @@ class Account(PrimaryKeyMixin, Base):
         identification_hash: The ID that stays the same after each link.
         bank_session_id: The consent that the account is read with.
         last_synced_at: When the last successful sync started.
+        last_sync_error: Why the last sync failed. `None` if it worked.
     """
 
     __tablename__ = "account"
@@ -43,3 +44,4 @@ class Account(PrimaryKeyMixin, Base):
         ForeignKey("bank_session.id", ondelete="SET NULL")
     )
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sync_error: Mapped[str | None]

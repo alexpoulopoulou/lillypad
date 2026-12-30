@@ -1,6 +1,6 @@
 """Errors about the connection to the banks."""
 
-from backend.exceptions.base import ServiceError
+from backend.exceptions.base import ConflictError, ServiceError
 
 
 class BankNotConfiguredError(ServiceError):
@@ -32,3 +32,10 @@ class BankRateLimitError(BankConnectionError):
         super().__init__(
             "The bank doesn't allow more requests now. Try again in 6 hours."
         )
+
+
+class SyncRunningError(ConflictError):
+    """Signal that a sync can't start, because another one is running."""
+
+    def __init__(self) -> None:
+        super().__init__("A sync is already running.")
