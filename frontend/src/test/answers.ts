@@ -184,3 +184,55 @@ export const balances: Schema<'BalancesOverview'> = {
         : { total: 500000, business: 200000, private: 300000 },
   })),
 }
+
+export const categories: Schema<'CategoryItem'>[] = [
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    name: 'Books',
+    type: 'variable',
+    default_scope: null,
+    monthly_budget: 5000,
+    is_taxable: false,
+    income_source: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Rent',
+    type: 'fixed',
+    default_scope: 'private',
+    monthly_budget: 70000,
+    is_taxable: false,
+    income_source: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000004',
+    name: 'Salary',
+    type: 'income',
+    default_scope: null,
+    monthly_budget: null,
+    is_taxable: true,
+    income_source: 'employer',
+  },
+]
+
+/** An expense with a category, from a bank. */
+export const transaction: Schema<'TransactionItem'> = {
+  id: '00000000-0000-4000-8000-000000000021',
+  booking_date: '2026-12-10',
+  amount: -1250,
+  currency: 'EUR',
+  description: 'Card payment',
+  counterparty: 'Corner Bookshop',
+  account_id: '00000000-0000-4000-8000-000000000011',
+  category_id: '00000000-0000-4000-8000-000000000001',
+  scope: 'private',
+  note: null,
+  is_transfer: false,
+  is_tax_payment: false,
+  is_manual: false,
+}
+
+export const transactions: Schema<'TransactionPage'> = {
+  items: [transaction],
+  total: 1,
+}
