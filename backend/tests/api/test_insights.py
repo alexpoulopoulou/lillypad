@@ -1,0 +1,77 @@
+from datetime import date
+
+import pytest
+from factories import (
+    make_expense_category,
+    make_income_category,
+    make_transaction,
+    save,
+)
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from backend.models import Category
+
+URL = "/api/v1/insights"
+LAST_YEAR = {"from": "2025-12-31", "to": "2026-01-09"}
+
+
+@pytest.fixture
+def food() -> Category:
+    return make_expense_category("Food")
+
+
+@pytest.fixture
+def data(session: Session, food: Category) -> None:
+    """Save data for four months. Today is 20 March 2026."""
+    save(
+        session,
+        make_transaction(50_00, day=date(2025, 12, 10)),
+        make_transaction(1_000_00, make_income_category(), date(2026, 1, 10)),
+        make_transaction(-300_00, food, date(2026, 2, 9)),
+        make_transaction(-200_00, day=date(2026, 2, 10), is_tax_payment=True),
+        make_transaction(-100_00, food, date(2026, 3, 10)),
+    )
+
+
+@pytest.mark.usefixtures("data")
+def test_cash_flow_of_the_year(user: TestClient) -> None:
+    flows = user.get(URL).json()["cash_flow"]
+
+    assert [flow["month"]["number"] for flow in flows] == list(range(1, 13))
+    assert {flow["month"]["year"] for flow in flows} == {2026}
+    assert [(flow["income"], flow["expenses"], flow["net"]) for flow in flows] == [
+        (1_000_00, 300_00, 700_00),
+        (0, 200_00, -200_00),
+        (0, 100_00, -100_00),
+        *[(0, 0, 0)] * 9,
+    ]
+
+
+@pytest.mark.usefixtures("data")
+def test_cash_flow_is_of_the_year_in_which_the_period_ends(user: TestClient) -> None:
+    # 9 January still belongs to the month of December.
+    flows = user.get(URL, params=LAST_YEAR).json()["cash_flow"]
+
+    assert {flow["month"]["year"] for flow in flows} == {2025}
+    assert [flow["net"] for flow in flows] == [*[0] * 11, 50_00]
+
+
+@pytest.mark.usefixtures("data")
+def test_wealth_does_not_depend_on_the_period(user: TestClient) -> None:
+    wealth = user.get(URL).json()["wealth"]
+
+    assert [(point["month"]["number"], point["total"]) for point in wealth] == [
+        (12, 50_00),
+        (1, 750_00),
+        (2, 550_00),
+        (3, 450_00),
+    ]
+    assert user.get(URL, params=LAST_YEAR).json()["wealth"] == wealth
+
+
+def test_no_data(user: TestClient) -> None:
+    body = user.get(URL).json()
+
+    assert body["wealth"] == []
+    assert len(body["cash_flow"]) == 12
