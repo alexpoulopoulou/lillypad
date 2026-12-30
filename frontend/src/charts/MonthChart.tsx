@@ -38,6 +38,8 @@ type Props = {
   height: number
   /** Room above the highest amount, such as for its label. */
   top?: number
+  /** How the chart shows the month that somebody points at. */
+  pointer?: 'band' | 'line'
   /** The values of a month. Without any, the month has no data. */
   rowsOf: (index: number) => ValueRow[]
   /** Draws the marks. */
@@ -56,6 +58,7 @@ export function MonthChart({
   amounts,
   height,
   top = 8,
+  pointer = 'band',
   rowsOf,
   children,
 }: Props) {
@@ -123,9 +126,9 @@ export function MonthChart({
       <svg aria-hidden width={width} height={height}>
         {active !== null && (
           <rect
-            className={styles.active}
-            x={center(active) - band / 2}
-            width={band}
+            className={styles[pointer]}
+            x={center(active) - (pointer === 'line' ? 0.5 : band / 2)}
+            width={pointer === 'line' ? 1 : band}
             height={height - AXIS_HEIGHT}
           />
         )}
