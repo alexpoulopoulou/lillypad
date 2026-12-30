@@ -4,14 +4,29 @@ The React app of Lillypad, built with Vite and TypeScript.
 
 ## Run
 
-You need the Node version in `.nvmrc`, and pnpm. From this folder:
+You need the Node version in `.nvmrc`, and pnpm. Start the [backend](../backend/README.md#run) first. Then, from this folder:
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Then open <http://localhost:5173>.
+Then open <http://localhost:5173>. Use `localhost` and not `127.0.0.1`, because the session cookie belongs to one host.
+
+Vite sends every request under `/api` to the backend on port 8000, so the browser sees one site.
+
+### Callback URLs
+
+After signing in, Google sends the browser to the redirect URI. To come back to the frontend, and not to the backend:
+
+1. Add `http://localhost:5173/api/v1/auth/callback` to the redirect URIs of the Google client.
+2. Add `http://localhost:5173/api/v1/bank/callback` to the redirect URLs of the Enable Banking application.
+3. Change both in `backend/.env`, and start the backend again:
+
+   ```bash
+   GOOGLE_REDIRECT_URI=http://localhost:5173/api/v1/auth/callback
+   ENABLE_BANKING_REDIRECT_URI=http://localhost:5173/api/v1/bank/callback
+   ```
 
 ## Check
 
