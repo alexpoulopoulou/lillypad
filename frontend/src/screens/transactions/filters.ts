@@ -8,6 +8,8 @@ export type Filters = {
   scope?: Schema<'Scope'>
   from?: Day
   to?: Day
+  /** Only the ones that need a category. It rules out `category_id`. */
+  uncategorised?: true
 }
 
 const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
@@ -16,7 +18,8 @@ const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
 export function readFilters(params: URLSearchParams): Filters {
   const filters: Filters = {}
   const category = params.get('category_id')
-  if (category && ID.test(category)) filters.category_id = category
+  if (params.get('uncategorised') === 'true') filters.uncategorised = true
+  else if (category && ID.test(category)) filters.category_id = category
   const account = params.get('account_id')
   if (account && ID.test(account)) filters.account_id = account
   const scope = params.get('scope')

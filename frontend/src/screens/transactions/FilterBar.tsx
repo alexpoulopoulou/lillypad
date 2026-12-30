@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
-import { DateField, SelectField } from '../../components/Fields.tsx'
+import {
+  CheckboxField,
+  DateField,
+  SelectField,
+} from '../../components/Fields.tsx'
 import { type Day, isDay } from '../../format/dates.ts'
 import type { Filters } from './filters.ts'
 import styles from './FilterBar.module.css'
@@ -40,6 +44,7 @@ export function FilterBar({ filters, onChange, names }: Props) {
       <div className={styles.fields}>
         <SelectField
           label="Category"
+          disabled={filters.uncategorised}
           value={filters.category_id ?? ''}
           onChange={(id) => change({ category_id: id || undefined })}
           options={[
@@ -87,6 +92,13 @@ export function FilterBar({ filters, onChange, names }: Props) {
         />
       </div>
       <div className={styles.end}>
+        <CheckboxField
+          label="Only without a category"
+          value={filters.uncategorised ?? false}
+          onChange={(isOn) =>
+            change({ uncategorised: isOn || undefined, category_id: undefined })
+          }
+        />
         {(draft !== null || Object.keys(filters).length > 0) && (
           <Button
             look="quiet"
