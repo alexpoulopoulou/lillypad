@@ -11,7 +11,7 @@ from backend.models.insights import (
     SpendingSplit,
     WealthMonth,
 )
-from backend.models.schemas import MonthInfo
+from backend.models.schemas import MonthInfo, PeriodInfo
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.balances import summarise_balances
@@ -54,7 +54,14 @@ class InsightsService:
             if period.first_day <= item.booking_date <= period.last_day
         ]
         changed_month = min(last, current)
+        left = runway(balance, items, current, settings.runway_months)
+        comparison = find_changes(items, changed_month, today, settings.runway_months)
         return Insights(
+            period=PeriodInfo(
+                first_day=period.first_day,
+                last_day=period.last_day,
+                is_one_month=period.is_one_month(settings.month_start_day),
+            ),
             cash_flow=[
                 CashFlowMonth.model_validate(flow) for flow in cash_flow(items, year)
             ],
@@ -62,18 +69,20 @@ class InsightsService:
                 WealthMonth.model_validate(point)
                 for point in cumulative_wealth(items, current)
             ],
-            runway=RunwayInfo.model_validate(
-                runway(balance, items, current, settings.runway_months)
+            runway=RunwayInfo(
+                months=left.months,
+                month_count=left.month_count,
+                average_expenses=left.average_expenses,
+                total_balance=balance,
             ),
             spending=SpendingSplit.model_validate(split_spending(in_period)),
             changes=Changes(
                 month=MonthInfo.model_validate(changed_month),
                 is_running=changed_month == current,
+                month_count=comparison.month_count,
                 categories=[
                     CategoryChange.model_validate(change)
-                    for change in find_changes(
-                        items, changed_month, today, settings.runway_months
-                    )
+                    for change in comparison.changes
                 ],
             ),
         )

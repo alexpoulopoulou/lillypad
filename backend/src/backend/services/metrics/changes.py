@@ -30,9 +30,22 @@ class Change:
         return self.amount - self.usual
 
 
+@dataclass(frozen=True)
+class Comparison:
+    """A month next to the usual one.
+
+    Attributes:
+        month_count: How many full months it is compared with. 0 without any.
+        changes: The largest differences, largest first.
+    """
+
+    month_count: int
+    changes: list[Change]
+
+
 def find_changes(
     transactions: Sequence[Transaction], month: Month, today: date, month_count: int
-) -> list[Change]:
+) -> Comparison:
     """Return the five largest differences from a usual month, largest first.
 
     While the month is running, variable categories are compared with the same
@@ -52,7 +65,7 @@ def find_changes(
     is_running = month.first_day <= today <= month.last_day
     whole = usual_spending(transactions, month, month_count)
     if whole.month_count == 0:
-        return []
+        return Comparison(0, [])
     same_days = (
         usual_spending(transactions, month, month_count, up_to=today)
         if is_running
@@ -83,4 +96,4 @@ def find_changes(
         if change.difference > 0 or (change.difference < 0 and not is_running_bill):
             changes.append(change)
     changes.sort(key=lambda change: (-abs(change.difference), change.name))
-    return changes[:LARGEST_COUNT]
+    return Comparison(whole.month_count, changes[:LARGEST_COUNT])

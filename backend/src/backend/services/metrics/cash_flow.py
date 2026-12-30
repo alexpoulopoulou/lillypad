@@ -27,9 +27,10 @@ class MonthlyCashFlow:
 
 @dataclass(frozen=True)
 class WealthPoint:
-    """The net cash flow of every month up to this one, added up."""
+    """The net cash flow of a month, and of every month up to it added up."""
 
     month: Month
+    net: int
     total: int
 
 
@@ -58,6 +59,6 @@ def cumulative_wealth(
     flows = cash_flow(transactions, tracked_months(transactions, last))
     totals = accumulate(flow.net for flow in flows)
     return [
-        WealthPoint(flow.month, total)
+        WealthPoint(flow.month, flow.net, total)
         for flow, total in zip(flows, totals, strict=True)
     ]

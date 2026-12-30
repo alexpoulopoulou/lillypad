@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from backend.models import Transaction
+from backend.services.metrics.amounts import average
 from backend.services.metrics.expenses import cash_expenses
 from backend.services.metrics.monthly import split_by_month, tracked_months
 from backend.services.metrics.months import Month
@@ -16,10 +17,12 @@ class Runway:
     Attributes:
         months: `None` without a balance, a full month or expenses.
         month_count: How many full months the average expenses are over.
+        average_expenses: The average of a month. `None` without a full month.
     """
 
     months: float | None
     month_count: int
+    average_expenses: int | None
 
 
 def runway(
@@ -43,7 +46,9 @@ def runway(
     months = tracked_months(transactions, current.previous())[-month_count:]
     split = split_by_month(transactions, months)
     expenses = sum(cash_expenses(items).total for items in split.values())
+    usual = average(expenses, len(months)) if months else None
     if total_balance is None or expenses <= 0:
-        return Runway(None, len(months))
+        return Runway(None, len(months), usual)
     # Without any money, it doesn't last at all.
-    return Runway(max(0, total_balance) * len(months) / expenses, len(months))
+    left = max(0, total_balance) * len(months) / expenses
+    return Runway(left, len(months), usual)

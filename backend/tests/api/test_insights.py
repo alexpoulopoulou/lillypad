@@ -62,11 +62,13 @@ def test_cash_flow_is_of_the_year_in_which_the_period_ends(user: TestClient) -> 
 def test_wealth_does_not_depend_on_the_period(user: TestClient) -> None:
     wealth = user.get(URL).json()["wealth"]
 
-    assert [(point["month"]["number"], point["total"]) for point in wealth] == [
-        (12, 50_00),
-        (1, 750_00),
-        (2, 550_00),
-        (3, 450_00),
+    assert [
+        (point["month"]["number"], point["net"], point["total"]) for point in wealth
+    ] == [
+        (12, 50_00, 50_00),
+        (1, 700_00, 750_00),
+        (2, -200_00, 550_00),
+        (3, -100_00, 450_00),
     ]
     assert user.get(URL, params=LAST_YEAR).json()["wealth"] == wealth
 
@@ -76,6 +78,18 @@ def test_no_data(user: TestClient) -> None:
 
     assert body["wealth"] == []
     assert len(body["cash_flow"]) == 12
+    assert body["changes"]["month_count"] == 0
+    assert body["changes"]["categories"] == []
+
+
+@pytest.mark.parametrize(
+    ("params", "is_one_month"), [({"period": "last_month"}, True), (LAST_YEAR, False)]
+)
+def test_period(user: TestClient, params: dict[str, str], is_one_month: bool) -> None:
+    period = user.get(URL, params=params).json()["period"]
+
+    assert period["is_one_month"] is is_one_month
+    assert period == user.get("/api/v1/overview", params=params).json()["period"]
 
 
 @pytest.mark.usefixtures("data")
@@ -85,11 +99,21 @@ def test_runway(user: TestClient, session: Session) -> None:
     save(session, make_snapshot(account.id, date(2026, 3, 19), 1_000_00))
 
     # 500 of expenses in the 3 full months.
-    assert user.get(URL).json()["runway"] == {"months": 6.0, "month_count": 3}
+    assert user.get(URL).json()["runway"] == {
+        "months": 6.0,
+        "month_count": 3,
+        "average_expenses": 166_67,
+        "total_balance": 1_000_00,
+    }
 
 
 def test_no_runway_without_data(user: TestClient) -> None:
-    assert user.get(URL).json()["runway"] == {"months": None, "month_count": 0}
+    assert user.get(URL).json()["runway"] == {
+        "months": None,
+        "month_count": 0,
+        "average_expenses": None,
+        "total_balance": None,
+    }
 
 
 @pytest.mark.usefixtures("data")
@@ -122,14 +146,14 @@ def test_fixed_and_variable_spending(
 
 @pytest.mark.usefixtures("data")
 @pytest.mark.parametrize(
-    ("params", "month", "is_running", "amount", "usual"),
+    ("params", "month", "is_running", "month_count", "amount", "usual"),
     [
         # Nothing was spent from the 10th to the 20th of the earlier months.
-        ({}, 3, True, 100_00, 0),
+        ({}, 3, True, 3, 100_00, 0),
         # 300 in two months, and nothing in February.
-        ({"period": "last_month"}, 2, False, 0, 150_00),
+        ({"period": "last_month"}, 2, False, 2, 0, 150_00),
         # A month in the future has nothing to compare yet.
-        ({"from": "2026-03-10", "to": "2026-08-01"}, 3, True, 100_00, 0),
+        ({"from": "2026-03-10", "to": "2026-08-01"}, 3, True, 3, 100_00, 0),
     ],
 )
 def test_what_changed(
@@ -138,6 +162,7 @@ def test_what_changed(
     params: dict[str, str],
     month: int,
     is_running: bool,
+    month_count: int,
     amount: int,
     usual: int,
 ) -> None:
@@ -145,6 +170,7 @@ def test_what_changed(
 
     assert changes["month"]["number"] == month
     assert changes["is_running"] is is_running
+    assert changes["month_count"] == month_count
     assert changes["categories"] == [
         {
             "category_id": str(food.id),

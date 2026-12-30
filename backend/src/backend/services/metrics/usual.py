@@ -7,6 +7,7 @@ from datetime import date
 from uuid import UUID
 
 from backend.models import Transaction
+from backend.services.metrics.amounts import average
 from backend.services.metrics.expenses import spending_by_category
 from backend.services.metrics.monthly import split_by_month, tracked_months
 from backend.services.metrics.months import Month
@@ -53,12 +54,7 @@ def usual_spending(
     return UsualSpending(
         len(months),
         {
-            category_id: _divide(total, len(months))
+            category_id: average(total, len(months))
             for category_id, total in totals.items()
         },
     )
-
-
-def _divide(total: int, count: int) -> int:
-    """Divide and round to the nearest cent. Half a cent is rounded up."""
-    return (2 * total + count) // (2 * count)
