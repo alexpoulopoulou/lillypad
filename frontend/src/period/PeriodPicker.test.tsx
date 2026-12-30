@@ -50,3 +50,34 @@ test('a preset changes the address and the days', () => {
   expect(chosen()).toHaveTextContent('Last month')
   expect(screen.getByText(/^10 Feb\s–\s9 Mar 2026$/)).toBeInTheDocument()
 })
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+test('a custom period starts with the days on the screen', () => {
+  renderApp(<Example />)
+  click('Custom')
+  expect(screen.getByLabelText('First day')).toHaveValue('2026-03-10')
+
+  type('First day', '2025-12-01')
+  type('Last day', '2026-01-31')
+  click('Show')
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(address()).toBe('?from=2025-12-01&to=2026-01-31')
+  expect(chosen()).toHaveTextContent('Custom')
+  expect(screen.getByText(/^1 Dec 2025\s–\s31 Jan 2026$/)).toBeInTheDocument()
+})
+
+test('refuses a last day before the first one', () => {
+  renderApp(<Example />)
+  click('Custom')
+
+  type('Last day', '2026-03-09')
+  click('Show')
+
+  expect(screen.getByLabelText('Last day')).toHaveAccessibleDescription(
+    'The last day is before the first one.',
+  )
+  expect(address()).toBe('')
+})
