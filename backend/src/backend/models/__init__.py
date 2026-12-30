@@ -5,5 +5,6 @@ Import every table here, so migrations can find it.
 
 from backend.models.account import Account, Scope
 from backend.models.base import Base
+from backend.models.category import Category, CategoryType, IncomeSource
 
-__all__ = ["Account", "Base", "Scope"]
+__all__ = ["Account", "Base", "Category", "CategoryType", "IncomeSource", "Scope"]
