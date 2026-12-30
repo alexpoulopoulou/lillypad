@@ -14,8 +14,10 @@ export function SignedIn() {
   const { data, error, isFetching, refetch } = useQuery(settingsQuery)
 
   if (data) return <Outlet />
-  // After the status 401, the sign-in page is about to open.
-  if (!error || (error instanceof ApiError && error.status === 401)) {
+  // After these errors, the sign-in page is about to open.
+  const isLeaving =
+    error instanceof ApiError && [401, 403].includes(error.status)
+  if (!error || isLeaving) {
     return <Loading />
   }
   return (

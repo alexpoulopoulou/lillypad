@@ -12,3 +12,21 @@ test('leads to Google, and has no navigation', () => {
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   expect(document.title).toBe('Sign in · Lillypad')
 })
+
+test.each([
+  ['denied', 'This Google account can’t open Lillypad. Try another one.'],
+  ['cancelled', 'You cancelled signing in.'],
+])('explains the error %s', (code, message) => {
+  renderApp(<App />, `/login?error=${code}`)
+
+  expect(screen.getByRole('alert')).toHaveTextContent(message)
+})
+
+test.each(['', '?error=', '?error=Call+this+number'])(
+  'shows no error for "%s"',
+  (query) => {
+    renderApp(<App />, `/login${query}`)
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  },
+)

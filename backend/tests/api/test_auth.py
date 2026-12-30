@@ -41,6 +41,13 @@ def test_user_can_sign_in_and_out(
     assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
+def test_google_asks_which_account_to_use(client: TestClient) -> None:
+    login = client.get("/api/v1/auth/login")
+
+    query = parse_qs(urlsplit(login.headers["location"]).query)
+    assert query["prompt"] == ["select_account"]
+
+
 def test_session_cookie_is_protected(client: TestClient, google: FakeGoogle) -> None:
     login = client.get("/api/v1/auth/login")
     callback = client.get(google.approve(login.headers["location"]))

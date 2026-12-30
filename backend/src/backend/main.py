@@ -63,6 +63,9 @@ def create_app(
         ),
         transport=google_transport,
     )
+    # Google always asks which account to use. Otherwise it signs a visitor whose
+    # account was refused in with the same one again.
+    google.client.authorize_params = {"prompt": "select_account"}
     register_error_handlers(app, error_mappings)
     app.include_router(create_api_router(google))
     return app

@@ -38,3 +38,24 @@ test('another error can be tried again', async () => {
     await screen.findByRole('heading', { name: 'Balances' }),
   ).toBeInTheDocument()
 })
+
+test('a refused account opens the sign-in page with the reason', async () => {
+  refuse('get', '/api/v1/settings', 403)
+  renderApp(<App />, '/balances')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try another one.')
+  expect(screen.getByRole('link', signIn)).toBeInTheDocument()
+})
+
+test('a change refused as coming from another site is a normal error', async () => {
+  answer('get', '/api/v1/settings', settings)
+  refuse('post', '/api/v1/auth/logout', 403, 'It came from another site.')
+  renderApp(<App />, '/settings')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'It came from another site.',
+  )
+  expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+})
