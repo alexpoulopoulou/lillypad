@@ -1,9 +1,26 @@
 """The response of the Balances screen."""
 
+from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from backend.models.account import Scope
 from backend.models.schemas import AmountByScope, MonthInfo, Schema
+
+
+class ConsentStatus(StrEnum):
+    """If the bank must be linked again: not yet, soon, or now."""
+
+    HEALTHY = "healthy"
+    EXPIRING = "expiring"
+    EXPIRED = "expired"
+
+
+class ConsentInfo(Schema):
+    """The consent to read an account, and when it expires."""
+
+    status: ConsentStatus
+    valid_until: datetime
 
 
 class AccountCard(Schema):
@@ -15,6 +32,9 @@ class AccountCard(Schema):
             balance, or if the total is not above zero.
         change: The difference since the day before the month began. `None` if
             the balance of that day is not known.
+        last_synced_at: When the last successful sync started.
+        last_sync_error: Why the last sync failed. `None` if it worked.
+        consent: `None` if the account is not linked to a bank.
     """
 
     account_id: UUID
@@ -24,6 +44,9 @@ class AccountCard(Schema):
     balance: int | None
     share: float | None
     change: int | None
+    last_synced_at: datetime | None
+    last_sync_error: str | None
+    consent: ConsentInfo | None
 
 
 class BalanceMonth(Schema):

@@ -1,5 +1,7 @@
 """Queries on the bank sessions."""
 
+from collections.abc import Sequence
+
 from sqlalchemy import select, update
 
 from backend.models import Account, BankSession, BankSessionStatus
@@ -21,3 +23,7 @@ class BankSessionRepository(BaseRepository[BankSession]):
             .where(BankSession.id.not_in(used))
             .values(status=BankSessionStatus.CLOSED)
         )
+
+    def list_all(self) -> Sequence[BankSession]:
+        """Return every consent."""
+        return self.session.scalars(select(BankSession)).all()

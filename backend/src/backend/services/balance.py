@@ -1,15 +1,19 @@
 """Builds the Balances screen."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 
+from backend.models import BankSession, BankSessionStatus
 from backend.models.balances import (
     AccountCard,
     BalanceMonth,
     BalancesOverview,
+    ConsentInfo,
+    ConsentStatus,
     TaxShare,
 )
 from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
+from backend.repositories.bank_session import BankSessionRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.balances import (
     changes_this_month,
@@ -22,6 +26,8 @@ from backend.services.metrics.tax import split_for_tax
 from backend.services.settings import SettingsService
 
 HISTORY_MONTHS = 12
+# How long before the end of a consent the warning starts.
+WARNING_TIME = timedelta(days=14)
 
 
 class BalanceService:
@@ -33,13 +39,15 @@ class BalanceService:
         accounts: AccountRepository,
         snapshots: BalanceSnapshotRepository,
         transactions: TransactionRepository,
+        sessions: BankSessionRepository,
     ) -> None:
         self.settings = settings
         self.accounts = accounts
         self.snapshots = snapshots
         self.transactions = transactions
+        self.sessions = sessions
 
-    def get(self, today: date) -> BalancesOverview:
+    def get(self, today: date, now: datetime) -> BalancesOverview:
         """Return the balances of today."""
         settings = self.settings.get()
         months = last_months(
@@ -50,6 +58,9 @@ class BalanceService:
         balances = summarise_balances(snapshots, today)
         changes = changes_this_month(snapshots, today, settings.month_start_day)
         known = {item.account_id: item for item in balances.accounts}
+        consents = {
+            item.id: _describe_consent(item, now) for item in self.sessions.list_all()
+        }
         cards = []
         for account in accounts:
             balance = known.get(account.id)
@@ -62,6 +73,13 @@ class BalanceService:
                     balance=balance.amount if balance else None,
                     share=balance.share if balance else None,
                     change=changes.get(account.id),
+                    last_synced_at=account.last_synced_at,
+                    last_sync_error=account.last_sync_error,
+                    consent=(
+                        consents[account.bank_session_id]
+                        if account.bank_session_id is not None
+                        else None
+                    ),
                 )
             )
         split = split_for_tax(
@@ -76,3 +94,14 @@ class BalanceService:
                 for point in month_end_balances(snapshots, accounts, months, today)
             ],
         )
+
+
+def _describe_consent(item: BankSession, now: datetime) -> ConsentInfo:
+    # A bank can end a consent before its date.
+    if item.status is not BankSessionStatus.ACTIVE or item.valid_until <= now:
+        status = ConsentStatus.EXPIRED
+    elif item.valid_until - now <= WARNING_TIME:
+        status = ConsentStatus.EXPIRING
+    else:
+        status = ConsentStatus.HEALTHY
+    return ConsentInfo(status=status, valid_until=item.valid_until)
