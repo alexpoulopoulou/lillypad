@@ -5,6 +5,9 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  // The backend allows files from our own site, and none that are written into
+  // another one.
+  build: { assetsInlineLimit: 0 },
   server: {
     // Google and Enable Banking only send the browser back to this exact port.
     port: 5173,
