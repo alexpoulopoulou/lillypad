@@ -1,27 +1,21 @@
 import { expect, test } from 'vitest'
-import {
-  formatCompact,
-  formatEuro,
-  formatForTyping,
-  formatShare,
-  parseAmount,
-} from './money.ts'
+import { formatCompact, formatEuro, formatShare, parseAmount } from './money.ts'
 
 test.each([
   [0, '0 €'],
-  [5, '0,05 €'],
-  [527000, '5.270 €'],
-  [527050, '5.270,50 €'],
-  [-527050, '-5.270,50 €'],
-  [99999, '999,99 €'],
-  [123456789000, '1.234.567.890 €'],
+  [5, '0.05 €'],
+  [527000, '5,270 €'],
+  [527050, '5,270.50 €'],
+  [-527050, '-5,270.50 €'],
+  [99999, '999.99 €'],
+  [123456789000, '1,234,567,890 €'],
 ])('formats %i cents as %s', (cents, text) => {
   expect(formatEuro(cents)).toBe(text.replace(' ', '\u00a0'))
 })
 
 test('can always show cents and leave out the symbol', () => {
   expect(formatEuro(-1200, { alwaysShowCents: true, symbol: false })).toBe(
-    '-12,00',
+    '-12.00',
   )
 })
 
@@ -36,11 +30,11 @@ test.each([
   [-85000, '-850'],
   [99949, '999'],
   [99950, '1k'],
-  [512000, '5,1k'],
-  [994999, '9,9k'],
+  [512000, '5.1k'],
+  [994999, '9.9k'],
   [995000, '10k'],
   [1234500, '12k'],
-  [123450000, '1.235k'],
+  [123450000, '1,235k'],
 ])('shortens %i cents to %s', (cents, text) => {
   expect(formatCompact(cents)).toBe(text)
 })
@@ -92,6 +86,6 @@ test.each([
   [527050, '5,270.50'],
   [123456700, '1,234,567'],
 ])('writes %i cents as %s, and reads it again', (cents, text) => {
-  expect(formatForTyping(cents)).toBe(text)
+  expect(formatEuro(cents, { symbol: false })).toBe(text)
   expect(parseAmount(text)).toBe(cents)
 })

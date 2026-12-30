@@ -2,14 +2,14 @@
 export type Cents = number
 
 type EuroOptions = {
-  /** Also show `,00`. Otherwise cents only appear when there are any. */
+  /** Also show `.00`. Otherwise cents only appear when there are any. */
   alwaysShowCents?: boolean
   /** Leave the symbol out where a heading already says "in €". */
   symbol?: boolean
 }
 
 /**
- * Formats an amount the Greek way: `5.270 €` or `5.270,50 €`.
+ * Formats an amount: `5,270 €` or `5,270.50 €`.
  *
  * It only uses whole numbers, so an amount never becomes a fraction of a euro.
  */
@@ -24,7 +24,7 @@ export function formatEuro(
   const rest = absolute % 100
   const euros = groupThousands((absolute - rest) / 100)
   const decimals =
-    alwaysShowCents || rest > 0 ? `,${String(rest).padStart(2, '0')}` : ''
+    alwaysShowCents || rest > 0 ? `.${String(rest).padStart(2, '0')}` : ''
   // The space doesn't break, so the symbol stays on the line of the number.
   return `${cents < 0 ? '-' : ''}${euros}${decimals}${symbol ? '\u00a0€' : ''}`
 }
@@ -35,9 +35,7 @@ const LARGEST: Cents = 100_000_000_000
 /**
  * Reads an amount that a person typed: `12`, `12.5`, `1,234.50` or `12 €`.
  *
- * Typing has a dot for cents and a comma for thousands, the other way around than
- * `formatEuro`. Returns `null` for text that isn't clearly an amount, such as
- * `12,50`.
+ * Returns `null` for text that isn't clearly an amount, such as `12,50`.
  */
 export function parseAmount(text: string): Cents | null {
   const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(
@@ -50,13 +48,7 @@ export function parseAmount(text: string): Cents | null {
   return cents <= LARGEST ? cents : null
 }
 
-/** Writes an amount the way `parseAmount` reads it: `5,270.50`. */
-export function formatForTyping(cents: Cents): string {
-  const text = formatEuro(cents, { symbol: false })
-  return text.replace(/[.,]/g, (sign) => (sign === '.' ? ',' : '.'))
-}
-
-/** A short, rounded amount for the labels of a chart: `850`, `5,1k` or `12k`. */
+/** A short, rounded amount for the labels of a chart: `850`, `5.1k` or `12k`. */
 export function formatCompact(cents: Cents): string {
   const absolute = Math.abs(cents)
   const text = compact(absolute)
@@ -69,11 +61,11 @@ function compact(cents: Cents): string {
   const tenths = Math.round(cents / 10_000)
   if (tenths >= 100) return `${groupThousands(Math.round(cents / 100_000))}k`
   const decimal = tenths % 10
-  return `${(tenths - decimal) / 10}${decimal > 0 ? `,${decimal}` : ''}k`
+  return `${(tenths - decimal) / 10}${decimal > 0 ? `.${decimal}` : ''}k`
 }
 
 function groupThousands(value: number): string {
-  return String(value).replace(/\B(?=(\d{3})+$)/g, '.')
+  return String(value).replace(/\B(?=(\d{3})+$)/g, ',')
 }
 
 /** A share, where 1 is all of it, as a whole percentage: `46%`. */
