@@ -13,6 +13,8 @@ type Props<Id extends string> = {
   label: string
   data: readonly MonthAmounts<Id>[]
   series: readonly Series<Id>[]
+  /** The parts that are on at first. Without it, all of them are. */
+  initial?: readonly Id[]
 }
 
 /**
@@ -23,8 +25,9 @@ export function StackedBarChart<Id extends string>({
   label,
   data,
   series,
+  initial = series.map(({ id }) => id),
 }: Props<Id>) {
-  const [on, setOn] = useState<readonly Id[]>(series.map(({ id }) => id))
+  const [on, setOn] = useState(initial)
   const shown = series.filter(({ id }) => on.includes(id))
   // Positive parts pile up from zero, and negative ones hang below it.
   const layers = stack<MonthAmounts<Id>, Id>()
