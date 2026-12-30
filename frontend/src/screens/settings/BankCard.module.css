@@ -1,12 +1,13 @@
+.details {
+  display: block;
+  color: var(--color-muted);
+}
+
+/* These come last, to win over the colour of the details. */
 .warning {
   color: var(--color-warning);
 }
 
 .danger {
   color: var(--color-danger);
-}
-
-.details {
-  display: block;
-  color: var(--color-muted);
 }

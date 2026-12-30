@@ -26,3 +26,11 @@
   color: var(--color-danger);
   font-size: 0.875rem;
 }
+
+/* On a phone, the category goes below the text. */
+@media (max-width: 39.99rem) {
+  .rule {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+}
