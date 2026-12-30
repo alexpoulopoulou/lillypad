@@ -26,6 +26,7 @@ from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
 from backend.services.overview import OverviewService
+from backend.services.rule import RuleService
 from backend.services.settings import SettingsService
 from backend.services.transaction import TransactionService
 
@@ -214,3 +215,11 @@ def get_budget_override_service(session: SessionDep) -> BudgetOverrideService:
 BudgetOverrideServiceDep = Annotated[
     BudgetOverrideService, Depends(get_budget_override_service)
 ]
+
+
+def get_rule_service(session: SessionDep) -> RuleService:
+    """Build the service of the categorisation rules."""
+    return RuleService(session, RuleRepository(session), CategoryRepository(session))
+
+
+RuleServiceDep = Annotated[RuleService, Depends(get_rule_service)]
