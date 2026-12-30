@@ -16,11 +16,21 @@ const columns: { id: Column; label: string }[] = [
 
 type Props = { budget: Schema<'Budget'> }
 
-/** What was planned and spent in each category. */
+/**
+ * What was planned and spent in each category. The ones without spending are
+ * hidden at first, but the total always has their budgets.
+ */
 export function BudgetTable({ budget }: Props) {
   const [column, setColumn] = useState<Column>('name')
   const [isDescending, setIsDescending] = useState(false)
-  const categories = sortCategories(budget.categories, column, isDescending)
+  const [showsAll, setShowsAll] = useState(false)
+  const spent = budget.categories.filter((category) => category.has_spending)
+  const hiddenCount = budget.categories.length - spent.length
+  const categories = sortCategories(
+    showsAll ? budget.categories : spent,
+    column,
+    isDescending,
+  )
 
   const sortBy = (next: Column) => {
     setColumn(next)
@@ -29,45 +39,58 @@ export function BudgetTable({ budget }: Props) {
   }
 
   return (
-    <div className={styles.scroll}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            {columns.map(({ id, label }) => {
-              const direction = isDescending ? 'descending' : 'ascending'
-              return (
-                <th
-                  key={id}
-                  scope="col"
-                  aria-sort={id === column ? direction : undefined}
-                >
-                  <button type="button" onClick={() => sortBy(id)}>
-                    {label}
-                    {id === column && (
-                      <span aria-hidden> {isDescending ? '↓' : '↑'}</span>
-                    )}
-                  </button>
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {categories.map((category) => (
-            <tr key={category.category_id ?? 'uncategorised'}>
-              <th scope="row">{nameOf(category)}</th>
-              <Amounts of={category} />
+    <>
+      <div className={styles.scroll}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              {columns.map(({ id, label }) => {
+                const direction = isDescending ? 'descending' : 'ascending'
+                return (
+                  <th
+                    key={id}
+                    scope="col"
+                    aria-sort={id === column ? direction : undefined}
+                  >
+                    <button type="button" onClick={() => sortBy(id)}>
+                      {label}
+                      {id === column && (
+                        <span aria-hidden> {isDescending ? '↓' : '↑'}</span>
+                      )}
+                    </button>
+                  </th>
+                )
+              })}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Total</th>
-            <Amounts of={budget.total} />
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {categories.map((category) => (
+              <tr key={category.category_id ?? 'uncategorised'}>
+                <th scope="row">{nameOf(category)}</th>
+                <Amounts of={category} />
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <Amounts of={budget.total} />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className={styles.showAll}
+          onClick={() => setShowsAll(!showsAll)}
+        >
+          {showsAll
+            ? 'Hide categories without spending'
+            : `Show all (${hiddenCount} without spending)`}
+        </button>
+      )}
+    </>
   )
 }
 
