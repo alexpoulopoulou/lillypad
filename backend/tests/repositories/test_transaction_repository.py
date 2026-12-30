@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.models import Account, Scope, Transaction
+from backend.models import Account, Category, CategoryType, Scope, Transaction
 from backend.repositories.account import AccountRepository
 from backend.repositories.transaction import TransactionRepository
 
@@ -98,3 +98,26 @@ def test_only_a_transfer_can_have_a_pair(repository: TransactionRepository) -> N
 
     with pytest.raises(IntegrityError, match="only_transfers_have_a_pair"):
         repository.save(second)
+
+
+def test_transactions_of_a_period_come_with_their_categories(
+    repository: TransactionRepository, session: Session
+) -> None:
+    category = Category(name="Food", type=CategoryType.VARIABLE, monthly_budget=0)
+    session.add(category)
+    session.flush()
+    for day in (11, 9, 10, 12):
+        repository.save(
+            make(
+                booking_date=date(2026, 1, day),
+                category_id=category.id,
+                is_manual=True,
+                scope=Scope.PRIVATE,
+            )
+        )
+    session.expunge_all()
+
+    found = repository.list_between(date(2026, 1, 10), date(2026, 1, 11))
+
+    assert [item.booking_date.day for item in found] == [10, 11]
+    assert [item.category.name for item in found if item.category] == ["Food"] * 2

@@ -4,10 +4,11 @@ from datetime import date
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.models.account import Scope
 from backend.models.base import Base
+from backend.models.category import Category
 from backend.models.fields import Cents
 from backend.models.mixins import PrimaryKeyMixin
 
@@ -21,6 +22,8 @@ class Transaction(PrimaryKeyMixin, Base):
             gives none. `None` for a manual entry.
         amount: Below zero if the money went out.
         category_id: `None` while the transaction is uncategorised.
+        category: The category itself. A query must load it explicitly, so a list
+            of transactions never causes a query for each one.
         scope: The scope of the account, unless another one is set.
         is_transfer: If the money moved between two own accounts.
         transfer_pair_id: The other side of the transfer, if it is known.
@@ -63,3 +66,5 @@ class Transaction(PrimaryKeyMixin, Base):
     )
     is_tax_payment: Mapped[bool] = mapped_column(default=False)
     is_manual: Mapped[bool] = mapped_column(default=False)
+
+    category: Mapped[Category | None] = relationship(lazy="raise")
