@@ -15,9 +15,9 @@ export function TransactionRow({ transaction, names }: Props) {
     is_tax_payment && 'Tax payment',
     is_manual && 'Added by hand',
   ].filter((mark) => mark !== false)
-  // The other two never need a category.
-  const isMissing =
-    transaction.category_id === null && !is_transfer && !is_tax_payment
+  const hasCategory = transaction.category_id !== null
+  // These two don't need a category, so there is nothing to say without one.
+  const needsCategory = !is_transfer && !is_tax_payment
 
   return (
     <span className={styles.row}>
@@ -43,8 +43,8 @@ export function TransactionRow({ transaction, names }: Props) {
           {formatDay(transaction.booking_date)}
         </span>
         <span className={styles.place}>
-          <span className={isMissing ? styles.missing : undefined}>
-            {categoryOf(transaction, names)}
+          <span className={hasCategory ? undefined : styles.missing}>
+            {(hasCategory || needsCategory) && categoryOf(transaction, names)}
           </span>
           <span>{accountOf(transaction, names)}</span>
         </span>

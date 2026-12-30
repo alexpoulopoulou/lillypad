@@ -57,6 +57,9 @@ test('marks transfers, tax payments and manual entries', async () => {
   const [transfer, tax, manual] = await screen.findAllByRole('listitem')
   expect(transfer).toHaveTextContent(/^Card payment Transfer-12.50/)
   expect(tax).toHaveTextContent(/^Card payment Tax payment-12.50/)
+  // Neither needs a category.
+  expect(transfer).not.toHaveTextContent('Uncategorised')
+  expect(tax).not.toHaveTextContent('Uncategorised')
   expect(manual).toHaveTextContent(
     /^No description Added by hand\+5.00\s€10 Dec 2026UncategorisedNo account$/,
   )
