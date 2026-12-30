@@ -1,0 +1,23 @@
+.loading {
+  /* As high as most of a screen, so the page doesn't jump. */
+  min-height: 60vh;
+  padding-top: 4rem;
+  color: var(--color-muted);
+  text-align: center;
+  /* A quick answer never shows it. */
+  animation: appear 0.2s 0.3s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  text-align: center;
+}
