@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { balancesQuery, categoriesQuery } from '../api/queries.ts'
 import { Button } from '../components/Button.tsx'
 import { Loaded } from '../components/Loaded.tsx'
@@ -26,6 +27,7 @@ export function Transactions() {
             {({ accounts }) => (
               <>
                 <div className={styles.actions}>
+                  <Link to="/transactions/review">Review uncategorised</Link>
                   <Button onClick={() => setAdding(true)}>
                     Add transaction
                   </Button>

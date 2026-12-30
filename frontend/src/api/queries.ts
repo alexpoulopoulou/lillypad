@@ -58,3 +58,15 @@ export const transactionsQuery = (filters: Filters) =>
     },
     placeholderData: keepPreviousData,
   })
+
+/** The transactions that need a category. */
+export const inboxQuery = queryOptions({
+  queryKey: ['transactions', 'inbox'],
+  queryFn: ({ signal }) =>
+    load(
+      api.GET('/api/v1/transactions', {
+        params: { query: { uncategorised: true, limit: 200 } },
+        signal,
+      }),
+    ),
+})

@@ -26,6 +26,7 @@ test.each([
   ['/insights', 'Insights'],
   ['/balances', 'Balances'],
   ['/transactions', 'Transactions'],
+  ['/transactions/review', 'Review'],
   ['/settings', 'Settings'],
   ['/unknown', 'Page not found'],
 ])('%s opens %s', async (path, title) => {
