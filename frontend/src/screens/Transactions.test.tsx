@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import {
   balances,
@@ -16,6 +16,14 @@ beforeEach(() => {
   answer('get', '/api/v1/categories', categories)
   answer('get', '/api/v1/balances', balances)
 })
+
+const lastQuery = (requests: Request[]) =>
+  new window.URL(requests[requests.length - 1].url).search
+
+const choose = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+const [books] = categories
 
 test('shows a transaction', async () => {
   answer('get', URL, transactions)
@@ -102,4 +110,30 @@ test('keeps the list when loading more failed', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
   expect(screen.getByRole('listitem')).toBeInTheDocument()
+})
+
+test('filters by category, and clears the filters', async () => {
+  const requests = answer('get', URL, transactions)
+  renderApp(<Transactions />)
+  await screen.findByRole('listitem')
+  expect(screen.queryByText('Clear filters')).not.toBeInTheDocument()
+
+  choose('Category', books.id)
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe(`?category_id=${books.id}&offset=0`),
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getByLabelText('Category')).toHaveValue('')
+})
+
+test('reads the filters from the address', async () => {
+  const requests = answer('get', URL, { items: [], total: 0 })
+  renderApp(<Transactions />, `/?category_id=${books.id}`)
+
+  expect(
+    await screen.findByText('No transaction matches these filters.'),
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText('Category')).toHaveValue(books.id)
+  expect(lastQuery(requests)).toBe(`?category_id=${books.id}&offset=0`)
 })

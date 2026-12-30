@@ -4,6 +4,7 @@ import {
   queryOptions,
 } from '@tanstack/react-query'
 import type { Period } from '../period/period.ts'
+import type { Filters } from '../screens/transactions/filters.ts'
 import { api, load } from './client.ts'
 
 // What the screens load. Two screens with the same key share the data.
@@ -40,13 +41,13 @@ export const categoriesQuery = queryOptions({
   queryFn: ({ signal }) => load(api.GET('/api/v1/categories', { signal })),
 })
 
-export const transactionsQuery = () =>
+export const transactionsQuery = (filters: Filters) =>
   infiniteQueryOptions({
-    queryKey: ['transactions'],
+    queryKey: ['transactions', filters],
     queryFn: ({ pageParam, signal }) =>
       load(
         api.GET('/api/v1/transactions', {
-          params: { query: { offset: pageParam } },
+          params: { query: { ...filters, offset: pageParam } },
           signal,
         }),
       ),

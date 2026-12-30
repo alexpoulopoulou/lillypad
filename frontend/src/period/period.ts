@@ -1,5 +1,5 @@
 import type { Schema } from '../api/types.ts'
-import type { Day } from '../format/dates.ts'
+import { type Day, isDay } from '../format/dates.ts'
 
 export type Preset = Schema<'PeriodPreset'>
 
@@ -20,12 +20,4 @@ export function readPeriod(params: URLSearchParams): Period {
   const to = params.get('to')
   if (isDay(from) && isDay(to) && from <= to) return { from, to }
   return { period: 'this_month' }
-}
-
-/** The backend refuses other years, which are typing mistakes. */
-function isDay(text: string | null): text is Day {
-  if (!text || !/^20\d\d-\d\d-\d\d$/.test(text)) return false
-  const date = new Date(text)
-  // JavaScript reads 30 February as a day in March.
-  return !isNaN(date.getTime()) && date.toISOString().startsWith(text)
 }
