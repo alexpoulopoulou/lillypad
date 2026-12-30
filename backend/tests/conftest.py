@@ -1,12 +1,13 @@
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from fake_google import FakeGoogle
+from fake_google import FakeGoogle, sign_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn, SecretStr
@@ -16,11 +17,15 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_session
 from backend.core.config import Settings
 from backend.main import create_app
+from backend.services.metrics.months import get_today
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://lillypad:lillypad@localhost:5432/lillypad_test",
 )
+
+# The date of today in the tests of the API.
+TODAY = date(2026, 3, 20)
 
 
 @pytest.fixture(scope="session")
@@ -103,6 +108,7 @@ def app(settings: Settings, google: FakeGoogle, connection: Connection) -> FastA
             yield session
 
     app.dependency_overrides[get_session] = get_test_session
+    app.dependency_overrides[get_today] = lambda: TODAY
     return app
 
 
@@ -115,3 +121,10 @@ def client(app: FastAPI) -> TestClient:
 @pytest.fixture
 def app_schema(app: FastAPI) -> dict[str, Any]:
     return app.openapi()
+
+
+@pytest.fixture
+def user(client: TestClient, google: FakeGoogle) -> TestClient:
+    """Give a client that the allowed account signed in with."""
+    sign_in(client, google)
+    return client
