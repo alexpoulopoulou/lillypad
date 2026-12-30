@@ -5,11 +5,13 @@ import { NotFound } from './screens/NotFound.tsx'
 import { Overview } from './screens/Overview.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { Transactions } from './screens/Transactions.tsx'
+import { Login } from './session/Login.tsx'
 import { Shell } from './shell/Shell.tsx'
 
 export function App() {
   return (
     <Routes>
+      <Route path="login" element={<Login />} />
       <Route element={<Shell />}>
         <Route index element={<Overview />} />
         <Route path="insights" element={<Insights />} />
