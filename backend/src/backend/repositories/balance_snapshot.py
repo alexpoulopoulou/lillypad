@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -32,3 +33,10 @@ class BalanceSnapshotRepository(BaseRepository[BalanceSnapshot]):
         """
         statement = select(BalanceSnapshot).where(BalanceSnapshot.date > day)
         return [*self.list_latest(day), *self.session.scalars(statement)]
+
+    def get_of_day(self, account_id: UUID, day: date) -> BalanceSnapshot | None:
+        """Return the snapshot of an account on a day, or `None`."""
+        statement = select(BalanceSnapshot).where(
+            BalanceSnapshot.account_id == account_id, BalanceSnapshot.date == day
+        )
+        return self.session.scalar(statement)
