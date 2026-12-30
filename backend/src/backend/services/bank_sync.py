@@ -3,13 +3,22 @@
 import json
 from collections import Counter
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, datetime, timedelta
 from hashlib import sha256
+from uuid import UUID
+
+from sqlalchemy.orm import Session
 
 from backend.models import Account, BalanceSnapshot, Transaction
 from backend.models.bank_data import BankTransaction
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.enable_banking import EnableBankingClient
+from backend.services.metrics.months import TIME_ZONE, Month
+from backend.services.settings import SettingsService
+
+# A bank can book a transaction a few days late.
+OVERLAP = timedelta(days=5)
 
 
 class BankSyncService:
@@ -17,11 +26,50 @@ class BankSyncService:
 
     def __init__(
         self,
+        session: Session,
+        client: EnableBankingClient,
+        settings: SettingsService,
         transactions: TransactionRepository,
         snapshots: BalanceSnapshotRepository,
     ) -> None:
+        self.session = session
+        self.client = client
+        self.settings = settings
         self.transactions = transactions
         self.snapshots = snapshots
+
+    def sync_account(
+        self, account: Account, today: date, now: datetime
+    ) -> list[Transaction]:
+        """Fetch what is new in a linked account, and save it in one commit.
+
+        The first sync starts with the current month. A later one starts five
+        days before the last sync.
+
+        Returns:
+            The transactions that were added.
+
+        Raises:
+            BankConnectionError: If the bank can't be read. Nothing is saved.
+        """
+        # Fetch everything first, so a failure leaves nothing half done.
+        assert account.bank_account_id is not None
+        bank_account_id = UUID(account.bank_account_id)
+        first_day = self._get_first_day(account, today)
+        items = self.client.get_transactions(bank_account_id, first_day, today)
+        balance = self.client.get_balance(bank_account_id)
+
+        added = self.save_transactions(account, items)
+        self.save_balance(account, balance, today)
+        account.last_synced_at = now
+        self.session.commit()
+        return added
+
+    def _get_first_day(self, account: Account, today: date) -> date:
+        if account.last_synced_at is None:
+            start_day = self.settings.get().month_start_day
+            return Month.containing(today, start_day).first_day
+        return account.last_synced_at.astimezone(TIME_ZONE).date() - OVERLAP
 
     def save_transactions(
         self, account: Account, items: Iterable[BankTransaction]
