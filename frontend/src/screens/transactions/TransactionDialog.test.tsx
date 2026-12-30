@@ -71,3 +71,29 @@ test('sends nothing when nothing changed', () => {
 
   expect(onClose).toHaveBeenCalled()
 })
+
+test('sends only what changed', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open({ note: 'Old' })
+
+  type('Scope', 'business')
+  type('Note', 'For work')
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({
+    scope: 'business',
+    note: 'For work',
+  })
+})
+
+test('removes the note', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open({ note: 'Old' })
+
+  type('Note', '')
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({ note: null })
+})
