@@ -86,6 +86,14 @@ A consent lasts 180 days at most. Then link the bank again: the accounts keep th
 
 Only accounts and transactions in euros are read, because every total is in euros.
 
+## API schema
+
+The frontend makes its types from `openapi.json`. After a change of the API, write the file again. A test fails if it is out of date.
+
+```bash
+uv run python -m backend.commands.write_openapi
+```
+
 ## Check
 
 The tests need the [local database](../README.md#local-database) server. They create a database of their own, `lillypad_test`, so they never touch your data. To use another server, set `TEST_DATABASE_URL`.
