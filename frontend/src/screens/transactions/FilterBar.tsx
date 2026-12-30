@@ -4,6 +4,7 @@ import { SelectField } from '../../components/Fields.tsx'
 import type { Filters } from './filters.ts'
 import styles from './FilterBar.module.css'
 import type { Names } from './names.ts'
+import { scopes } from './scopes.ts'
 
 type Props = {
   filters: Filters
@@ -28,6 +29,28 @@ export function FilterBar({ filters, onChange, names }: Props) {
               label: name,
             })),
           ]}
+        />
+        <SelectField
+          label="Account"
+          value={filters.account_id ?? ''}
+          onChange={(id) => change({ account_id: id || undefined })}
+          options={[
+            { value: '', label: 'All' },
+            ...names.accounts.map(({ account_id, name }) => ({
+              value: account_id,
+              label: name,
+            })),
+          ]}
+        />
+        <SelectField
+          label="Scope"
+          value={filters.scope ?? ''}
+          onChange={(scope) =>
+            change({
+              scope: scopes.find(({ value }) => value === scope)?.value,
+            })
+          }
+          options={[{ value: '', label: 'All' }, ...scopes]}
         />
       </div>
       <div className={styles.end}>

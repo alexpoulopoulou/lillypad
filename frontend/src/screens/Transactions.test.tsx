@@ -137,3 +137,29 @@ test('reads the filters from the address', async () => {
   expect(screen.getByLabelText('Category')).toHaveValue(books.id)
   expect(lastQuery(requests)).toBe(`?category_id=${books.id}&offset=0`)
 })
+
+test('filters by account and scope', async () => {
+  const requests = answer('get', URL, transactions)
+  renderApp(<Transactions />)
+  await screen.findByRole('listitem')
+  const [daily] = balances.accounts
+
+  choose('Account', daily.account_id)
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe(
+      `?account_id=${daily.account_id}&offset=0`,
+    ),
+  )
+
+  choose('Scope', 'business')
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe(
+      `?account_id=${daily.account_id}&scope=business&offset=0`,
+    ),
+  )
+
+  choose('Account', '')
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe('?scope=business&offset=0'),
+  )
+})
