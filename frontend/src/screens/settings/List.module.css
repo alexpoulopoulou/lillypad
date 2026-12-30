@@ -61,3 +61,12 @@ button.item:hover {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.messages {
+  display: grid;
+  gap: 1rem;
+}
+
+.messages:not(:empty) {
+  margin-bottom: 1rem;
+}

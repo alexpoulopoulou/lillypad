@@ -96,3 +96,16 @@ export const rulesQuery = queryOptions({
   queryKey: ['rules'],
   queryFn: ({ signal }) => load(api.GET('/api/v1/rules', { signal })),
 })
+
+/** The banks of a country that can be linked. */
+export const banksQuery = (country: string) =>
+  queryOptions({
+    queryKey: ['banks', country],
+    queryFn: ({ signal }) =>
+      load(
+        api.GET('/api/v1/bank/banks', {
+          params: { query: { country } },
+          signal,
+        }),
+      ),
+  })
