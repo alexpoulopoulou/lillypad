@@ -1,22 +1,86 @@
+import os
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fake_google import FakeGoogle
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn, SecretStr
+from sqlalchemy import Connection, Engine, create_engine, make_url, text
+from sqlalchemy.orm import Session
 
+from backend.api.deps import get_session
 from backend.core.config import Settings
 from backend.main import create_app
+
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+psycopg://lillypad:lillypad@localhost:5432/lillypad_test",
+)
+
+
+@pytest.fixture(scope="session")
+def alembic_config() -> Config:
+    return Config(Path(__file__).parent.parent / "alembic.ini")
+
+
+@pytest.fixture(scope="session")
+def empty_database() -> Iterator[Engine]:
+    """Create the test database again, so nothing is left from the last run."""
+    url = make_url(TEST_DATABASE_URL)
+    name = url.database or ""
+    # The tests delete this database, so it must never be another one.
+    assert name.endswith("_test"), "The name of the test database must end in _test."
+    server = create_engine(
+        url.set(database="postgres"), isolation_level="AUTOCOMMIT", pool_pre_ping=True
+    )
+    with server.connect() as connection:
+        connection.execute(text(f'drop database if exists "{name}" with (force)'))
+        connection.execute(text(f'create database "{name}"'))
+    server.dispose()
+    engine = create_engine(url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def database(empty_database: Engine, alembic_config: Config) -> Engine:
+    """Give the test database with every migration applied."""
+    with empty_database.begin() as connection:
+        alembic_config.attributes["connection"] = connection
+        command.upgrade(alembic_config, "head")
+    return empty_database
+
+
+@pytest.fixture
+def connection(database: Engine) -> Iterator[Connection]:
+    """Give a connection that undoes everything after the test."""
+    with database.connect() as connection:
+        transaction = connection.begin()
+        yield connection
+        transaction.rollback()
+
+
+def open_session(connection: Connection) -> Session:
+    """Open a session that can commit, but only inside the test's transaction."""
+    return Session(connection, join_transaction_mode="create_savepoint")
+
+
+@pytest.fixture
+def session(connection: Connection) -> Iterator[Session]:
+    with open_session(connection) as session:
+        yield session
 
 
 @pytest.fixture
 def settings() -> Settings:
     return Settings(
         _env_file=None,
-        database_url=PostgresDsn(
-            "postgresql+psycopg://lillypad:lillypad@localhost:5432/lillypad"
-        ),
+        database_url=PostgresDsn(TEST_DATABASE_URL),
         google_client_id="test-client",
         google_client_secret=SecretStr("test-client-secret"),
         google_redirect_uri="https://testserver/api/v1/auth/callback",
@@ -31,8 +95,15 @@ def google() -> FakeGoogle:
 
 
 @pytest.fixture
-def app(settings: Settings, google: FakeGoogle) -> FastAPI:
-    return create_app(settings, google_transport=google)
+def app(settings: Settings, google: FakeGoogle, connection: Connection) -> FastAPI:
+    app = create_app(settings, google_transport=google)
+
+    def get_test_session() -> Iterator[Session]:
+        with open_session(connection) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_test_session
+    return app
 
 
 @pytest.fixture
