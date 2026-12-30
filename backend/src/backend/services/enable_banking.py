@@ -17,7 +17,7 @@ from joserfc import jwt
 from joserfc.jwk import RSAKey
 from pydantic import ValidationError
 
-from backend.core.config import Settings
+from backend.core.config import JobSettings
 from backend.exceptions import (
     BankConnectionError,
     BankConsentEndedError,
@@ -223,7 +223,7 @@ class EnableBankingClient:
 
 
 def create_bank_client(
-    settings: Settings, transport: httpx2.BaseTransport | None = None
+    settings: JobSettings, transport: httpx2.BaseTransport | None = None
 ) -> EnableBankingClient | None:
     """Create the client, or return `None` if Enable Banking is not set up."""
     if (

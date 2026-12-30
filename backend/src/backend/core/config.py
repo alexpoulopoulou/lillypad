@@ -19,19 +19,13 @@ class ConfigurationError(Exception):
     """Signal that the environment does not hold a valid configuration."""
 
 
-class Settings(BaseSettings):
-    r"""The configuration of the app.
+class JobSettings(BaseSettings):
+    r"""The configuration of a job, such as the daily sync.
 
     Secrets are hidden in the representation, so they never end up in a log.
 
     Attributes:
         database_url: The URL of the Postgres database, with its password.
-        google_client_id: The ID of the Google OAuth client.
-        google_client_secret: The secret of the Google OAuth client.
-        google_redirect_uri: The URL of the sign-in callback, exactly as in the
-            Google client. With HTTPS, the session cookie is only sent over HTTPS.
-        session_secret: The key that signs the session cookie.
-        allowed_email: The email address of the only account that can use the app.
         enable_banking_app_id: The ID of the application at Enable Banking. The
             app works without the next three too, but then no bank can be linked.
         enable_banking_private_key: The RSA key of that application, in the PEM
@@ -45,11 +39,6 @@ class Settings(BaseSettings):
     )
 
     database_url: PostgresDsn = Field(repr=False)
-    google_client_id: str = Field(min_length=1)
-    google_client_secret: SecretStr = Field(min_length=1)
-    google_redirect_uri: str = Field(pattern=r"^https?://.+/api/v1/auth/callback$")
-    session_secret: SecretStr = Field(min_length=32)
-    allowed_email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")
     enable_banking_app_id: str | None = None
     enable_banking_private_key: SecretStr | None = None
     enable_banking_redirect_uri: str | None = Field(
@@ -72,25 +61,57 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_enable_banking(self) -> Self:
-        values = (
-            self.enable_banking_app_id,
-            self.enable_banking_private_key,
-            self.enable_banking_redirect_uri,
-        )
-        if any(values) and not all(values):
+        # The hosting always sets the URL, so alone it doesn't count.
+        secrets = (self.enable_banking_app_id, self.enable_banking_private_key)
+        if any(secrets) and not all((*secrets, self.enable_banking_redirect_uri)):
             raise ValueError("Set every ENABLE_BANKING setting, or none of them.")
         return self
 
 
+class Settings(JobSettings):
+    """The configuration of the web app.
+
+    Attributes:
+        google_client_id: The ID of the Google OAuth client.
+        google_client_secret: The secret of the Google OAuth client.
+        google_redirect_uri: The URL of the sign-in callback, exactly as in the
+            Google client. With HTTPS, the session cookie is only sent over HTTPS.
+        session_secret: The key that signs the session cookie.
+        allowed_email: The email address of the only account that can use the app.
+    """
+
+    google_client_id: str = Field(min_length=1)
+    google_client_secret: SecretStr = Field(min_length=1)
+    google_redirect_uri: str = Field(pattern=r"^https?://.+/api/v1/auth/callback$")
+    session_secret: SecretStr = Field(min_length=32)
+    allowed_email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")
+
+
 def load_settings() -> Settings:
-    """Load the settings from the environment and the `.env` file.
+    """Load the settings of the web app.
 
     Raises:
-        ConfigurationError: If a value is missing or not valid. The message
-            names the settings, and never holds their values.
+        ConfigurationError: If a value is missing or not valid.
+    """
+    return _load(Settings)
+
+
+def load_job_settings() -> JobSettings:
+    """Load the settings of a job, which needs no sign-in.
+
+    Raises:
+        ConfigurationError: If a value is missing or not valid.
+    """
+    return _load(JobSettings)
+
+
+def _load[SettingsType: JobSettings](kind: type[SettingsType]) -> SettingsType:
+    """Load settings from the environment and the `.env` file.
+
+    The message of an error names the settings, and never holds their values.
     """
     try:
-        return Settings()
+        return kind()
     except ValidationError as error:
         problems = [
             f"{'.'.join(str(part) for part in problem['loc']).upper()}: {problem['msg']}"

@@ -9,7 +9,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from backend.core.config import ConfigurationError, load_settings
+from backend.core.config import ConfigurationError, load_job_settings
 from backend.core.db import create_db_engine
 from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
@@ -66,7 +66,7 @@ def main() -> None:
     path: Path = parser.parse_args().path
     try:
         categories = read_categories(path)
-        engine = create_db_engine(load_settings())
+        engine = create_db_engine(load_job_settings())
         with Session(engine) as session:
             service = CategoryService(
                 session,

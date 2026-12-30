@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from backend.core.config import ConfigurationError, load_settings
+from backend.core.config import ConfigurationError, load_job_settings
 from backend.core.db import create_db_engine
 from backend.exceptions import ServiceError
 from backend.repositories.account import AccountRepository
@@ -19,7 +19,7 @@ def main() -> None:
     """Fill the empty database with demo data."""
     today = datetime.now(ZoneInfo("Europe/Athens")).date()
     try:
-        with Session(create_db_engine(load_settings())) as session:
+        with Session(create_db_engine(load_job_settings())) as session:
             service = DemoDataService(
                 session,
                 AccountRepository(session),

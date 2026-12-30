@@ -3,7 +3,11 @@ from pathlib import Path
 import pytest
 from joserfc.jwk import RSAKey
 
-from backend.core.config import ConfigurationError, load_settings
+from backend.core.config import (
+    ConfigurationError,
+    load_job_settings,
+    load_settings,
+)
 
 DATABASE_URL = "postgresql+psycopg://user:hidden-password@localhost:5432/app"
 
@@ -115,3 +119,15 @@ def test_half_of_the_bank_settings_is_refused(monkeypatch: pytest.MonkeyPatch) -
 
     with pytest.raises(ConfigurationError, match="or none of them"):
         load_settings()
+
+
+def test_bank_url_alone_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_environment(monkeypatch, ENABLE_BANKING_APP_ID="")
+
+    assert load_settings().enable_banking_app_id is None
+
+
+def test_job_needs_no_sign_in_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
+
+    assert str(load_job_settings().database_url) == DATABASE_URL
