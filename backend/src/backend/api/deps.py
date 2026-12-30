@@ -219,7 +219,12 @@ BudgetOverrideServiceDep = Annotated[
 
 def get_rule_service(session: SessionDep) -> RuleService:
     """Build the service of the categorisation rules."""
-    return RuleService(session, RuleRepository(session), CategoryRepository(session))
+    return RuleService(
+        session,
+        RuleRepository(session),
+        CategoryRepository(session),
+        TransactionRepository(session),
+    )
 
 
 RuleServiceDep = Annotated[RuleService, Depends(get_rule_service)]

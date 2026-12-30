@@ -10,12 +10,18 @@ from sqlalchemy.orm import Session
 from backend.models import Account, Category, Rule, RuleField, Scope, Transaction
 from backend.repositories.category import CategoryRepository
 from backend.repositories.rule import RuleRepository
+from backend.repositories.transaction import TransactionRepository
 from backend.services.rule import RuleService
 
 
 @pytest.fixture
 def service(session: Session) -> RuleService:
-    return RuleService(session, RuleRepository(session), CategoryRepository(session))
+    return RuleService(
+        session,
+        RuleRepository(session),
+        CategoryRepository(session),
+        TransactionRepository(session),
+    )
 
 
 @pytest.fixture

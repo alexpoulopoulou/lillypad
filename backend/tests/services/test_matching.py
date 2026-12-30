@@ -1,7 +1,7 @@
 import pytest
 
 from backend.models import RuleField, Transaction
-from backend.services.matching import is_match, simplify
+from backend.services.matching import is_match, simplify, suggest_pattern
 
 
 @pytest.mark.parametrize("text", ["Καφές", "ΚΑΦΕΣ", "καφες", "  ΚΑΦΈΣ "])
@@ -28,3 +28,18 @@ def test_fields(field: RuleField, in_description: bool, in_counterparty: bool) -
     assert is_match("φούρνος", field, description) is in_description
     assert is_match("φούρνος", field, counterparty) is in_counterparty
     assert not is_match("bakery", field, description)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Corner Shop", "Corner Shop"),
+        ("CORNER  SHOP 0123 12/05", "CORNER SHOP"),
+        ("A12 - ΦΟΥΡΝΟΣ * GR", "ΦΟΥΡΝΟΣ"),
+        ("AB 12", None),
+        ("123 456", None),
+        ("", None),
+    ],
+)
+def test_suggested_pattern(text: str, expected: str | None) -> None:
+    assert suggest_pattern(text) == expected

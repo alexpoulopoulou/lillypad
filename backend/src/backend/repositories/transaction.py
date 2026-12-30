@@ -11,6 +11,13 @@ from backend.models import Account, Transaction
 from backend.models.transaction_schemas import TransactionFilter
 from backend.repositories.base import BaseRepository
 
+# Transfers and tax payments don't need a category.
+NEEDS_CATEGORY = (
+    Transaction.category_id.is_(None),
+    Transaction.is_transfer.is_(False),
+    Transaction.is_tax_payment.is_(False),
+)
+
 
 class TransactionRepository(BaseRepository[Transaction]):
     """Repository of the transactions."""
@@ -56,11 +63,7 @@ class TransactionRepository(BaseRepository[Transaction]):
         if filters.scope is not None:
             conditions.append(Transaction.scope == filters.scope)
         if filters.uncategorised:
-            conditions += [
-                Transaction.category_id.is_(None),
-                Transaction.is_transfer.is_(False),
-                Transaction.is_tax_payment.is_(False),
-            ]
+            conditions += NEEDS_CATEGORY
         statement = (
             select(Transaction)
             .where(*conditions)
@@ -86,3 +89,7 @@ class TransactionRepository(BaseRepository[Transaction]):
                 ),
             )
         )
+
+    def list_uncategorised(self) -> Sequence[Transaction]:
+        """Return every transaction that still needs a category."""
+        return self.session.scalars(select(Transaction).where(*NEEDS_CATEGORY)).all()
