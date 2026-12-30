@@ -7,7 +7,7 @@ A FastAPI app, managed with [uv](https://docs.astral.sh/uv/).
 Start the [local database](../README.md#local-database) first. Then, from this folder:
 
 ```bash
-cp .env.example .env  # The first time only.
+cp .env.example .env  # The first time only. Then fill in the values.
 uv sync
 uv run uvicorn --factory backend.main:create_app --reload
 ```
@@ -17,6 +17,17 @@ Then open <http://localhost:8000/api/v1/health>. The API docs are at <http://loc
 ## Configuration
 
 The app reads its configuration from environment variables or from `.env`, which git ignores. [`.env.example`](.env.example) lists every setting. The app doesn't start when a value is missing or not valid.
+
+## Google sign-in
+
+Sign-in uses [fastgate](https://dpoulopoulos.github.io/fastgate/) with a Google OAuth client. To make the client:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and open **Google Auth Platform**.
+2. Set up the consent screen with the audience **External**, and add your own account as a test user.
+3. Create a client of the type **Web application**, with the redirect URI `http://localhost:8000/api/v1/auth/callback`.
+4. Put the client ID and the client secret in `.env`.
+
+Then open <http://localhost:8000/api/v1/auth/login>. Use `localhost` and not `127.0.0.1`, because the redirect URI must have the same host. A session lasts 8 hours at most.
 
 ## Check
 
