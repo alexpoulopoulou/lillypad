@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { CatFace } from '../cat/CatFace.tsx'
 import styles from './Shell.module.css'
 
@@ -10,8 +10,15 @@ const screens = [
   { path: '/settings', label: 'Settings' },
 ]
 
+// These two show the same period.
+const withPeriod = ['/', '/insights']
+
 /** The header and the navigation, around every screen but the sign-in page. */
 export function Shell() {
+  const { pathname, search } = useLocation()
+  const keepsPeriod = (path: string) =>
+    withPeriod.includes(pathname) && withPeriod.includes(path)
+
   return (
     <>
       <header className={styles.header}>
@@ -25,7 +32,14 @@ export function Shell() {
               {screens.map(({ path, label }) => (
                 <li key={path}>
                   {/* It marks itself as the current page for screen readers. */}
-                  <NavLink to={path} end={path === '/'} className={styles.link}>
+                  <NavLink
+                    to={{
+                      pathname: path,
+                      search: keepsPeriod(path) ? search : '',
+                    }}
+                    end={path === '/'}
+                    className={styles.link}
+                  >
                     {label}
                   </NavLink>
                 </li>
