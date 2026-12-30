@@ -12,11 +12,13 @@ from backend.api.errors import ErrorStatuses
 from backend.core.config import Settings
 from backend.exceptions import AccountNotAllowedError, ValidationError
 from backend.models.fields import AppDate
+from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.balance import BalanceService
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
@@ -154,3 +156,13 @@ def get_insights_service(
 
 
 InsightsServiceDep = Annotated[InsightsService, Depends(get_insights_service)]
+
+
+def get_balance_service(session: SessionDep) -> BalanceService:
+    """Build the service of Balances."""
+    return BalanceService(
+        AccountRepository(session), BalanceSnapshotRepository(session)
+    )
+
+
+BalanceServiceDep = Annotated[BalanceService, Depends(get_balance_service)]
