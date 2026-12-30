@@ -1,10 +1,13 @@
-"""Makes objects for the tests of the metrics, which need no database."""
+"""Makes objects for the tests. The metrics use them without a database."""
 
 from datetime import date
 from uuid import UUID, uuid7
 
+from sqlalchemy.orm import Session
+
 from backend.models import (
     BalanceSnapshot,
+    Base,
     Category,
     CategoryType,
     IncomeSource,
@@ -57,3 +60,13 @@ def make_transaction(
 
 def make_snapshot(account_id: UUID, day: date, amount: int) -> BalanceSnapshot:
     return BalanceSnapshot(account_id=account_id, date=day, amount=amount)
+
+
+def save(session: Session, *items: Base) -> None:
+    """Save objects, so that a request to the API finds them."""
+    for item in items:
+        if isinstance(item, Transaction) and item.bank_transaction_id is None:
+            # The database wants an account and a bank ID for any other one.
+            item.is_manual = True
+        session.add(item)
+    session.commit()

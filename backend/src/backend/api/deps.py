@@ -13,8 +13,10 @@ from backend.core.config import Settings
 from backend.exceptions import AccountNotAllowedError, ValidationError
 from backend.models.fields import AppDate
 from backend.repositories.setting import SettingRepository
+from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
+from backend.services.overview import OverviewService
 from backend.services.settings import SettingsService
 
 # A value that breaks a rule gets the same status as one of the wrong type.
@@ -121,3 +123,13 @@ def get_period(
 
 
 PeriodDep = Annotated[Period, Depends(get_period)]
+
+
+def get_overview_service(
+    session: SessionDep, settings: SettingsServiceDep
+) -> OverviewService:
+    """Build the service of the Overview."""
+    return OverviewService(settings, TransactionRepository(session))
+
+
+OverviewServiceDep = Annotated[OverviewService, Depends(get_overview_service)]

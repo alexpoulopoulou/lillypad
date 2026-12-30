@@ -5,7 +5,7 @@ from fastgate import Provider, create_router
 
 from backend.api import deps
 from backend.api.errors import ErrorResponse, ErrorStatuses
-from backend.api.routes import docs, health
+from backend.api.routes import docs, health, overview
 
 API_PREFIX = "/api/v1"
 
@@ -42,4 +42,5 @@ def create_private_router() -> APIRouter:
         ]
     )
     router.include_router(docs.router)
+    router.include_router(overview.router)
     return router
