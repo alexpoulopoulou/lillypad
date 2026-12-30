@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from backend.models.schemas import AmountByScope, PeriodInfo, Schema
+from backend.models.schemas import AmountByScope, MonthInfo, PeriodInfo, Schema
 
 
 class BudgetTotal(Schema):
@@ -34,6 +34,24 @@ class Budget(Schema):
     total: BudgetTotal
 
 
+class IncomeMonth(Schema):
+    """The income of one month before tax, by source."""
+
+    month: MonthInfo
+    employer: int
+    freelance: int
+    other: int
+
+
+class ExpensesMonth(Schema):
+    """The expenses of one month, by type."""
+
+    month: MonthInfo
+    fixed: int
+    variable: int
+    uncategorised: int
+
+
 class Overview(Schema):
     """What the Overview shows for a period.
 
@@ -42,6 +60,8 @@ class Overview(Schema):
         savings_before_tax: Income − expenses.
         expenses: The spending, without tax payments.
         budget: The plan of the period. Its total matches the expenses.
+        income_by_month: The last 12 months up to today, whatever the period is.
+        expenses_by_month: The same months.
     """
 
     period: PeriodInfo
@@ -49,3 +69,5 @@ class Overview(Schema):
     savings_before_tax: AmountByScope
     expenses: AmountByScope
     budget: Budget
+    income_by_month: list[IncomeMonth]
+    expenses_by_month: list[ExpensesMonth]
