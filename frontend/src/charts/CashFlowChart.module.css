@@ -1,0 +1,20 @@
+.chart {
+  margin-top: 0.75rem;
+}
+
+.grid {
+  stroke: var(--color-line);
+}
+
+.line {
+  fill: none;
+  stroke: var(--chart-net);
+  stroke-width: 2;
+}
+
+/* The ring in the colour of the card keeps it apart from the bars. */
+.point {
+  fill: var(--chart-net);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
