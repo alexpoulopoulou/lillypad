@@ -3,7 +3,7 @@ from factories import make_income_category, make_transaction
 
 from backend.models import AppSettings, IncomeSource, Scope
 from backend.services.metrics.amounts import ScopedAmount
-from backend.services.metrics.tax import tax_provision
+from backend.services.metrics.tax import TaxSplit, split_for_tax, tax_provision
 
 SALARY = make_income_category()
 FREELANCE = make_income_category("Freelance", IncomeSource.FREELANCE)
@@ -56,3 +56,33 @@ def test_rounding_happens_once_and_not_per_transaction() -> None:
     transactions = [make_transaction(1, SALARY) for _ in range(100)]
 
     assert tax_provision(transactions, RATES).total == 31
+
+
+@pytest.mark.parametrize(
+    ("payments", "expected"),
+    [
+        ([], TaxSplit(308_00, 692_00)),
+        ([-100_00, -50_00], TaxSplit(158_00, 842_00)),
+        ([-308_00], TaxSplit(0, 1_000_00)),
+        # More than the provision, for example for an earlier year.
+        ([-400_00], TaxSplit(0, 1_000_00)),
+        # A part came back.
+        ([-308_00, 8_00], TaxSplit(8_00, 992_00)),
+    ],
+)
+def test_split_for_tax(payments: list[int], expected: TaxSplit) -> None:
+    transactions = [
+        make_transaction(1_000_00, SALARY),
+        *(make_transaction(amount, is_tax_payment=True) for amount in payments),
+    ]
+
+    split = split_for_tax(1_000_00, transactions, RATES)
+
+    assert split == expected
+    assert split.set_aside + split.yours_to_use == 1_000_00
+
+
+def test_less_money_than_tax() -> None:
+    transactions = [make_transaction(1_000_00, SALARY)]
+
+    assert split_for_tax(100_00, transactions, RATES) == TaxSplit(308_00, -208_00)
