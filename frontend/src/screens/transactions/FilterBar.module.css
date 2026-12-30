@@ -14,9 +14,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
-}
-
-.end:not(:empty) {
   margin-top: 0.75rem;
 }
 

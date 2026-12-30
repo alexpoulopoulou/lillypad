@@ -195,3 +195,20 @@ test('refuses a last day before the first one', async () => {
   expect(screen.getByLabelText('To')).toHaveValue('')
   await waitFor(() => expect(lastQuery(requests)).toBe('?offset=0'))
 })
+
+test('filters for uncategorised ones, instead of a category', async () => {
+  const requests = answer('get', URL, transactions)
+  renderApp(<Transactions />, `/?category_id=${books.id}`)
+  await screen.findByRole('listitem')
+
+  fireEvent.click(screen.getByLabelText('Only without a category'))
+
+  await waitFor(() =>
+    expect(lastQuery(requests)).toBe('?uncategorised=true&offset=0'),
+  )
+  expect(screen.getByLabelText('Category')).toBeDisabled()
+  expect(screen.getByLabelText('Category')).toHaveValue('')
+
+  fireEvent.click(screen.getByLabelText('Only without a category'))
+  expect(screen.getByLabelText('Category')).toBeEnabled()
+})
