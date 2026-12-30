@@ -17,6 +17,7 @@ import type { Cents } from '../../format/money.ts'
 import { scopes } from '../transactions/scopes.ts'
 import { DeleteCategory } from './DeleteCategory.tsx'
 import { sources, types } from './categoryTypes.ts'
+import { MonthBudgets } from './MonthBudgets.tsx'
 
 type Input = Schema<'CategoryInput'>
 
@@ -59,6 +60,7 @@ export function CategoryDialog({ category, onClose }: Props) {
     onSuccess: onClose,
   })
   const [deleting, setDeleting] = useState(false)
+  const [showsMonths, setShowsMonths] = useState(false)
   const errors = fieldErrors(save.error)
   const isIncome = values.type === 'income'
   const changesPast =
@@ -88,6 +90,12 @@ export function CategoryDialog({ category, onClose }: Props) {
     )
   }
 
+  if (category && showsMonths) {
+    return (
+      <MonthBudgets category={category} onClose={() => setShowsMonths(false)} />
+    )
+  }
+
   return (
     <Dialog
       title={category ? 'Change category' : 'Add category'}
@@ -101,6 +109,12 @@ export function CategoryDialog({ category, onClose }: Props) {
             <Button type="submit" busy={save.isPending}>
               Save
             </Button>
+            {/* A type that isn't saved yet can't have them. */}
+            {category && category.type !== 'income' && (
+              <Button look="quiet" onClick={() => setShowsMonths(true)}>
+                Single months
+              </Button>
+            )}
             {category && (
               <Button look="quiet" onClick={() => setDeleting(true)}>
                 Delete

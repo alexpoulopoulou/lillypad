@@ -83,3 +83,10 @@ export const countQuery = (filters: Filters) =>
       return page.total
     },
   })
+
+/** The budgets that are only for one month. */
+export const overridesQuery = queryOptions({
+  queryKey: ['budget-overrides'],
+  queryFn: ({ signal }) =>
+    load(api.GET('/api/v1/budget-overrides', { signal })),
+})
