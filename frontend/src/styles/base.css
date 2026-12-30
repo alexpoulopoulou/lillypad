@@ -24,6 +24,12 @@
   color-scheme: light;
   background: var(--color-page);
   color: var(--color-ink);
+  font-family:
+    'Figtree Variable',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -64,6 +70,8 @@ svg {
 
 table {
   border-collapse: collapse;
+  /* Digits of equal width, so amounts line up. */
+  font-variant-numeric: tabular-nums;
 }
 
 a {
