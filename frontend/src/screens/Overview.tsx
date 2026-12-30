@@ -1,10 +1,32 @@
+import { useQuery } from '@tanstack/react-query'
+import { overviewQuery } from '../api/queries.ts'
 import { Page } from '../components/Page.tsx'
+import { LoadError, Loading } from '../components/States.tsx'
 import { PeriodPicker } from '../period/PeriodPicker.tsx'
+import { usePeriod } from '../period/usePeriod.ts'
+import styles from './Overview.module.css'
 
+/** Savings, expenses and the budget of a period. */
 export function Overview() {
+  const [period] = usePeriod()
+  const { data, error, isFetching, isPlaceholderData, refetch } = useQuery(
+    overviewQuery(period),
+  )
+
   return (
     <Page title="Overview">
-      <PeriodPicker />
+      <PeriodPicker days={isPlaceholderData ? undefined : data?.period} />
+      {data ? (
+        <div className={styles.cards} aria-busy={isPlaceholderData}></div>
+      ) : error ? (
+        <LoadError
+          error={error}
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <Loading />
+      )}
     </Page>
   )
 }

@@ -1,11 +1,14 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from './App.tsx'
-import { settings } from './test/answers.ts'
+import { overview, settings } from './test/answers.ts'
 import { answer } from './test/fakeApi.ts'
 import { renderApp } from './test/renderApp.tsx'
 
-beforeEach(() => void answer('get', '/api/v1/settings', settings))
+beforeEach(() => {
+  answer('get', '/api/v1/settings', settings)
+  answer('get', '/api/v1/overview', overview)
+})
 
 test.each([
   ['/', 'Overview'],
