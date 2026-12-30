@@ -1,0 +1,52 @@
+.donut {
+  position: relative;
+  width: 11rem;
+}
+
+.slice {
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+/* The focus outline of a slice would be a rectangle around it. */
+.slice:focus {
+  outline: none;
+}
+
+.slice:focus-visible {
+  stroke: var(--color-accent);
+}
+
+.active {
+  opacity: 0.8;
+}
+
+.center {
+  display: grid;
+  place-content: center;
+  position: absolute;
+  inset: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.center strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--color-muted);
+}
+
+@media (min-width: 64rem) {
+  .donut {
+    width: 15rem;
+  }
+
+  .center strong {
+    font-size: 1.125rem;
+  }
+}
