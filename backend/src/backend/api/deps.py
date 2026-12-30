@@ -24,10 +24,12 @@ from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
+from backend.repositories.sync_lock import SyncLock
 from backend.repositories.transaction import TransactionRepository
 from backend.services.account import AccountService
 from backend.services.balance import BalanceService
 from backend.services.bank_connection import BankConnectionService
+from backend.services.bank_sync import BankSyncService
 from backend.services.budget_override import BudgetOverrideService
 from backend.services.category import CategoryService
 from backend.services.enable_banking import EnableBankingClient
@@ -38,6 +40,7 @@ from backend.services.overview import OverviewService
 from backend.services.rule import RuleService
 from backend.services.settings import SettingsService
 from backend.services.transaction import TransactionService
+from backend.services.transfer import TransferService
 
 # A value that breaks a rule gets the same status as one of the wrong type.
 error_statuses: ErrorStatuses = {AccountNotAllowedError: 403, ValidationError: 422}
@@ -289,3 +292,29 @@ def get_account_service(session: SessionDep) -> AccountService:
 
 
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
+
+
+def get_bank_sync_service(
+    request: Request,
+    session: SessionDep,
+    client: BankClientDep,
+    settings: SettingsServiceDep,
+    rules: RuleServiceDep,
+) -> BankSyncService:
+    """Build the service that syncs the banks."""
+    transactions = TransactionRepository(session)
+    return BankSyncService(
+        session,
+        client,
+        SyncLock(request.app.state.engine),
+        settings,
+        AccountRepository(session),
+        BankSessionRepository(session),
+        transactions,
+        BalanceSnapshotRepository(session),
+        rules,
+        TransferService(session, transactions),
+    )
+
+
+BankSyncServiceDep = Annotated[BankSyncService, Depends(get_bank_sync_service)]

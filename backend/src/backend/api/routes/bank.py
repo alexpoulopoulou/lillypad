@@ -5,14 +5,25 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi.responses import RedirectResponse
 
-from backend.api.deps import BankConnectionServiceDep, NowDep
+from backend.api.deps import (
+    BankConnectionServiceDep,
+    BankSyncServiceDep,
+    NowDep,
+    TodayDep,
+)
 from backend.api.errors import ErrorStatuses
 from backend.exceptions import (
     BankConnectionError,
     BankLinkError,
     BankNotConfiguredError,
+    SyncRunningError,
 )
-from backend.models.bank_schemas import BankItem, BankLinkUrl, NewBankLink
+from backend.models.bank_schemas import (
+    AccountSync,
+    BankItem,
+    BankLinkUrl,
+    NewBankLink,
+)
 
 router = APIRouter(prefix="/bank", tags=["bank"])
 
@@ -20,6 +31,7 @@ error_statuses: ErrorStatuses = {
     BankLinkError: 400,
     BankConnectionError: 502,
     BankNotConfiguredError: 503,
+    SyncRunningError: 409,
 }
 
 
@@ -47,3 +59,11 @@ def finish_link(
     """Finish a link. The bank sends the user here, and then the app opens."""
     service.finish(state, code, now)
     return "/"
+
+
+@router.post("/sync")
+def sync_banks(
+    service: BankSyncServiceDep, today: TodayDep, now: NowDep
+) -> list[AccountSync]:
+    """Sync every linked account, and return what happened to each one."""
+    return service.sync_all(today, now)
