@@ -11,7 +11,7 @@ from factories import (
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.models import Account, Category, Scope
+from backend.models import Account, Category, CategoryType, Scope
 
 URL = "/api/v1/insights"
 LAST_YEAR = {"from": "2025-12-31", "to": "2026-01-09"}
@@ -90,3 +90,31 @@ def test_runway(user: TestClient, session: Session) -> None:
 
 def test_no_runway_without_data(user: TestClient) -> None:
     assert user.get(URL).json()["runway"] == {"months": None, "month_count": 0}
+
+
+@pytest.mark.usefixtures("data")
+def test_fixed_and_variable_spending(
+    user: TestClient, session: Session, food: Category
+) -> None:
+    rent = make_expense_category("Rent", type=CategoryType.FIXED)
+    save(
+        session,
+        make_transaction(-500_00, rent, date(2026, 3, 11)),
+        make_transaction(-7_00, day=date(2026, 3, 11)),
+    )
+
+    assert user.get(URL).json()["spending"] == {
+        "fixed": {
+            "total": 500_00,
+            "largest": [
+                {"category_id": str(rent.id), "name": "Rent", "amount": 500_00}
+            ],
+        },
+        "variable": {
+            "total": 100_00,
+            "largest": [
+                {"category_id": str(food.id), "name": "Food", "amount": 100_00}
+            ],
+        },
+        "uncategorised": {"total": 7_00, "largest": []},
+    }

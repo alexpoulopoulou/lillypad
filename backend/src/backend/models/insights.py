@@ -1,5 +1,7 @@
 """The response of the Insights screen."""
 
+from uuid import UUID
+
 from backend.models.schemas import MonthInfo, Schema
 
 
@@ -31,6 +33,29 @@ class RunwayInfo(Schema):
     month_count: int
 
 
+class CategorySpending(Schema):
+    """The spending of one category."""
+
+    category_id: UUID
+    name: str
+    amount: int
+
+
+class SpendingOfType(Schema):
+    """The spending of one type, with its two largest categories."""
+
+    total: int
+    largest: list[CategorySpending]
+
+
+class SpendingSplit(Schema):
+    """The spending of the period by type. The parts add up to the expenses."""
+
+    fixed: SpendingOfType
+    variable: SpendingOfType
+    uncategorised: SpendingOfType
+
+
 class Insights(Schema):
     """What Insights shows for a period.
 
@@ -43,3 +68,4 @@ class Insights(Schema):
     cash_flow: list[CashFlowMonth]
     wealth: list[WealthMonth]
     runway: RunwayInfo
+    spending: SpendingSplit

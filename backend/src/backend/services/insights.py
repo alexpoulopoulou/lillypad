@@ -6,6 +6,7 @@ from backend.models.insights import (
     CashFlowMonth,
     Insights,
     RunwayInfo,
+    SpendingSplit,
     WealthMonth,
 )
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
@@ -16,6 +17,7 @@ from backend.services.metrics.monthly import months_of_year
 from backend.services.metrics.months import Month
 from backend.services.metrics.periods import Period
 from backend.services.metrics.runway import runway
+from backend.services.metrics.spending_split import split_spending
 from backend.services.settings import SettingsService
 
 
@@ -42,6 +44,11 @@ class InsightsService:
         items = self.transactions.list_until(max(year[-1], current).last_day)
         snapshots = self.snapshots.list_latest(today)
         balance = summarise_balances(snapshots, today).total if snapshots else None
+        in_period = [
+            item
+            for item in items
+            if period.first_day <= item.booking_date <= period.last_day
+        ]
         return Insights(
             cash_flow=[
                 CashFlowMonth.model_validate(flow) for flow in cash_flow(items, year)
@@ -53,4 +60,5 @@ class InsightsService:
             runway=RunwayInfo.model_validate(
                 runway(balance, items, current, settings.runway_months)
             ),
+            spending=SpendingSplit.model_validate(split_spending(in_period)),
         )
