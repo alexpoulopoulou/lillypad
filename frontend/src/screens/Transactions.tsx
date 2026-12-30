@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { balancesQuery, categoriesQuery } from '../api/queries.ts'
+import { balancesQuery, categoriesQuery, countQuery } from '../api/queries.ts'
 import { Button } from '../components/Button.tsx'
 import { Loaded } from '../components/Loaded.tsx'
 import { Page } from '../components/Page.tsx'
@@ -16,6 +16,7 @@ export function Transactions() {
   // A transaction has only the IDs of its category and its account.
   const categories = useQuery(categoriesQuery)
   const balances = useQuery(balancesQuery)
+  const { data: waiting } = useQuery(countQuery({ uncategorised: true }))
   const [filters, setFilters] = useFilters()
   const [adding, setAdding] = useState(false)
   const [showsFilters, setShowsFilters] = useState(false)
@@ -40,7 +41,22 @@ export function Transactions() {
                       Filters{filterCount > 0 && ` (${filterCount})`}
                     </Button>
                   </div>
-                  <Link to="/transactions/review">Review uncategorised</Link>
+                  {waiting !== 0 && (
+                    <Link
+                      to="/transactions/review"
+                      aria-label={
+                        waiting === undefined
+                          ? undefined
+                          : `Review ${waiting} without a category`
+                      }
+                      className={styles.review}
+                    >
+                      Review
+                      {waiting !== undefined && (
+                        <span className={styles.count}>{waiting}</span>
+                      )}
+                    </Link>
+                  )}
                   <Button onClick={() => setAdding(true)}>
                     Add transaction
                   </Button>
