@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "Backend of a personal finance app"
 readme = "README.md"
 authors = [
     { name = "alexandrapoulopoulou", email = "161007683+alexandrapoulopoulou@users.noreply.github.com" }
@@ -11,9 +11,6 @@ dependencies = [
     "fastapi>=0.170.7",
     "uvicorn>=0.58.0",
 ]
-
-[project.scripts]
-backend = "backend:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
