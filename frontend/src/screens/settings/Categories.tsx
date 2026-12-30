@@ -18,6 +18,7 @@ type Category = Schema<'CategoryItem'>
 export function Categories() {
   const query = useQuery(categoriesQuery)
   const [adding, setAdding] = useState(false)
+  const [opened, setOpened] = useState<Category | null>(null)
 
   return (
     <SettingsPage title="Categories">
@@ -36,7 +37,10 @@ export function Categories() {
                   <ul className={styles.list}>
                     {ofType.map((category) => (
                       <li key={category.id}>
-                        <CategoryRow category={category} />
+                        <CategoryRow
+                          category={category}
+                          onOpen={() => setOpened(category)}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -47,11 +51,16 @@ export function Categories() {
         )}
       </Loaded>
       {adding && <CategoryDialog onClose={() => setAdding(false)} />}
+      {opened && (
+        <CategoryDialog category={opened} onClose={() => setOpened(null)} />
+      )}
     </SettingsPage>
   )
 }
 
-function CategoryRow({ category }: { category: Category }) {
+type RowProps = { category: Category; onOpen: () => void }
+
+function CategoryRow({ category, onOpen }: RowProps) {
   const { name, default_scope, monthly_budget, is_taxable } = category
   const source = sources.find(({ value }) => value === category.income_source)
   const details = [
@@ -61,7 +70,12 @@ function CategoryRow({ category }: { category: Category }) {
   ].filter(Boolean)
 
   return (
-    <div className={styles.item}>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className={styles.item}
+      onClick={onOpen}
+    >
       <span className={styles.text}>
         <span className={styles.name}>{name}</span>{' '}
         <span className={styles.muted}>{details.join(' · ')}</span>
@@ -69,6 +83,6 @@ function CategoryRow({ category }: { category: Category }) {
       {monthly_budget !== null && (
         <span className={styles.end}>{formatEuro(monthly_budget)} a month</span>
       )}
-    </div>
+    </button>
   )
 }

@@ -1,0 +1,6 @@
+.notice {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-page);
+  font-size: 0.875rem;
+}

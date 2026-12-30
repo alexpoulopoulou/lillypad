@@ -94,3 +94,45 @@ test('says when the name exists', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('already')
   expect(screen.getByLabelText('Name')).toHaveValue('Books')
 })
+
+const ONE = '/api/v1/categories/{category_id}'
+
+async function open(name: RegExp) {
+  answer('get', URL, categories)
+  renderApp(<Categories />)
+  fireEvent.click(await screen.findByRole('button', { name }))
+}
+
+test('changes a category', async () => {
+  const requests = answer('put', ONE, categories[0])
+  await open(/^Books/)
+  expect(screen.getByLabelText('Budget for a month, in €')).toHaveValue('50')
+
+  type('Name', 'Novels')
+  // Neither of these is about the past.
+  type('Budget for a month, in €', '60')
+  expect(screen.queryByText(/figures of the past/)).not.toBeInTheDocument()
+  click('Save')
+
+  await waitForClosing()
+  expect(requests[0].url).toContain(categories[0].id)
+  expect(await requests[0].json()).toEqual({
+    name: 'Novels',
+    type: 'variable',
+    default_scope: null,
+    monthly_budget: 6000,
+    is_taxable: false,
+  })
+})
+
+test('warns when a change also counts for the past', async () => {
+  await open(/^Salary/)
+
+  fireEvent.click(screen.getByLabelText('Taxable'))
+  expect(screen.getByText(/figures of the past/)).toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Taxable'))
+  expect(screen.queryByText(/figures of the past/)).not.toBeInTheDocument()
+
+  type('Type', 'fixed')
+  expect(screen.getByText(/figures of the past/)).toBeInTheDocument()
+})
