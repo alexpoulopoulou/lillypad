@@ -1,0 +1,65 @@
+"""Transactions, from a bank or added by hand."""
+
+from datetime import date
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from backend.models.account import Scope
+from backend.models.base import Base
+from backend.models.fields import Cents
+from backend.models.mixins import PrimaryKeyMixin
+
+
+class Transaction(PrimaryKeyMixin, Base):
+    """Money that came in or went out.
+
+    Attributes:
+        account_id: The account. `None` only for a manual entry, such as cash.
+        bank_transaction_id: The ID that the bank gives, or a made one if it
+            gives none. `None` for a manual entry.
+        amount: Below zero if the money went out.
+        category_id: `None` while the transaction is uncategorised.
+        scope: The scope of the account, unless another one is set.
+        is_transfer: If the money moved between two own accounts.
+        transfer_pair_id: The other side of the transfer, if it is known.
+        is_tax_payment: If the money was paid to the tax office.
+        is_manual: If the transaction was added by hand.
+    """
+
+    __tablename__ = "transaction"
+    __table_args__ = (
+        UniqueConstraint("account_id", "bank_transaction_id"),
+        CheckConstraint(
+            "is_manual OR (account_id IS NOT NULL AND bank_transaction_id IS NOT NULL)",
+            name="bank_entry_has_ids",
+        ),
+        CheckConstraint(
+            "NOT is_manual OR bank_transaction_id IS NULL",
+            name="manual_entry_has_no_bank_id",
+        ),
+        CheckConstraint(
+            "is_transfer OR transfer_pair_id IS NULL", name="only_transfers_have_a_pair"
+        ),
+        CheckConstraint("transfer_pair_id <> id", name="pair_is_another_transaction"),
+    )
+
+    account_id: Mapped[UUID | None] = mapped_column(ForeignKey("account.id"))
+    bank_transaction_id: Mapped[str | None]
+    booking_date: Mapped[date] = mapped_column(index=True)
+    amount: Mapped[Cents]
+    currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    description: Mapped[str] = mapped_column(default="")
+    counterparty: Mapped[str | None]
+    category_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("category.id"), index=True
+    )
+    scope: Mapped[Scope]
+    note: Mapped[str | None]
+    is_transfer: Mapped[bool] = mapped_column(default=False)
+    transfer_pair_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("transaction.id", ondelete="SET NULL"), unique=True
+    )
+    is_tax_payment: Mapped[bool] = mapped_column(default=False)
+    is_manual: Mapped[bool] = mapped_column(default=False)
