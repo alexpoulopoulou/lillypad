@@ -1,6 +1,6 @@
 """Queries on the transactions."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 from uuid import UUID
 
@@ -119,3 +119,17 @@ class TransactionRepository(BaseRepository[Transaction]):
             )
             .values(scope=scope)
         )
+
+    def get_by_bank_ids(
+        self, account_id: UUID, bank_ids: Collection[str]
+    ) -> dict[str, Transaction]:
+        """Return the transactions of an account with these IDs, by ID."""
+        statement = select(Transaction).where(
+            Transaction.account_id == account_id,
+            Transaction.bank_transaction_id.in_(bank_ids),
+        )
+        return {
+            item.bank_transaction_id: item
+            for item in self.session.scalars(statement)
+            if item.bank_transaction_id is not None
+        }
