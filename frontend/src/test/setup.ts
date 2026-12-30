@@ -1,5 +1,11 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
+import { resetFakeApi, startFakeApi, stopFakeApi } from './fakeApi.ts'
 
-afterEach(cleanup)
+beforeAll(startFakeApi)
+afterEach(() => {
+  cleanup()
+  resetFakeApi()
+})
+afterAll(stopFakeApi)
