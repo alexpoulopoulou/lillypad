@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
-import { hasLabel, makeAmountScale, makeMonthScale } from './scales.ts'
+import {
+  hasLabel,
+  keepInside,
+  makeAmountScale,
+  makeMonthScale,
+} from './scales.ts'
 
 const range = { top: 0, bottom: 100 }
 
@@ -30,4 +35,10 @@ test('leaves out labels when there is no room, but never the last', () => {
 
   expect(labelled(30)).toEqual([0, 1, 2, 3, 4, 5])
   expect(labelled(20)).toEqual([1, 3, 5])
+})
+
+test('moves a label at the edge inside the chart', () => {
+  expect([5, 100, 195].map((x) => keepInside(x, 40, 200))).toEqual([
+    20, 100, 180,
+  ])
 })
