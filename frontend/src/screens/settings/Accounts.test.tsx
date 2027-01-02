@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Schema } from '../../api/types.ts'
 import { balances } from '../../test/answers.ts'
@@ -164,4 +164,52 @@ test('has nothing to sync without a bank', async () => {
   expect(
     screen.queryByRole('button', { name: 'Sync now' }),
   ).not.toBeInTheDocument()
+})
+
+const DISCONNECT = '/api/v1/bank/disconnect'
+
+async function disconnect() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+  const dialog = screen.getByRole('dialog', { name: 'Disconnect Test Bank?' })
+  expect(dialog).not.toHaveTextContent('undo')
+  answer('get', URL, { ...balances, accounts: [{ ...daily, consent: null }] })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+}
+
+test('disconnects a bank, which can be linked again', async () => {
+  const requests = answer('post', DISCONNECT, { is_open: false })
+  open([daily])
+
+  await disconnect()
+
+  expect(
+    await screen.findByRole('button', { name: 'Link again' }),
+  ).toBeInTheDocument()
+  expect(await requests[0].json()).toEqual({ bank: 'Test Bank' })
+  expect(screen.getByRole('listitem')).toHaveTextContent('Not linked.')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Disconnect' }),
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText(/couldn’t be ended/)).not.toBeInTheDocument()
+})
+
+test('says when the access stays open at the bank', async () => {
+  answer('post', DISCONNECT, { is_open: true })
+  open([daily])
+
+  await disconnect()
+
+  expect(await screen.findByText(/couldn’t be ended/)).toBeInTheDocument()
+})
+
+test('says why a bank was not disconnected', async () => {
+  refuse('post', DISCONNECT, 409, 'A sync is already running.')
+  open([daily])
+
+  await disconnect()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'A sync is already running.',
+  )
 })

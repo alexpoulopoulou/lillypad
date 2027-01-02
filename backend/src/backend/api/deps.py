@@ -29,6 +29,7 @@ from backend.repositories.sync_lock import SyncLock
 from backend.repositories.transaction import TransactionRepository
 from backend.services.account import AccountService
 from backend.services.balance import BalanceService
+from backend.services.bank_access import BankAccessService
 from backend.services.bank_connection import BankConnectionService
 from backend.services.bank_sync import BankSyncService
 from backend.services.category import CategoryService
@@ -314,6 +315,20 @@ def get_bank_connection_service(
 BankConnectionServiceDep = Annotated[
     BankConnectionService, Depends(get_bank_connection_service)
 ]
+
+
+def get_bank_access_service(request: Request, session: SessionDep) -> BankAccessService:
+    """Build the service that disconnects banks. It works without Enable Banking."""
+    return BankAccessService(
+        session,
+        request.app.state.bank_client,
+        SyncLock(request.app.state.engine),
+        AccountRepository(session),
+        BankSessionRepository(session),
+    )
+
+
+BankAccessServiceDep = Annotated[BankAccessService, Depends(get_bank_access_service)]
 
 
 def get_account_service(session: SessionDep) -> AccountService:

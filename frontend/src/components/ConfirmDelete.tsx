@@ -4,24 +4,30 @@ import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Form } from './Form.tsx'
 
-type Props = {
+type Props<Result> = {
   title: string
+  /** The name of the button. */
+  action?: string
+  /** Leaves out the warning that it is final. */
+  canUndo?: boolean
   /** Asks the backend to delete it. */
-  remove: () => Promise<unknown>
+  remove: () => Promise<Result>
   onCancel: () => void
-  onDeleted: () => void
+  onDeleted: (result: Result) => void
   /** Shows what it is, and what else changes. */
   children: ReactNode
 }
 
 /** Asks before it deletes something. */
-export function ConfirmDelete({
+export function ConfirmDelete<Result>({
   title,
+  action = 'Delete',
+  canUndo = false,
   remove,
   onCancel,
   onDeleted,
   children,
-}: Props) {
+}: Props<Result>) {
   const removal = useMutation({ mutationFn: remove, onSuccess: onDeleted })
 
   return (
@@ -32,7 +38,7 @@ export function ConfirmDelete({
         actions={
           <>
             <Button type="submit" look="danger" busy={removal.isPending}>
-              Delete
+              {action}
             </Button>
             <Button look="quiet" onClick={onCancel}>
               Keep it
@@ -41,7 +47,7 @@ export function ConfirmDelete({
         }
       >
         {children}
-        <p>You can’t undo this.</p>
+        {!canUndo && <p>You can’t undo this.</p>}
       </Form>
     </Dialog>
   )

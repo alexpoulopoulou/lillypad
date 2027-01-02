@@ -571,6 +571,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disconnect Bank
+         * @description Stop reading a bank. Its accounts and their transactions stay.
+         */
+        post: operations["disconnect_bank_api_v1_bank_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank/sync": {
         parameters: {
             query?: never;
@@ -804,6 +824,13 @@ export interface components {
         BankLinkUrl: {
             /** Url */
             url: string;
+        };
+        /**
+         * BankToDisconnect
+         * @description The bank to stop reading. The name is the one of its accounts.
+         */
+        BankToDisconnect: {
+            bank: components["schemas"]["backend__models__fields__AppText__1"];
         };
         /**
          * Budget
@@ -1054,6 +1081,18 @@ export interface components {
          * @enum {string}
          */
         CustomerType: "personal" | "business";
+        /**
+         * DisconnectedBank
+         * @description What happened to a bank that the app stopped reading.
+         *
+         *     Attributes:
+         *         is_open: If the access could not be ended at the bank. It ends by itself
+         *             on the last day of the consent.
+         */
+        DisconnectedBank: {
+            /** Is Open */
+            is_open: boolean;
+        };
         /**
          * ErrorResponse
          * @description The body of every error response.
@@ -2670,6 +2709,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_bank_api_v1_bank_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankToDisconnect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectedBank"];
+                };
             };
             /** @description Error */
             default: {
