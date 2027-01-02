@@ -35,14 +35,20 @@ export function BankCard({ bank, accounts }: Props) {
           </li>
         ))}
       </ul>
-      <div className={listStyles.buttons}>
+      <div className={styles.actions}>
         {needsLink && (
           <Button onClick={() => setLinking(true)}>Link again</Button>
         )}
         {isLinked && (
-          <Button look="quiet" onClick={() => setAsking(true)}>
-            Disconnect
-          </Button>
+          <span className={listStyles.links}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setAsking(true)}
+            >
+              Disconnect
+            </button>
+          </span>
         )}
       </div>
       {isOpen && !isLinked && (
