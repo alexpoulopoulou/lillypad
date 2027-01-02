@@ -22,6 +22,7 @@ from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.bank_session import BankSessionRepository
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.sync_lock import SyncLock
@@ -165,6 +166,7 @@ def get_overview_service(
         TransactionRepository(session),
         CategoryRepository(session),
         BudgetOverrideRepository(session),
+        PastBudgetRepository(session),
     )
 
 
@@ -212,7 +214,9 @@ def get_transaction_service(session: SessionDep) -> TransactionService:
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
 
 
-def get_category_service(session: SessionDep) -> CategoryService:
+def get_category_service(
+    session: SessionDep, settings: SettingsServiceDep
+) -> CategoryService:
     """Build the service of the categories."""
     return CategoryService(
         session,
@@ -220,6 +224,8 @@ def get_category_service(session: SessionDep) -> CategoryService:
         TransactionRepository(session),
         RuleRepository(session),
         BudgetOverrideRepository(session),
+        PastBudgetRepository(session),
+        settings,
     )
 
 

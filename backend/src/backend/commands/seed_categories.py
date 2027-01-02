@@ -15,9 +15,13 @@ from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
+from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.category import CategoryService
+from backend.services.metrics.months import get_today
+from backend.services.settings import SettingsService
 
 
 class CategoryEntry(BaseModel):
@@ -74,8 +78,10 @@ def main() -> None:
                 TransactionRepository(session),
                 RuleRepository(session),
                 BudgetOverrideRepository(session),
+                PastBudgetRepository(session),
+                SettingsService(session, SettingRepository(session)),
             )
-            result = service.import_categories(categories)
+            result = service.import_categories(categories, get_today())
     except FileNotFoundError:
         raise SystemExit(f"{path} not found.") from None
     except (
