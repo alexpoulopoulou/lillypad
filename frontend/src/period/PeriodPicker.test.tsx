@@ -32,23 +32,27 @@ function Example() {
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }))
 const address = () => screen.getByRole('status').textContent
-const chosen = () => screen.queryByRole('button', { pressed: true })
+const title = () => screen.getByRole('button', { expanded: false })
+const open = () => fireEvent.click(title())
 
 test('starts with this month', () => {
   renderApp(<Example />)
 
-  expect(chosen()).toHaveTextContent('This month')
-  expect(screen.getByText(/^10 Mar\s–\s9 Apr 2026$/)).toBeInTheDocument()
+  expect(title()).toHaveTextContent(/^10 Mar\s–\s9 Apr 2026 This month$/)
 })
 
 test('a preset changes the address and the days', () => {
   renderApp(<Example />)
 
+  open()
+  expect(screen.getByRole('button', { pressed: true })).toHaveTextContent(
+    'This month',
+  )
   click('Last month')
 
   expect(address()).toBe('?period=last_month')
-  expect(chosen()).toHaveTextContent('Last month')
-  expect(screen.getByText(/^10 Feb\s–\s9 Mar 2026$/)).toBeInTheDocument()
+  expect(title()).toHaveTextContent(/^10 Feb\s–\s9 Mar 2026 Last month$/)
+  expect(title()).toHaveFocus()
 })
 
 const type = (label: string, value: string) =>
@@ -56,6 +60,7 @@ const type = (label: string, value: string) =>
 
 test('a custom period starts with the days on the screen', () => {
   renderApp(<Example />)
+  open()
   click('Custom')
   expect(screen.getByLabelText('First day')).toHaveValue('2026-03-10')
 
@@ -65,12 +70,12 @@ test('a custom period starts with the days on the screen', () => {
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(address()).toBe('?from=2025-12-01&to=2026-01-31')
-  expect(chosen()).toHaveTextContent('Custom')
-  expect(screen.getByText(/^1 Dec 2025\s–\s31 Jan 2026$/)).toBeInTheDocument()
+  expect(title()).toHaveTextContent(/^1 Dec 2025\s–\s31 Jan 2026 Custom$/)
 })
 
 test('refuses a last day before the first one', () => {
   renderApp(<Example />)
+  open()
   click('Custom')
 
   type('Last day', '2026-03-09')
@@ -79,5 +84,27 @@ test('refuses a last day before the first one', () => {
   expect(screen.getByLabelText('Last day')).toHaveAccessibleDescription(
     'The last day is before the first one.',
   )
+  expect(address()).toBe('')
+})
+
+test('closes without a choice', () => {
+  renderApp(<Example />)
+  const menu = () => screen.queryByRole('group', { name: 'Period' })
+
+  open()
+  expect(menu()).toBeInTheDocument()
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Last month' }), {
+    key: 'Escape',
+  })
+  expect(menu()).not.toBeInTheDocument()
+  expect(title()).toHaveFocus()
+
+  open()
+  fireEvent.pointerDown(document.body)
+  expect(menu()).not.toBeInTheDocument()
+
+  open()
+  fireEvent.click(screen.getByRole('button', { expanded: true }))
+  expect(menu()).not.toBeInTheDocument()
   expect(address()).toBe('')
 })

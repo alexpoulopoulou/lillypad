@@ -24,6 +24,7 @@ test('loads the chosen period', async () => {
     ...insights,
     period: { ...lastMonth, is_one_month: true },
   })
+  fireEvent.click(screen.getByRole('button', { name: /This month$/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Last month' }))
 
   // The old amounts stay, but not the old days.
