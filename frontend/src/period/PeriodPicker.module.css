@@ -1,7 +1,21 @@
+.picker {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .days {
   /* Keeps its place while the days load. */
   min-height: 1.3125rem;
-  margin-top: 0.5rem;
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+/* The days are next to the bar, where there is room. */
+@media (min-width: 40rem) {
+  .picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
 }

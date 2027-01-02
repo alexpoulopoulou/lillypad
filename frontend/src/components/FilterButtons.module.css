@@ -22,6 +22,37 @@
   font-weight: 500;
 }
 
+.joined {
+  display: flex;
+  border: 1px solid var(--color-axis);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+}
+
+.joined .choice {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  border-radius: 0;
+}
+
+.joined .choice + .choice {
+  border-left: 1px solid var(--color-line);
+}
+
+/* No `overflow: hidden`, because it would cut off the focus outline. */
+.joined .choice:first-child {
+  border-radius: 0.5625rem 0 0 0.5625rem;
+}
+
+.joined .choice:last-child {
+  border-radius: 0 0.5625rem 0.5625rem 0;
+}
+
+.joined .choice:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 .toggle {
   display: flex;
   align-items: center;
@@ -54,5 +85,9 @@
   .choice {
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
+  }
+
+  .joined .choice {
+    padding: 0.5rem 1rem;
   }
 }
