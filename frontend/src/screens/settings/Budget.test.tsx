@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { categories } from '../../test/answers.ts'
 import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
-import { Categories } from './Categories.tsx'
+import { Budget } from './Budget.tsx'
 
 const URL = '/api/v1/categories'
 
@@ -16,7 +16,7 @@ const waitForClosing = () =>
 
 test('shows the categories of each type', async () => {
   answer('get', URL, categories)
-  renderApp(<Categories />)
+  renderApp(<Budget />)
 
   const cards = (await screen.findAllByRole('listitem')).map(
     (item) => item.closest('section')?.textContent,
@@ -31,7 +31,7 @@ test('shows the categories of each type', async () => {
 
 test('says when there are none', async () => {
   answer('get', URL, [])
-  renderApp(<Categories />)
+  renderApp(<Budget />)
 
   expect(await screen.findByText('No categories yet.')).toBeInTheDocument()
 })
@@ -39,7 +39,7 @@ test('says when there are none', async () => {
 test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
   answer('get', URL, categories)
   const requests = answer('post', URL, categories[0])
-  renderApp(<Categories />)
+  renderApp(<Budget />)
 
   click('Add category')
   type('Name', 'Games')
@@ -60,7 +60,7 @@ test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
 test('adds income', async () => {
   answer('get', URL, categories)
   const requests = answer('post', URL, categories[0])
-  renderApp(<Categories />)
+  renderApp(<Budget />)
 
   click('Add category')
   type('Name', 'Projects')
@@ -84,7 +84,7 @@ test('adds income', async () => {
 test('says when the name exists', async () => {
   answer('get', URL, categories)
   refuse('post', URL, 409, 'There is already a category with the name Books.')
-  renderApp(<Categories />)
+  renderApp(<Budget />)
 
   click('Add category')
   type('Name', 'Books')
@@ -99,7 +99,7 @@ const ONE = '/api/v1/categories/{category_id}'
 
 async function open(name: RegExp) {
   answer('get', URL, categories)
-  renderApp(<Categories />)
+  renderApp(<Budget />)
   fireEvent.click(await screen.findByRole('button', { name }))
 }
 

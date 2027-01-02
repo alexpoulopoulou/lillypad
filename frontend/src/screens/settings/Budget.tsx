@@ -14,14 +14,14 @@ import { SettingsPage } from './SettingsPage.tsx'
 
 type Category = Schema<'CategoryItem'>
 
-/** The categories by type, each with what only its type has. */
-export function Categories() {
+/** The categories and their budgets, by type, each with what only its type has. */
+export function Budget() {
   const query = useQuery(categoriesQuery)
   const [adding, setAdding] = useState(false)
   const [opened, setOpened] = useState<Category | null>(null)
 
   return (
-    <SettingsPage title="Categories">
+    <SettingsPage title="Budget">
       <div className={styles.actions}>
         <Button onClick={() => setAdding(true)}>Add category</Button>
       </div>

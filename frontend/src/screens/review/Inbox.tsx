@@ -67,7 +67,7 @@ export function Inbox({ page, names }: Props) {
   if (names.categories.length === 0) {
     return (
       <Empty message="There are no categories to choose from yet.">
-        <Link to="/settings/categories">Add categories</Link>
+        <Link to="/settings/budget">Add categories</Link>
       </Empty>
     )
   }
