@@ -1,12 +1,18 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import type { Schema } from '../../api/types.ts'
-import { balances, categories, transaction } from '../../test/answers.ts'
+import {
+  balances,
+  categories,
+  memory,
+  transaction,
+} from '../../test/answers.ts'
 import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { TransactionDialog } from './TransactionDialog.tsx'
 
 const URL = '/api/v1/transactions/{transaction_id}'
+const REMEMBER = '/api/v1/rules/remember'
 const [, rent] = categories
 
 function open(changes: Partial<Schema<'TransactionItem'>> = {}) {
@@ -26,9 +32,11 @@ const type = (label: string, value: string) =>
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }))
 
-test('changes the category', async () => {
+test('changes the category, and remembers it', async () => {
   const requests = answer('patch', URL, transaction)
+  const remembered = answer('post', REMEMBER, memory)
   const onClose = open()
+  expect(screen.queryByLabelText(/^Remember/)).not.toBeInTheDocument()
   expect(screen.getByLabelText('Category')).toHaveDisplayValue('Books')
 
   type('Category', rent.id)
@@ -37,6 +45,33 @@ test('changes the category', async () => {
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(requests[0].url).toContain(transaction.id)
   expect(await requests[0].json()).toEqual({ category_id: rent.id })
+  expect(await remembered[0].json()).toEqual({ transaction_id: transaction.id })
+  expect(screen.getByRole('status')).toHaveTextContent('will always be Rent')
+})
+
+test('can change the category of one only', async () => {
+  answer('patch', URL, transaction)
+  const remembered = answer('post', REMEMBER, memory)
+  const onClose = open()
+
+  type('Category', rent.id)
+  fireEvent.click(screen.getByLabelText(/^Remember/))
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(remembered).toHaveLength(0)
+})
+
+test.each([
+  { is_manual: true },
+  { is_transfer: true },
+  { is_tax_payment: true },
+])('has nothing to remember for %o', (changes) => {
+  open(changes)
+
+  type('Category', rent.id)
+
+  expect(screen.queryByLabelText(/^Remember/)).not.toBeInTheDocument()
 })
 
 test('removes the category', async () => {

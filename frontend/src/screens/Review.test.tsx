@@ -1,17 +1,14 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
-import {
-  balances,
-  categories,
-  suggestion,
-  transaction,
-} from '../test/answers.ts'
+import { balances, categories, memory, transaction } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { Review } from './Review.tsx'
 
 const URL = '/api/v1/transactions'
 const ONE = '/api/v1/transactions/{transaction_id}'
+
+const REMEMBER = '/api/v1/rules/remember'
 
 const first = { ...transaction, category_id: null, description: 'First' }
 const second = {
@@ -26,7 +23,7 @@ beforeEach(() => {
   answer('get', '/api/v1/categories', categories)
   answer('get', '/api/v1/balances', balances)
   answer('get', URL, { items: [first, second], total: 2 })
-  answer('get', '/api/v1/rules/suggestion', null)
+  answer('post', REMEMBER, { ...memory, undo: null })
 })
 
 const click = (name: string) =>
@@ -55,6 +52,13 @@ test('takes one out of the list once it has a category', async () => {
 })
 
 test('puts the likely categories first', async () => {
+  const [books, rent, salary] = categories
+  const inGroups = [
+    { ...books, group: { id: 'fun', name: 'Fun' } },
+    { ...rent, group: { id: 'home', name: 'Home' } },
+    salary,
+  ]
+  answer('get', '/api/v1/categories', inGroups)
   renderApp(<Review />)
   await screen.findByText(/First/)
   const names = () =>
@@ -100,26 +104,42 @@ test('opens the transaction for everything else', async () => {
   expect(screen.getByRole('dialog')).toHaveTextContent('First')
 })
 
-test('offers a rule before the next transaction', async () => {
+test('remembers the category for similar ones', async () => {
   answer('patch', ONE, transaction)
-  const requests = answer('get', '/api/v1/rules/suggestion', suggestion)
+  const requests = answer('post', REMEMBER, memory)
   renderApp(<Review />)
   await screen.findByText(/First/)
+  expect(screen.getByLabelText(/^Remember/)).toBeChecked()
 
-  answer('get', URL, { items: [second], total: 1 })
+  // The second one got the category too.
+  answer('get', URL, { items: [], total: 0 })
   click('Books')
 
-  expect(await screen.findByLabelText('Text to look for')).toHaveValue(
-    suggestion.pattern,
-  )
-  expect(requests[0].url).toContain(`transaction_id=${first.id}`)
-  click('No, thanks')
-  expect(await screen.findByText(/Second/)).toBeInTheDocument()
+  expect(
+    await screen.findByText(/^“Corner Bookshop” will always be Books/),
+  ).toBeInTheDocument()
+  expect(screen.getByText('Every transaction has a category.')).toBeVisible()
+  expect(await requests[0].json()).toEqual({ transaction_id: first.id })
 })
 
-test('goes on when the suggestion failed', async () => {
+test('can choose a category for one only', async () => {
   answer('patch', ONE, transaction)
-  refuse('get', '/api/v1/rules/suggestion', 500)
+  const requests = answer('post', REMEMBER, memory)
+  renderApp(<Review />)
+  await screen.findByText(/First/)
+
+  fireEvent.click(screen.getByLabelText(/^Remember/))
+  answer('get', URL, { items: [second], total: 1 })
+  click('Books')
+
+  expect(await screen.findByText(/Second/)).toBeInTheDocument()
+  expect(requests).toHaveLength(0)
+  expect(screen.getByLabelText(/^Remember/)).toBeChecked()
+})
+
+test('goes on when remembering failed', async () => {
+  answer('patch', ONE, transaction)
+  refuse('post', REMEMBER, 500)
   renderApp(<Review />)
   await screen.findByText(/First/)
 
@@ -127,7 +147,7 @@ test('goes on when the suggestion failed', async () => {
   click('Books')
 
   expect(await screen.findByText(/Second/)).toBeInTheDocument()
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByText(/couldn’t be remembered/)).toBeInTheDocument()
 })
 
 test('leads to Settings when there are no categories', async () => {

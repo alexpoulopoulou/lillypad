@@ -10,9 +10,10 @@ from backend.exceptions import RuleNotFoundError
 from backend.models.rule_schemas import (
     RuleInput,
     RuleItem,
+    RuleMemory,
     RuleOrder,
-    RuleResult,
-    RuleSuggestion,
+    RuleUndo,
+    TransactionToRemember,
 )
 
 router = APIRouter(prefix="/rules", tags=["rules"])
@@ -24,14 +25,6 @@ error_statuses: ErrorStatuses = {RuleNotFoundError: 404}
 def list_rules(service: RuleServiceDep) -> list[RuleItem]:
     """Return every rule, in the order to try them."""
     return service.list_all()
-
-
-@router.get("/suggestion")
-def suggest_rule(
-    service: RuleServiceDep, transaction_id: UUID
-) -> RuleSuggestion | None:
-    """Suggest a rule for transactions like this one, or nothing."""
-    return service.suggest(transaction_id)
 
 
 @router.post("", status_code=201)
@@ -59,7 +52,15 @@ def delete_rule(service: RuleServiceDep, rule_id: UUID) -> None:
     service.delete(rule_id)
 
 
-@router.post("/{rule_id}/apply")
-def apply_rule(service: RuleServiceDep, rule_id: UUID) -> RuleResult:
-    """Give the category of a rule to the uncategorised transactions it matches."""
-    return RuleResult(changed=service.apply_one(rule_id))
+@router.post("/remember")
+def remember_category(
+    service: RuleServiceDep, transaction: TransactionToRemember
+) -> RuleMemory:
+    """Give similar transactions the category of this one from now on."""
+    return service.remember(transaction.transaction_id)
+
+
+@router.post("/forget", status_code=204)
+def forget_category(service: RuleServiceDep, undo: RuleUndo) -> None:
+    """Undo what was remembered, with the answer that said so."""
+    service.forget(undo)
