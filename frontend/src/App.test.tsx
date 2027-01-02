@@ -67,9 +67,11 @@ test('the navigation opens every screen, and marks the current one', async () =>
   ]
 
   for (const title of titles) {
+    document.documentElement.scrollTop = 500
     fireEvent.click(nav.getByRole('link', { name: title }))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+    expect(document.documentElement.scrollTop).toBe(0)
     expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent(title)
   }
 })

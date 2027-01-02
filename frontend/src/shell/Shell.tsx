@@ -45,6 +45,10 @@ export function Shell() {
                       search: keepsPeriod(path) ? search : '',
                     }}
                     end={path === '/'}
+                    // The menu is always in reach, also far down a page.
+                    onClick={() => {
+                      document.documentElement.scrollTop = 0
+                    }}
                     className={styles.link}
                   >
                     <span className={styles.icon}>

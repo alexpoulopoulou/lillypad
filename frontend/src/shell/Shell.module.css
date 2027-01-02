@@ -101,3 +101,18 @@
     border-radius: 0.5rem;
   }
 }
+
+/* The screens stay in reach while you scroll. Not on a phone on its side, where
+   the header would take too much of the height. */
+@media (min-width: 40rem) and (min-height: 30rem) {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  /* So the keyboard focus never goes to something behind the header. */
+  :global(html) {
+    scroll-padding-top: 5rem;
+  }
+}
