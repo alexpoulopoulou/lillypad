@@ -40,9 +40,9 @@ test('shows each group with its sum', async () => {
 
   expect(cards).toEqual([
     expect.stringMatching(
-      /^Home 750\s€Power Same as November 202650\s€Flat Every month700\s€$/,
+      /^Home 750\s€Power Same as November 202650\s€Flat 700\s€$/,
     ),
-    expect.stringMatching(/^Without a group 750\s€Books .*Rent Every month/),
+    expect.stringMatching(/^Without a group 750\s€Books .*Rent 700\s€$/),
   ])
 })
 

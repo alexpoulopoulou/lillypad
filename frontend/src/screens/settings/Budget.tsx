@@ -71,11 +71,10 @@ function Budgets({ month }: { month: BudgetMonth }) {
                         <CategoryRow
                           category={category}
                           details={[
-                            category.type === 'fixed'
-                              ? 'Every month'
-                              : // So it is clear which ones nobody looked at yet.
-                                isCopied(category.budgets, month) &&
-                                `Same as ${nameOfMonth(shiftMonth(month, -1))}`,
+                            // So it is clear which ones nobody looked at yet.
+                            category.type === 'variable' &&
+                              isCopied(category.budgets, month) &&
+                              `Same as ${nameOfMonth(shiftMonth(month, -1))}`,
                           ]}
                           amount={budgetIn(category.budgets, month)}
                           onOpen={() => setOpened(category)}
