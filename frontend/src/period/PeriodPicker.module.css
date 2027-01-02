@@ -4,10 +4,11 @@
 }
 
 .title {
-  /* The text lines up with the cards, and not the background. */
-  margin: -0.375rem -0.625rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.5rem;
+  /* The background lines up with the cards, and the text with their text. */
+  margin: -0.375rem 0;
+  padding: 0.375rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
   text-align: left;
 }
 
@@ -82,4 +83,10 @@
 
 .option:hover {
   background: var(--color-page);
+}
+
+@media (min-width: 40rem) {
+  .title {
+    padding-inline: 1.5rem;
+  }
 }
