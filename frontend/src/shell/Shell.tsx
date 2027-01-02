@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { CatFace } from '../cat/CatFace.tsx'
 import {
   BalancesIcon,
@@ -20,35 +20,37 @@ const screens = [
 // These two show the same period.
 const withPeriod = ['/', '/insights']
 
+/** The menu is always in reach, also far down a page. */
+function scrollUp() {
+  document.documentElement.scrollTop = 0
+}
+
 /** The header and the navigation, around every screen but the sign-in page. */
 export function Shell() {
   const { pathname, search } = useLocation()
-  const keepsPeriod = (path: string) =>
-    withPeriod.includes(pathname) && withPeriod.includes(path)
+  const linkTo = (path: string) => {
+    const keepsPeriod =
+      withPeriod.includes(pathname) && withPeriod.includes(path)
+    return { pathname: path, search: keepsPeriod ? search : '' }
+  }
 
   return (
     <>
       <header className={styles.header}>
         <div className={styles.bar}>
-          <span className={styles.name}>
+          <Link to={linkTo('/')} onClick={scrollUp} className={styles.name}>
             <CatFace className={styles.face} />
             Lillypad
-          </span>
+          </Link>
           <nav aria-label="Screens" className={styles.nav}>
             <ul className={styles.links}>
               {screens.map(({ path, label, Icon }) => (
                 <li key={path}>
                   {/* It marks itself as the current page for screen readers. */}
                   <NavLink
-                    to={{
-                      pathname: path,
-                      search: keepsPeriod(path) ? search : '',
-                    }}
+                    to={linkTo(path)}
                     end={path === '/'}
-                    // The menu is always in reach, also far down a page.
-                    onClick={() => {
-                      document.documentElement.scrollTop = 0
-                    }}
+                    onClick={scrollUp}
                     className={styles.link}
                   >
                     <span className={styles.icon}>

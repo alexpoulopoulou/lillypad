@@ -76,6 +76,16 @@ test('the navigation opens every screen, and marks the current one', async () =>
   }
 })
 
+test('the logo leads to Overview', async () => {
+  renderApp(<App />, '/balances')
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Lillypad' }))
+
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    'Overview',
+  )
+})
+
 test('Overview and Insights share the period', async () => {
   renderApp(<App />, '/?period=last_month')
   const nav = within(await screen.findByRole('navigation', { name: 'Screens' }))
