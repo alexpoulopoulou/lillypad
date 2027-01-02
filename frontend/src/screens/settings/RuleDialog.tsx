@@ -113,7 +113,8 @@ export function RuleDialog({ rule, categories, onClose }: Props) {
           error={errors.category_id}
           options={[
             { value: '', label: 'Choose one' },
-            ...categoryOptions(categories),
+            // A rule can't know which invoices a VAT payment is for.
+            ...categoryOptions(categories.filter(({ is_vat }) => !is_vat)),
           ]}
         />
         <SelectField

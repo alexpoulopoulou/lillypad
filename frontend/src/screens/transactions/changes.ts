@@ -1,6 +1,7 @@
 import type { Schema } from '../../api/types.ts'
 
-type Change = Schema<'TransactionChange'>
+/** VAT has its own rules. See `useVat`. */
+type Change = Omit<Schema<'TransactionChange'>, 'vat_amount' | 'pays_vat_of'>
 
 /**
  * Returns only the values that differ. The backend remembers every field that

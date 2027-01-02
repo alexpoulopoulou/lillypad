@@ -68,6 +68,8 @@ def test_item(user: TestClient, account: Account, food: Category) -> None:
         "is_transfer": False,
         "is_tax_payment": False,
         "is_manual": False,
+        "vat": None,
+        "pays_vat_of": [],
     }
 
 

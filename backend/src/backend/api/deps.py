@@ -22,6 +22,7 @@ from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.bank_session import BankSessionRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.category_group import CategoryGroupRepository
+from backend.repositories.invoice_vat import InvoiceVatRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.sync_lock import SyncLock
@@ -41,6 +42,7 @@ from backend.services.rule import RuleService
 from backend.services.settings import SettingsService
 from backend.services.transaction import TransactionService
 from backend.services.transfer import TransferService
+from backend.services.vat import VatService
 
 # A value that breaks a rule gets the same status as one of the wrong type.
 error_statuses: ErrorStatuses = {AccountNotAllowedError: 403, ValidationError: 422}
@@ -198,13 +200,29 @@ def get_balance_service(
 BalanceServiceDep = Annotated[BalanceService, Depends(get_balance_service)]
 
 
-def get_transaction_service(session: SessionDep) -> TransactionService:
+def get_vat_service(session: SessionDep) -> VatService:
+    """Build the service of the VAT of invoices."""
+    return VatService(
+        InvoiceVatRepository(session),
+        TransactionRepository(session),
+        CategoryRepository(session),
+        CategoryGroupRepository(session),
+    )
+
+
+VatServiceDep = Annotated[VatService, Depends(get_vat_service)]
+
+
+def get_transaction_service(
+    session: SessionDep, vat: VatServiceDep
+) -> TransactionService:
     """Build the service of the transactions."""
     return TransactionService(
         session,
         TransactionRepository(session),
         CategoryRepository(session),
         AccountRepository(session),
+        vat,
     )
 
 
@@ -221,6 +239,7 @@ def get_category_service(
         CategoryGroupRepository(session),
         TransactionRepository(session),
         RuleRepository(session),
+        InvoiceVatRepository(session),
         settings,
     )
 

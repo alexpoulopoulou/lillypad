@@ -59,6 +59,7 @@ class CategoryItem(Schema):
     Attributes:
         budgets: What is planned, oldest first. The months before the first one
             have its amount too. Empty for income.
+        is_vat: If it holds the VAT of invoices. At most one expense does.
     """
 
     id: UUID
@@ -69,3 +70,4 @@ class CategoryItem(Schema):
     budgets: list[BudgetItem]
     is_taxable: bool
     income_source: IncomeSource | None
+    is_vat: bool

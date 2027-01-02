@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import {
   balances,
   categories,
+  invoice,
   transaction,
   transactions,
 } from '../test/answers.ts'
@@ -68,6 +69,19 @@ test('marks transfers, tax payments and manual entries', async () => {
   expect(manual).toHaveTextContent(
     /^No description Added by hand\+5.00\s€10 Dec 2026UncategorisedCash$/,
   )
+})
+
+test('shows the VAT of an income', async () => {
+  const vat = { amount: 24000, payment_id: 'x', paid_amount: 14999 }
+  answer('get', URL, {
+    items: [invoice, { ...invoice, id: '2', vat }],
+    total: 2,
+  })
+  renderApp(<Transactions />)
+
+  const [unpaid, paid] = await screen.findAllByRole('listitem')
+  expect(unpaid).toHaveTextContent(/VAT 240.00\s€\+/)
+  expect(paid).toHaveTextContent(/VAT 149.99\s€ paid\+/)
 })
 
 test('says when there are none', async () => {

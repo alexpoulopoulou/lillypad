@@ -52,6 +52,8 @@ def test_add(user: TestClient, session: Session, food: Category) -> None:
         "is_transfer": False,
         "is_tax_payment": False,
         "is_manual": True,
+        "vat": None,
+        "pays_vat_of": [],
     }
     assert user.get(URL).json()["items"] == [body]
     saved = session.scalars(select(Transaction)).one()

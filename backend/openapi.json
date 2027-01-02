@@ -517,6 +517,61 @@
         }
       }
     },
+    "/api/v1/transactions/unpaid-vat": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List Unpaid Vat",
+        "description": "Return the income with VAT to pay, newest first.\n\nWith a payment, the income that it covers is there too.",
+        "operationId": "list_unpaid_vat_api_v1_transactions_unpaid_vat_get",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionItem"
+                  },
+                  "title": "Response List Unpaid Vat Api V1 Transactions Unpaid Vat Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/transactions/{transaction_id}": {
       "patch": {
         "tags": [
@@ -2214,6 +2269,10 @@
                 "type": "null"
               }
             ]
+          },
+          "is_vat": {
+            "type": "boolean",
+            "title": "Is Vat"
           }
         },
         "type": "object",
@@ -2225,10 +2284,11 @@
           "default_scope",
           "budgets",
           "is_taxable",
-          "income_source"
+          "income_source",
+          "is_vat"
         ],
         "title": "CategoryItem",
-        "description": "A category.\n\nAttributes:\n    budgets: What is planned, oldest first. The months before the first one\n        have its amount too. Empty for income."
+        "description": "A category.\n\nAttributes:\n    budgets: What is planned, oldest first. The months before the first one\n        have its amount too. Empty for income.\n    is_vat: If it holds the VAT of invoices. At most one expense does."
       },
       "CategorySpending": {
         "properties": {
@@ -2539,6 +2599,31 @@
       },
       "NewTransaction": {
         "properties": {
+          "vat_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pays_vat_of": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pays Vat Of"
+          },
           "booking_date": {
             "$ref": "#/components/schemas/AppDate"
           },
@@ -3099,6 +3184,10 @@
             "type": "integer",
             "title": "Set Aside"
           },
+          "vat": {
+            "type": "integer",
+            "title": "Vat"
+          },
           "yours_to_use": {
             "type": "integer",
             "title": "Yours To Use"
@@ -3107,13 +3196,39 @@
         "type": "object",
         "required": [
           "set_aside",
+          "vat",
           "yours_to_use"
         ],
         "title": "TaxShare",
-        "description": "The total balance, split into the part for tax and the rest."
+        "description": "The total balance, split into the parts for tax and VAT, and the rest."
       },
       "TransactionChange": {
         "properties": {
+          "vat_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pays_vat_of": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pays Vat Of"
+          },
           "booking_date": {
             "anyOf": [
               {
@@ -3298,6 +3413,24 @@
           "is_manual": {
             "type": "boolean",
             "title": "Is Manual"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VatInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pays_vat_of": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Pays Vat Of"
           }
         },
         "type": "object",
@@ -3314,10 +3447,12 @@
           "note",
           "is_transfer",
           "is_tax_payment",
-          "is_manual"
+          "is_manual",
+          "vat",
+          "pays_vat_of"
         ],
         "title": "TransactionItem",
-        "description": "A transaction. The amount is below zero if the money went out."
+        "description": "A transaction. The amount is below zero if the money went out.\n\nAttributes:\n    pays_vat_of: The income whose VAT this paid. Then it doesn't count as an\n        expense itself, because that VAT already does."
       },
       "TransactionPage": {
         "properties": {
@@ -3356,6 +3491,45 @@
         ],
         "title": "TransactionToRemember",
         "description": "The transaction whose category similar ones should get."
+      },
+      "VatInfo": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "payment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Id"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "payment_id",
+          "paid_amount"
+        ],
+        "title": "VatInfo",
+        "description": "The VAT inside an income.\n\nAttributes:\n    paid_amount: What was paid of it. `None` until there is a payment."
       },
       "WealthMonth": {
         "properties": {

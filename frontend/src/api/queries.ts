@@ -77,6 +77,19 @@ export const inboxQuery = queryOptions({
     ),
 })
 
+/** The income with VAT to pay, and what the payment already covers. */
+export const unpaidVatQuery = (payment_id?: string) =>
+  queryOptions({
+    queryKey: ['transactions', 'unpaid-vat', payment_id],
+    queryFn: ({ signal }) =>
+      load(
+        api.GET('/api/v1/transactions/unpaid-vat', {
+          params: { query: { payment_id } },
+          signal,
+        }),
+      ),
+  })
+
 /** How many transactions match the filters. */
 export const countQuery = (filters: Filters) =>
   queryOptions({

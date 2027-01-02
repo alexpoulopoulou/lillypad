@@ -6,7 +6,7 @@ import styles from './TotalCard.module.css'
 
 type Props = { balances: Schema<'BalancesOverview'> }
 
-/** All the money, and how much of it is for tax. */
+/** All the money, and how much of it is for tax and VAT. */
 export function TotalCard({ balances: { total, tax } }: Props) {
   return (
     <Card title="Total balance">
@@ -17,6 +17,12 @@ export function TotalCard({ balances: { total, tax } }: Props) {
             <dt>Set aside for tax</dt>
             <dd>{formatEuro(tax.set_aside)}</dd>
           </div>
+          {tax.vat > 0 && (
+            <div>
+              <dt>Set aside for VAT</dt>
+              <dd>{formatEuro(tax.vat)}</dd>
+            </div>
+          )}
           <div>
             <dt>Yours to use</dt>
             <dd>{formatEuro(tax.yours_to_use)}</dd>

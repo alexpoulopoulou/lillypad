@@ -14,6 +14,8 @@ import { ManualFields } from './ManualFields.tsx'
 import styles from './AddTransaction.module.css'
 import type { Names } from './names.ts'
 import { scopes } from './scopes.ts'
+import { useVat } from './useVat.ts'
+import { VatFields } from './VatFields.tsx'
 
 type Props = { names: Names; onClose: () => void }
 
@@ -33,6 +35,14 @@ export function AddTransaction({ names, onClose }: Props) {
   // Nothing else tells the scope of cash without a category, and most is private.
   const hasOwnScope = Boolean(accountId || category?.default_scope)
   const scope = chosenScope || (hasOwnScope ? '' : 'private')
+  const amount =
+    values.amount === null ? null : toSigned(values.amount, values.direction)
+  const vat = useVat({
+    booking_date: values.booking_date,
+    amount,
+    category,
+    isOther: false,
+  })
   const add = useMutation({
     mutationFn: (body: Schema<'NewTransaction'>) =>
       load(api.POST('/api/v1/transactions', { body })),
@@ -42,17 +52,18 @@ export function AddTransaction({ names, onClose }: Props) {
 
   const submit = () => {
     // The field already says that the text isn't an amount.
-    if (values.amount === null) return
+    if (amount === null || !vat.isReady) return
     // What isn't chosen isn't sent. Sending "no category" would mean that it
     // should never get one, also not from a rule.
     add.mutate({
       booking_date: values.booking_date,
-      amount: toSigned(values.amount, values.direction),
+      amount,
       description: values.description,
       counterparty: values.counterparty || undefined,
       category_id: categoryId || undefined,
       account_id: accountId || undefined,
       scope: scopes.find(({ value }) => value === scope)?.value,
+      ...vat.changes,
     } as Schema<'NewTransaction'>)
   }
 
@@ -82,6 +93,7 @@ export function AddTransaction({ names, onClose }: Props) {
             ...categoryOptions(names.categories),
           ]}
         />
+        <VatFields vat={vat} amount={amount} error={errors.vat_amount} />
         <SelectField
           label="Account"
           value={accountId}

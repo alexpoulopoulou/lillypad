@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import joinedload
 
-from backend.models import Account, Category, Scope, Transaction
+from backend.models import Account, Category, InvoiceVat, Scope, Transaction
 from backend.models.transaction_schemas import TransactionFilter
 from backend.repositories.base import BaseRepository
 
@@ -59,7 +59,16 @@ class TransactionRepository(BaseRepository[Transaction]):
         if filters.account_id is not None:
             conditions.append(Transaction.account_id == filters.account_id)
         if filters.category_id is not None:
-            conditions.append(Transaction.category_id == filters.category_id)
+            # The VAT of an invoice counts in a category of its own.
+            with_vat = select(InvoiceVat.transaction_id).where(
+                InvoiceVat.category_id == filters.category_id
+            )
+            conditions.append(
+                or_(
+                    Transaction.category_id == filters.category_id,
+                    Transaction.id.in_(with_vat),
+                )
+            )
         if filters.scope is not None:
             conditions.append(Transaction.scope == filters.scope)
         if filters.uncategorised:

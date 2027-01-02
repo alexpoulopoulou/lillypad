@@ -17,17 +17,19 @@ class TaxSplit:
 
     Attributes:
         set_aside: The part for tax, in cents. Never below zero.
-        yours_to_use: The rest. Below zero if the accounts hold less than the tax.
+        vat: The part for VAT of invoices that is not paid yet, in cents.
+        yours_to_use: The rest. Below zero if the accounts hold less than both.
     """
 
     set_aside: int
+    vat: int
     yours_to_use: int
 
 
 def split_for_tax(
     total_balance: int, transactions: Iterable[Transaction], settings: AppSettings
 ) -> TaxSplit:
-    """Split the total balance into the part for tax and the rest.
+    """Split the total balance into the parts for tax and VAT, and the rest.
 
     The part for tax is the provision on all taxable income since tracking
     began, minus the tax payments. Money back from the tax office lowers the
@@ -41,7 +43,12 @@ def split_for_tax(
     items = list(transactions)
     paid = -sum(item.amount for item in only(Kind.TAX_PAYMENT, items))
     set_aside = max(0, tax_provision(items, settings).total - paid)
-    return TaxSplit(set_aside, total_balance - set_aside)
+    vat = sum(
+        item.vat.amount
+        for item in only(Kind.INCOME, items)
+        if item.vat is not None and item.vat.payment_id is None
+    )
+    return TaxSplit(set_aside, vat, total_balance - set_aside - vat)
 
 
 def tax_provision(
@@ -50,13 +57,14 @@ def tax_provision(
     """Return the tax to set aside, for the scope that received the income.
 
     It is taxable income × tax rate × (1 + prepayment rate). Only categories
-    marked taxable count, so uncategorised income doesn't.
+    marked taxable count, so uncategorised income doesn't. VAT is not income, so
+    it is taken off first.
 
     Each scope is rounded once, on its whole income, to the nearest cent. Half a
     cent is rounded up.
     """
     taxable = ScopedAmount.sum(
-        (item.scope, item.amount)
+        (item.scope, item.amount - (item.vat.amount if item.vat else 0))
         for item in only(Kind.INCOME, transactions)
         if item.category is not None and item.category.is_taxable
     )
