@@ -11,7 +11,7 @@ from backend.exceptions import (
     CategoryNotFoundError,
     VatCategoryInUseError,
 )
-from backend.models.category_schemas import CategoryInput, CategoryItem
+from backend.models.category_schemas import CategoryInput, CategoryItem, PlannedVat
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -26,6 +26,15 @@ error_statuses: ErrorStatuses = {
 def list_categories(service: CategoryServiceDep) -> list[CategoryItem]:
     """Return every category by name."""
     return service.list_all()
+
+
+@router.get("/planned-vat")
+def list_planned_vat(service: CategoryServiceDep) -> list[PlannedVat]:
+    """Return the VAT of the invoices of each month.
+
+    It is planned on top of the budget of its category.
+    """
+    return service.list_planned_vat()
 
 
 @router.post("", status_code=201)

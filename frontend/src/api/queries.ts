@@ -41,6 +41,13 @@ export const categoriesQuery = queryOptions({
   queryFn: ({ signal }) => load(api.GET('/api/v1/categories', { signal })),
 })
 
+/** The VAT of the invoices of each month, which is planned too. */
+export const plannedVatQuery = queryOptions({
+  queryKey: ['categories', 'planned-vat'],
+  queryFn: ({ signal }) =>
+    load(api.GET('/api/v1/categories/planned-vat', { signal })),
+})
+
 /** The broad names that expense categories are under. */
 export const groupsQuery = queryOptions({
   queryKey: ['category-groups'],

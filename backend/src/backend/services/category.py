@@ -1,5 +1,6 @@
 """Manages the categories."""
 
+from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import date
@@ -14,13 +15,20 @@ from backend.exceptions import (
     ValidationError,
     VatCategoryInUseError,
 )
-from backend.models import Category, CategoryData, CategoryType, MonthBudget
-from backend.models.category_schemas import CategoryItem
+from backend.models import (
+    Category,
+    CategoryData,
+    CategoryType,
+    MonthBudget,
+    Transaction,
+)
+from backend.models.category_schemas import CategoryItem, PlannedVat
 from backend.repositories.category import CategoryRepository
 from backend.repositories.category_group import CategoryGroupRepository
 from backend.repositories.invoice_vat import InvoiceVatRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.metrics.budget import planned_vat
 from backend.services.metrics.months import Month
 from backend.services.settings import SettingsService
 
@@ -58,6 +66,19 @@ class CategoryService:
         """Return every category by name."""
         return [
             CategoryItem.model_validate(item) for item in self.repository.list_all()
+        ]
+
+    def list_planned_vat(self) -> list[PlannedVat]:
+        """Return the VAT of the invoices of each month, oldest month first."""
+        start_day = self.settings.get().month_start_day
+        invoices: defaultdict[date, list[Transaction]] = defaultdict(list)
+        for item in self.vats.list_all_invoices():
+            month = Month.containing(item.booking_date, start_day).calendar_month
+            invoices[month].append(item)
+        return [
+            PlannedVat(category_id=category_id, month=month, amount=amount)
+            for month, items in sorted(invoices.items())
+            for category_id, amount in planned_vat(items).items()
         ]
 
     def add(self, data: CategoryData, today: date) -> CategoryItem:

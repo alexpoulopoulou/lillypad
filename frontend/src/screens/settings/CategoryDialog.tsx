@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, load } from '../../api/client.ts'
-import { groupsQuery } from '../../api/queries.ts'
+import { groupsQuery, plannedVatQuery } from '../../api/queries.ts'
 import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { AmountField } from '../../components/AmountField.tsx'
@@ -14,7 +14,7 @@ import {
 } from '../../components/Fields.tsx'
 import { Notice } from '../../components/Notice.tsx'
 import { Form } from '../../components/Form.tsx'
-import type { Cents } from '../../format/money.ts'
+import { type Cents, formatEuro } from '../../format/money.ts'
 import { scopes } from '../transactions/scopes.ts'
 import {
   type BudgetMonth,
@@ -22,6 +22,7 @@ import {
   isCopied,
   nameOfMonth,
   shiftMonth,
+  vatIn,
 } from './budgets.ts'
 import styles from './CategoryDialog.module.css'
 import { DeleteCategory } from './DeleteCategory.tsx'
@@ -67,6 +68,8 @@ export function CategoryDialog({
   const group = category ? category.group : initialGroup
   // Until they are here, the one that it has is the only choice.
   const { data: groups = group ? [group] : [] } = useQuery(groupsQuery)
+  const isVat = category?.is_vat ?? false
+  const { data: vat } = useQuery({ ...plannedVatQuery, enabled: isVat })
   const [values, setValues] = useState<Values>({
     name: category?.name ?? '',
     type: category?.type ?? initialType,
@@ -250,7 +253,14 @@ export function CategoryDialog({
                 onChange={(monthly_budget) => change({ monthly_budget })}
                 error={errors.monthly_budget}
               />
-              {isVariable && (
+              {isVat && category && vat && (
+                <p className={styles.hint}>
+                  Your invoices of {nameOfMonth(values.budget_month)} add{' '}
+                  {formatEuro(vatIn(vat, category.id, values.budget_month))} of
+                  VAT to this, so it can stay at 0 €.
+                </p>
+              )}
+              {isVariable && !isVat && (
                 <p className={styles.hint}>
                   {isCopied(budgets, values.budget_month) &&
                     `Same as ${nameOfMonth(shiftMonth(values.budget_month, -1))} so far. `}

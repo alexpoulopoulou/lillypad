@@ -1,12 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { categories, settings } from '../../test/answers.ts'
+import { categories, settings, vatCategory } from '../../test/answers.ts'
 import { answer } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { Budget } from './Budget.tsx'
 
 const URL = '/api/v1/categories'
 const GROUPS = '/api/v1/category-groups'
+const PLANNED_VAT = '/api/v1/categories/planned-vat'
 const home = { id: '00000000-0000-4000-8000-000000000031', name: 'Home' }
 
 // It is still December when the months start on the 10th.
@@ -14,6 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T10:00:00Z') })
   answer('get', '/api/v1/settings', { ...settings, month_start_day: 10 })
   answer('get', GROUPS, [home])
+  answer('get', PLANNED_VAT, [])
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -182,4 +184,26 @@ test('can keep a category', async () => {
   click('Keep it')
 
   expect(screen.getByLabelText('Name')).toHaveValue('Books')
+})
+
+test('adds the VAT of the invoices of the month', async () => {
+  const vat = { ...vatCategory, budgets: [{ month: '2000-01-01', amount: 0 }] }
+  const category_id = vat.id
+  answer('get', URL, [categories[1], vat])
+  answer('get', PLANNED_VAT, [
+    { category_id, month: '2026-11-01', amount: 9900 },
+    { category_id, month: '2026-12-01', amount: 24000 },
+  ])
+  renderApp(<Budget />)
+
+  const row = await screen.findByRole('button', { name: /^VAT/ })
+  expect(row).toHaveTextContent(/^VAT Worked out from your invoices240\s€$/)
+  expect(screen.getByText(/^You plan to spend/)).toHaveTextContent(/940\s€ in/)
+
+  fireEvent.click(row)
+  const dialog = screen.getByRole('dialog')
+  expect(screen.getByLabelText('Budget for this month, in €')).toHaveValue('0')
+  expect(dialog).toHaveTextContent(/of December 2026 add 240\s€ of VAT/)
+  type('Month', '2026-11-01')
+  expect(dialog).toHaveTextContent(/of November 2026 add 99\s€ of VAT/)
 })

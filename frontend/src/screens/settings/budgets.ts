@@ -43,3 +43,15 @@ export function isCopied(budgets: Budgets, month: BudgetMonth): boolean {
     !budgets.some((budget) => budget.month === month)
   )
 }
+
+/** The VAT of the invoices of a month, which is planned on top of the budget. */
+export function vatIn(
+  planned: readonly Schema<'PlannedVat'>[],
+  categoryId: string,
+  month: BudgetMonth,
+): Cents {
+  const found = planned.find(
+    (item) => item.category_id === categoryId && item.month === month,
+  )
+  return found?.amount ?? 0
+}

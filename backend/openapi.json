@@ -737,6 +737,42 @@
         }
       }
     },
+    "/api/v1/categories/planned-vat": {
+      "get": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "List Planned Vat",
+        "description": "Return the VAT of the invoices of each month.\n\nIt is planned on top of the budget of its category.",
+        "operationId": "list_planned_vat_api_v1_categories_planned_vat_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedVat"
+                  },
+                  "type": "array",
+                  "title": "Response List Planned Vat Api V1 Categories Planned Vat Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories/{category_id}": {
       "put": {
         "tags": [
@@ -2831,6 +2867,32 @@
         ],
         "title": "PeriodPreset",
         "description": "The periods that the user can choose without giving dates."
+      },
+      "PlannedVat": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "month",
+          "amount"
+        ],
+        "title": "PlannedVat",
+        "description": "The VAT of the invoices of a month, which is planned on top of the budget.\n\nAttributes:\n    month: The first day of the calendar month that names the month."
       },
       "PreviousScope": {
         "properties": {

@@ -259,6 +259,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories/planned-vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Planned Vat
+         * @description Return the VAT of the invoices of each month.
+         *
+         *     It is planned on top of the budget of its category.
+         */
+        get: operations["list_planned_vat_api_v1_categories_planned_vat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories/{category_id}": {
         parameters: {
             query?: never;
@@ -1166,6 +1188,27 @@ export interface components {
          */
         PeriodPreset: "this_month" | "last_month" | "year_to_date";
         /**
+         * PlannedVat
+         * @description The VAT of the invoices of a month, which is planned on top of the budget.
+         *
+         *     Attributes:
+         *         month: The first day of the calendar month that names the month.
+         */
+        PlannedVat: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Amount */
+            amount: number;
+        };
+        /**
          * PreviousScope
          * @description The scope of a transaction before a rule gave it a category.
          */
@@ -1903,6 +1946,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_planned_vat_api_v1_categories_planned_vat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedVat"][];
                 };
             };
             /** @description Error */

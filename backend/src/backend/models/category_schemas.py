@@ -71,3 +71,15 @@ class CategoryItem(Schema):
     is_taxable: bool
     income_source: IncomeSource | None
     is_vat: bool
+
+
+class PlannedVat(Schema):
+    """The VAT of the invoices of a month, which is planned on top of the budget.
+
+    Attributes:
+        month: The first day of the calendar month that names the month.
+    """
+
+    category_id: UUID
+    month: date
+    amount: int

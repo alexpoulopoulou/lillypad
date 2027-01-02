@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import or_, select
+from sqlalchemy.orm import joinedload
 
 from backend.models import InvoiceVat, Transaction
 from backend.repositories.base import BaseRepository
@@ -20,6 +21,15 @@ class InvoiceVatRepository(BaseRepository[InvoiceVat]):
             select(InvoiceVat)
             .where(InvoiceVat.payment_id == payment_id)
             .order_by(InvoiceVat.transaction_id)
+        )
+        return self.session.scalars(statement).all()
+
+    def list_all_invoices(self) -> Sequence[Transaction]:
+        """Return every income with VAT, with its category."""
+        statement = (
+            select(Transaction)
+            .join(InvoiceVat, InvoiceVat.transaction_id == Transaction.id)
+            .options(joinedload(Transaction.category))
         )
         return self.session.scalars(statement).all()
 

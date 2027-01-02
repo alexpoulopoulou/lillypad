@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { categoriesQuery } from '../../api/queries.ts'
+import { categoriesQuery, plannedVatQuery } from '../../api/queries.ts'
 import type { Schema } from '../../api/types.ts'
 import { groupCategories } from '../../categories/groups.ts'
 import { Card } from '../../components/Card.tsx'
@@ -14,6 +14,7 @@ import {
   isCopied,
   nameOfMonth,
   shiftMonth,
+  vatIn,
 } from './budgets.ts'
 import { CategoryDialog } from './CategoryDialog.tsx'
 import { CategoryRow } from './CategoryRow.tsx'
@@ -25,21 +26,29 @@ type Category = Schema<'CategoryItem'>
 
 /** What is planned for each expense category in the running month. */
 export function Budget() {
+  const vat = useQuery(plannedVatQuery)
   return (
     <SettingsPage title="Budget">
-      <Loaded query={useMonth()}>{(month) => <Budgets month={month} />}</Loaded>
+      <Loaded query={useMonth()}>
+        {(month) => (
+          <Loaded query={vat}>
+            {(vat) => <Budgets month={month} vat={vat} />}
+          </Loaded>
+        )}
+      </Loaded>
     </SettingsPage>
   )
 }
 
-function Budgets({ month }: { month: BudgetMonth }) {
+type Props = { month: BudgetMonth; vat: readonly Schema<'PlannedVat'>[] }
+
+function Budgets({ month, vat }: Props) {
   const query = useQuery(categoriesQuery)
   const [opened, setOpened] = useState<Category | null>(null)
+  const planned = ({ id, budgets }: Category): Cents =>
+    (budgetIn(budgets, month) ?? 0) + vatIn(vat, id, month)
   const sum = (categories: readonly Category[]): Cents =>
-    categories.reduce(
-      (sum, { budgets }) => sum + (budgetIn(budgets, month) ?? 0),
-      0,
-    )
+    categories.reduce((sum, category) => sum + planned(category), 0)
 
   return (
     <>
@@ -73,10 +82,12 @@ function Budgets({ month }: { month: BudgetMonth }) {
                           details={[
                             // So it is clear which ones nobody looked at yet.
                             category.type === 'variable' &&
+                              !category.is_vat &&
                               isCopied(category.budgets, month) &&
                               `Same as ${nameOfMonth(shiftMonth(month, -1))}`,
+                            category.is_vat && 'Worked out from your invoices',
                           ]}
-                          amount={budgetIn(category.budgets, month)}
+                          amount={planned(category)}
                           onOpen={() => setOpened(category)}
                         />
                       </li>
