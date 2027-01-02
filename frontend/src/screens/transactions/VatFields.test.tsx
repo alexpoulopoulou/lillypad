@@ -111,7 +111,7 @@ test('a payment covers the invoices before it', async () => {
   expect(requests).toHaveLength(0)
   expect(screen.getByLabelText(/^Invoice 8/)).not.toBeChecked()
   expect(
-    screen.getByText(/149.99\s€ replaces the 240.00\s€/),
+    screen.getByText(/149.99\s€ counts .* 240.00\s€ is planned/),
   ).toBeInTheDocument()
   expect(screen.queryByLabelText(/^Remember/)).not.toBeInTheDocument()
 

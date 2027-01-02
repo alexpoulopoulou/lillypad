@@ -1,11 +1,13 @@
 """Budgets: what was planned, and what was spent."""
 
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
 from backend.models import Category, Transaction
 from backend.services.metrics.expenses import spending_by_category
+from backend.services.metrics.kinds import Kind, only
 from backend.services.metrics.months import Month
 
 
@@ -50,13 +52,18 @@ def budget_table(
     then a row for uncategorised expenses with nothing planned. So its total is
     always the spending of the period.
 
+    The VAT of the invoices of the period is planned too, on top of the budget.
+
     Args:
         categories: Every category.
         months: Every month that the period touches.
         transactions: The transactions of the period.
     """
     planned = planned_budgets(categories, months)
-    actual = spending_by_category(transactions)
+    items = list(transactions)
+    for category_id, amount in planned_vat(items).items():
+        planned[category_id] += amount
+    actual = spending_by_category(items)
     rows = [
         BudgetRow(
             planned[item.id],
@@ -73,6 +80,18 @@ def budget_table(
         planned=sum(row.planned for row in rows), actual=sum(row.actual for row in rows)
     )
     return BudgetTable(rows, total)
+
+
+def planned_vat(transactions: Iterable[Transaction]) -> dict[UUID, int]:
+    """Return the VAT of the invoices, by the ID of its category.
+
+    It stays planned after it is paid, to compare it with what was paid.
+    """
+    totals: defaultdict[UUID, int] = defaultdict(int)
+    for item in only(Kind.INCOME, transactions):
+        if item.vat is not None:
+            totals[item.vat.category_id] += item.vat.amount
+    return dict(totals)
 
 
 def planned_budgets(

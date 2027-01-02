@@ -85,24 +85,35 @@ def overview(user: TestClient, day: date) -> dict[str, Any]:
     return body
 
 
-def test_vat_is_a_business_expense_until_the_payment_replaces_it(
+def vat_row(overview: dict[str, Any]) -> dict[str, Any]:
+    rows = overview["budget"]["categories"]
+    return next(dict(row) for row in rows if row["name"] == "VAT")
+
+
+def test_vat_is_planned_and_only_the_payment_is_spent(
     user: TestClient, invoice: Transaction, payment: Transaction
 ) -> None:
     body = change(user, invoice, vat_amount=240_00)
     assert body["vat"] == {"amount": 240_00, "payment_id": None, "paid_amount": None}
 
     january = overview(user, IN_JANUARY)
-    assert january["expenses"] == {"total": 240_00, "business": 240_00, "private": 0}
-    [row] = [row for row in january["budget"]["categories"] if row["name"] == "VAT"]
-    assert (row["group"], row["actual"]) == ("Business", 240_00)
-    assert january["savings_before_tax"]["total"] == 1_000_00
+    assert january["expenses"]["total"] == 0
+    row = vat_row(january)
+    assert (row["group"], row["planned"], row["actual"]) == ("Business", 240_00, 0)
+    assert row["has_spending"]
+    assert january["budget"]["total"]["planned"] == 240_00
     # 30.8% of the income without its VAT.
-    assert january["savings"]["total"] == 692_00
+    assert january["savings"]["total"] == 1_240_00 - 308_00
 
     assert pay(user, payment, invoice)["pays_vat_of"] == [str(invoice.id)]
 
-    assert overview(user, IN_JANUARY)["expenses"]["total"] == 149_99
-    assert overview(user, IN_FEBRUARY)["expenses"]["total"] == 0
+    january = overview(user, IN_JANUARY)
+    assert january["expenses"] == {"total": 149_99, "business": 149_99, "private": 0}
+    row = vat_row(january)
+    assert (row["planned"], row["actual"]) == (240_00, 149_99)
+    february = overview(user, IN_FEBRUARY)
+    assert february["expenses"]["total"] == 0
+    assert (vat_row(february)["planned"], vat_row(february)["actual"]) == (0, 0)
     assert find(user, invoice)["vat"] == {
         "amount": 240_00,
         "payment_id": str(payment.id),
