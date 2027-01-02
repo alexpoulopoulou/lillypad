@@ -39,8 +39,25 @@ class TransactionFilter(Schema):
         return self
 
 
+class VatInfo(Schema):
+    """The VAT inside an income.
+
+    Attributes:
+        paid_amount: What was paid of it. `None` until there is a payment.
+    """
+
+    amount: int
+    payment_id: UUID | None
+    paid_amount: int | None
+
+
 class TransactionItem(Schema):
-    """A transaction. The amount is below zero if the money went out."""
+    """A transaction. The amount is below zero if the money went out.
+
+    Attributes:
+        pays_vat_of: The income whose VAT this paid. Then it doesn't count as an
+            expense itself, because that VAT already does.
+    """
 
     id: UUID
     booking_date: date
@@ -55,6 +72,8 @@ class TransactionItem(Schema):
     is_transfer: bool
     is_tax_payment: bool
     is_manual: bool
+    vat: VatInfo | None
+    pays_vat_of: list[UUID]
 
 
 class TransactionPage(Schema):
@@ -64,7 +83,19 @@ class TransactionPage(Schema):
     total: int
 
 
-class TransactionChange(Schema):
+class VatChange(Schema):
+    """The VAT of a transaction. Without a value, it stays as it is.
+
+    Attributes:
+        vat_amount: The VAT inside freelance income. `None` removes it.
+        pays_vat_of: The income whose VAT this expense pays.
+    """
+
+    vat_amount: Amount | None = None
+    pays_vat_of: list[UUID] | None = None
+
+
+class TransactionChange(VatChange):
     """The fields to change. A field that is not in the request stays as it is.
 
     Attributes:
@@ -74,7 +105,12 @@ class TransactionChange(Schema):
     """
 
     model_config = ConfigDict(extra="forbid")
-    can_be_empty: ClassVar[set[str]] = {"category_id", "note", "counterparty"}
+    can_be_empty: ClassVar[set[str]] = {
+        "category_id",
+        "note",
+        "counterparty",
+        "vat_amount",
+    }
     bank_fields: ClassVar[set[str]] = {
         "booking_date",
         "amount",
@@ -100,7 +136,7 @@ class TransactionChange(Schema):
         return self
 
 
-class NewTransaction(Schema):
+class NewTransaction(VatChange):
     """A manual entry, for cash or anything that the banks don't report.
 
     Attributes:

@@ -93,7 +93,7 @@ def test_tax_split_adds_up_to_the_total(user: TestClient, session: Session) -> N
     body = user.get(URL).json()
 
     # 30.8% of the salary, minus the payment.
-    assert body["tax"] == {"set_aside": 208_00, "yours_to_use": 192_00}
+    assert body["tax"] == {"set_aside": 208_00, "vat": 0, "yours_to_use": 192_00}
     assert sum(body["tax"].values()) == body["total"]
 
 

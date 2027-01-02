@@ -8,13 +8,14 @@ type Props = { transaction: Schema<'TransactionItem'>; names: Names }
 
 /** One transaction: a card on a phone, and a row with columns elsewhere. */
 export function TransactionRow({ transaction, names }: Props) {
-  const { amount, is_transfer, is_tax_payment, is_manual } = transaction
+  const { amount, is_transfer, is_tax_payment, is_manual, vat } = transaction
   const [main, rest] = describe(transaction)
   const marks = [
     is_transfer && 'Transfer',
     is_tax_payment && 'Tax payment',
+    vat && describeVat(vat),
     is_manual && 'Added by hand',
-  ].filter((mark) => mark !== false)
+  ].filter((mark) => typeof mark === 'string')
   const hasCategory = transaction.category_id !== null
   // These two don't need a category, so there is nothing to say without one.
   const needsCategory = !is_transfer && !is_tax_payment
@@ -51,4 +52,9 @@ export function TransactionRow({ transaction, names }: Props) {
       </span>
     </span>
   )
+}
+
+function describeVat({ amount, paid_amount }: Schema<'VatInfo'>): string {
+  const counted = formatEuro(paid_amount ?? amount, { alwaysShowCents: true })
+  return `VAT ${counted}${paid_amount === null ? '' : ' paid'}`
 }

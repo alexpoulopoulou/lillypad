@@ -17,6 +17,7 @@ from backend.models.account import Scope
 from backend.models.base import Base
 from backend.models.category import Category
 from backend.models.fields import Cents
+from backend.models.invoice_vat import InvoiceVat
 from backend.models.mixins import PrimaryKeyMixin
 
 
@@ -39,6 +40,8 @@ class Transaction(PrimaryKeyMixin, Base):
         is_manual: If the transaction was added by hand.
         hand_set_fields: The names of the fields that were set by hand. Rules,
             transfer detection and syncs must not change them.
+        vat: The VAT inside the income, if there is any.
+        covered_vat: The VAT of invoices that this payment covers.
     """
 
     __tablename__ = "transaction"
@@ -81,3 +84,16 @@ class Transaction(PrimaryKeyMixin, Base):
     )
 
     category: Mapped[Category | None] = relationship(lazy="raise")
+    vat: Mapped[InvoiceVat | None] = relationship(
+        foreign_keys=InvoiceVat.transaction_id,
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    covered_vat: Mapped[list[InvoiceVat]] = relationship(
+        foreign_keys=InvoiceVat.payment_id, viewonly=True, lazy="selectin"
+    )
+
+    @property
+    def pays_vat_of(self) -> list[UUID]:
+        """Return the IDs of the invoices whose VAT this paid."""
+        return [vat.transaction_id for vat in self.covered_vat]

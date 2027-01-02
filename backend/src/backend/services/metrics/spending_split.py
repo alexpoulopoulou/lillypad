@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from backend.models import Transaction
-from backend.services.metrics.expenses import spending_by_category
+from backend.services.metrics.expenses import expenses_of, spending_by_category
 from backend.services.metrics.series import (
     SpendingType,
     spending_by_type,
@@ -45,7 +45,7 @@ def split_spending(
     amounts = spending_by_category(transactions)
     categories = {
         item.category.id: (item.category.name, spending_type_of(item))
-        for item in transactions
+        for item in expenses_of(transactions)
         if item.category is not None
     }
     largest: dict[SpendingType, list[CategoryAmount]] = {

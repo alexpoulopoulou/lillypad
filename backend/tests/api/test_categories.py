@@ -36,6 +36,7 @@ FOOD_ITEM = {
     "budgets": [{"month": "2026-03-01", "amount": 100_00}],
     "is_taxable": False,
     "income_source": None,
+    "is_vat": False,
 }
 
 

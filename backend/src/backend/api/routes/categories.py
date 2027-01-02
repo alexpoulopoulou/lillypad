@@ -6,7 +6,11 @@ from fastapi import APIRouter
 
 from backend.api.deps import CategoryServiceDep, TodayDep
 from backend.api.errors import ErrorStatuses
-from backend.exceptions import CategoryNameTakenError, CategoryNotFoundError
+from backend.exceptions import (
+    CategoryNameTakenError,
+    CategoryNotFoundError,
+    VatCategoryInUseError,
+)
 from backend.models.category_schemas import CategoryInput, CategoryItem
 
 router = APIRouter(prefix="/categories", tags=["categories"])
@@ -14,6 +18,7 @@ router = APIRouter(prefix="/categories", tags=["categories"])
 error_statuses: ErrorStatuses = {
     CategoryNotFoundError: 404,
     CategoryNameTakenError: 409,
+    VatCategoryInUseError: 409,
 }
 
 

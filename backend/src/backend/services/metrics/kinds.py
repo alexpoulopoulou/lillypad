@@ -11,6 +11,7 @@ class Kind(Enum):
 
     TRANSFER = auto()
     TAX_PAYMENT = auto()
+    VAT_PAYMENT = auto()
     INCOME = auto()
     EXPENSE = auto()
 
@@ -25,6 +26,9 @@ def kind_of(transaction: Transaction) -> Kind:
         return Kind.TRANSFER
     if transaction.is_tax_payment:
         return Kind.TAX_PAYMENT
+    if transaction.covered_vat:
+        # The VAT of those invoices is already an expense.
+        return Kind.VAT_PAYMENT
     if transaction.category is None:
         return Kind.INCOME if transaction.amount > 0 else Kind.EXPENSE
     if transaction.category.type is CategoryType.INCOME:

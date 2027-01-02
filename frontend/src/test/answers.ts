@@ -153,7 +153,7 @@ export const insights: Schema<'Insights'> = {
 /** One healthy account, and one that was never synced. */
 export const balances: Schema<'BalancesOverview'> = {
   total: 500000,
-  tax: { set_aside: 120050, yours_to_use: 379950 },
+  tax: { set_aside: 120050, vat: 0, yours_to_use: 379950 },
   accounts: [
     {
       account_id: '00000000-0000-4000-8000-000000000011',
@@ -216,6 +216,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     budgets: [{ month: '2026-11-01', amount: 5000 }],
     is_taxable: false,
     income_source: null,
+    is_vat: false,
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
@@ -226,6 +227,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     budgets: [{ month: '2026-11-01', amount: 70000 }],
     is_taxable: false,
     income_source: null,
+    is_vat: false,
   },
   {
     id: '00000000-0000-4000-8000-000000000004',
@@ -236,6 +238,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     budgets: [],
     is_taxable: true,
     income_source: 'employer',
+    is_vat: false,
   },
 ]
 
@@ -254,6 +257,8 @@ export const transaction: Schema<'TransactionItem'> = {
   is_transfer: false,
   is_tax_payment: false,
   is_manual: false,
+  vat: null,
+  pays_vat_of: [],
 }
 
 export const transactions: Schema<'TransactionPage'> = {
@@ -282,4 +287,28 @@ export const memory: Schema<'RuleMemory'> & { undo: Schema<'RuleUndo'> } = {
       },
     ],
   },
+}
+
+export const freelance: Schema<'CategoryItem'> = {
+  ...categories[2],
+  id: '00000000-0000-4000-8000-000000000005',
+  name: 'Projects',
+  income_source: 'freelance',
+}
+
+export const vatCategory: Schema<'CategoryItem'> = {
+  ...categories[0],
+  id: '00000000-0000-4000-8000-000000000006',
+  name: 'VAT',
+  is_vat: true,
+}
+
+/** Freelance income with VAT that is not paid yet. */
+export const invoice: Schema<'TransactionItem'> = {
+  ...transaction,
+  id: '00000000-0000-4000-8000-000000000023',
+  amount: 124000,
+  description: 'Invoice 7',
+  category_id: freelance.id,
+  vat: { amount: 24000, payment_id: null, paid_amount: null },
 }

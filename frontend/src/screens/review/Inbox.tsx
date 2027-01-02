@@ -23,7 +23,10 @@ type Props = { page: Schema<'TransactionPage'>; names: Names }
 export function Inbox({ page, names }: Props) {
   const client = useQueryClient()
   const [skipped, setSkipped] = useState<readonly string[]>([])
-  const [opened, setOpened] = useState<Transaction | null>(null)
+  const [opened, setOpened] = useState<{
+    transaction: Transaction
+    categoryId?: string
+  } | null>(null)
   const remember = useRemember()
   // The next transaction starts with a tick again.
   const [forgetful, setForgetful] = useState<string | null>(null)
@@ -109,22 +112,29 @@ export function Inbox({ page, names }: Props) {
             <div key={group.name}>
               <p className={styles.group}>{group.name}</p>
               <div className={styles.choices}>
-                {group.categories.map(({ id, name }) => (
-                  <Button
-                    key={id}
-                    look="quiet"
-                    busy={
-                      choose.isPending && choose.variables.category_id === id
-                    }
-                    onClick={() => {
-                      // A second click would give the category to the next one.
-                      if (choose.isPending) return
-                      choose.mutate({ id: current.id, category_id: id })
-                    }}
-                  >
-                    {name}
-                  </Button>
-                ))}
+                {group.categories.map((category) => {
+                  const { id, name } = category
+                  return (
+                    <Button
+                      key={id}
+                      look="quiet"
+                      busy={
+                        choose.isPending && choose.variables.category_id === id
+                      }
+                      onClick={() => {
+                        // A second click would give the category to the next one.
+                        if (choose.isPending) return
+                        if (asksAboutVat(current, category)) {
+                          setOpened({ transaction: current, categoryId: id })
+                          return
+                        }
+                        choose.mutate({ id: current.id, category_id: id })
+                      }}
+                    >
+                      {name}
+                    </Button>
+                  )
+                })}
               </div>
             </div>
           ))}
@@ -144,14 +154,17 @@ export function Inbox({ page, names }: Props) {
           >
             Skip for now
           </button>
-          <button type="button" onClick={() => setOpened(current)}>
+          <button
+            type="button"
+            onClick={() => setOpened({ transaction: current })}
+          >
             It’s a transfer, a tax payment or something else
           </button>
         </div>
       </Card>
       {opened && (
         <TransactionDialog
-          transaction={opened}
+          {...opened}
           names={names}
           onClose={() => setOpened(null)}
         />
@@ -166,4 +179,12 @@ function groupsFor({ amount }: Transaction, categories: Names['categories']) {
   if (amount < 0) return groups
   const isIncome = ({ categories }: Group) => categories[0].type === 'income'
   return groups.toSorted((a, b) => Number(isIncome(b)) - Number(isIncome(a)))
+}
+
+/** Tells if the choice needs the form, because one click can't say enough. */
+function asksAboutVat(
+  { amount }: Transaction,
+  { income_source, is_vat }: Schema<'CategoryItem'>,
+): boolean {
+  return amount > 0 ? income_source === 'freelance' : is_vat
 }

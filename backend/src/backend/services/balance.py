@@ -1,7 +1,7 @@
 """Builds the Balances screen."""
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
@@ -24,7 +24,7 @@ from backend.services.metrics.balances import (
     month_end_balances,
     summarise_balances,
 )
-from backend.services.metrics.kinds import Kind, only
+from backend.services.metrics.kinds import Kind, kind_of
 from backend.services.metrics.monthly import last_months
 from backend.services.metrics.months import Month
 from backend.services.metrics.tax import split_for_tax
@@ -104,9 +104,11 @@ class BalanceService:
 
 
 def _find_last_payments(
-    transactions: Iterable[Transaction],
+    transactions: Sequence[Transaction],
 ) -> defaultdict[UUID | None, list[PaymentInfo]]:
     """Return the latest expenses of each account ID, newest first.
+
+    VAT counts when it is really paid, because that leaves the account.
 
     Money that came back is not a payment, also if it is in an expense category.
 
@@ -114,9 +116,10 @@ def _find_last_payments(
         transactions: The transactions, oldest first.
     """
     payments: defaultdict[UUID | None, list[PaymentInfo]] = defaultdict(list)
-    for item in reversed(only(Kind.EXPENSE, transactions)):
+    for item in reversed(transactions):
         found = payments[item.account_id]
-        if item.amount < 0 and len(found) < LAST_PAYMENTS:
+        is_paid = kind_of(item) in (Kind.EXPENSE, Kind.VAT_PAYMENT)
+        if is_paid and item.amount < 0 and len(found) < LAST_PAYMENTS:
             found.append(PaymentInfo.model_validate(item))
     return payments
 

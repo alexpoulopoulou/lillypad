@@ -22,6 +22,7 @@ from backend.exceptions.category import (
     CategoryNameTakenError,
     CategoryNotFoundError,
     GroupNameTakenError,
+    VatCategoryInUseError,
 )
 from backend.exceptions.rule import RuleNotFoundError
 from backend.exceptions.transaction import (
@@ -52,4 +53,5 @@ __all__ = [
     "SyncRunningError",
     "TransactionNotFoundError",
     "ValidationError",
+    "VatCategoryInUseError",
 ]

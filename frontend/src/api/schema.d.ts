@@ -189,6 +189,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/unpaid-vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Unpaid Vat
+         * @description Return the income with VAT to pay, newest first.
+         *
+         *     With a payment, the income that it covers is there too.
+         */
+        get: operations["list_unpaid_vat_api_v1_transactions_unpaid_vat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/{transaction_id}": {
         parameters: {
             query?: never;
@@ -845,6 +867,7 @@ export interface components {
          *     Attributes:
          *         budgets: What is planned, oldest first. The months before the first one
          *             have its amount too. Empty for income.
+         *         is_vat: If it holds the VAT of invoices. At most one expense does.
          */
         CategoryItem: {
             /**
@@ -862,6 +885,8 @@ export interface components {
             /** Is Taxable */
             is_taxable: boolean;
             income_source: components["schemas"]["IncomeSource"] | null;
+            /** Is Vat */
+            is_vat: boolean;
         };
         /**
          * CategorySpending
@@ -1045,6 +1070,9 @@ export interface components {
          *             scope of the account.
          */
         NewTransaction: {
+            vat_amount?: components["schemas"]["Amount"] | null;
+            /** Pays Vat Of */
+            pays_vat_of?: string[] | null;
             booking_date: components["schemas"]["AppDate"];
             amount: components["schemas"]["Amount"];
             /** @default  */
@@ -1308,11 +1336,13 @@ export interface components {
         };
         /**
          * TaxShare
-         * @description The total balance, split into the part for tax and the rest.
+         * @description The total balance, split into the parts for tax and VAT, and the rest.
          */
         TaxShare: {
             /** Set Aside */
             set_aside: number;
+            /** Vat */
+            vat: number;
             /** Yours To Use */
             yours_to_use: number;
         };
@@ -1326,6 +1356,9 @@ export interface components {
          *         category_id: `None` makes the transaction uncategorised.
          */
         TransactionChange: {
+            vat_amount?: components["schemas"]["Amount"] | null;
+            /** Pays Vat Of */
+            pays_vat_of?: string[] | null;
             booking_date?: components["schemas"]["AppDate"] | null;
             amount?: components["schemas"]["Amount"] | null;
             description?: components["schemas"]["backend__models__fields__AppText__1"] | null;
@@ -1342,6 +1375,10 @@ export interface components {
         /**
          * TransactionItem
          * @description A transaction. The amount is below zero if the money went out.
+         *
+         *     Attributes:
+         *         pays_vat_of: The income whose VAT this paid. Then it doesn't count as an
+         *             expense itself, because that VAT already does.
          */
         TransactionItem: {
             /**
@@ -1375,6 +1412,9 @@ export interface components {
             is_tax_payment: boolean;
             /** Is Manual */
             is_manual: boolean;
+            vat: components["schemas"]["VatInfo"] | null;
+            /** Pays Vat Of */
+            pays_vat_of: string[];
         };
         /**
          * TransactionPage
@@ -1396,6 +1436,21 @@ export interface components {
              * Format: uuid
              */
             transaction_id: string;
+        };
+        /**
+         * VatInfo
+         * @description The VAT inside an income.
+         *
+         *     Attributes:
+         *         paid_amount: What was paid of it. `None` until there is a payment.
+         */
+        VatInfo: {
+            /** Amount */
+            amount: number;
+            /** Payment Id */
+            payment_id: string | null;
+            /** Paid Amount */
+            paid_amount: number | null;
         };
         /**
          * WealthMonth
@@ -1690,6 +1745,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_unpaid_vat_api_v1_transactions_unpaid_vat_get: {
+        parameters: {
+            query?: {
+                payment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionItem"][];
                 };
             };
             /** @description Error */

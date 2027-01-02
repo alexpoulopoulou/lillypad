@@ -1,6 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
-import { balances, categories, memory, transaction } from '../test/answers.ts'
+import {
+  balances,
+  categories,
+  freelance,
+  memory,
+  transaction,
+  vatCategory,
+} from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { Review } from './Review.tsx'
@@ -157,4 +164,22 @@ test('leads to Settings when there are no categories', async () => {
   expect(
     await screen.findByRole('link', { name: 'Add categories' }),
   ).toHaveAttribute('href', '/settings/categories')
+})
+
+test('asks about VAT before it saves', async () => {
+  const requests = answer('patch', ONE, transaction)
+  answer('get', '/api/v1/categories', [...categories, freelance, vatCategory])
+  answer('get', '/api/v1/transactions/unpaid-vat', [])
+  renderApp(<Review />)
+  await screen.findByText(/First/)
+
+  click('VAT')
+  expect(await screen.findByText(/^No invoice has/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Category')).toHaveDisplayValue('VAT')
+  click('Close')
+  click('Skip for now')
+  click('Projects')
+
+  expect(screen.getByLabelText(/^Includes VAT/)).not.toBeChecked()
+  expect(requests).toHaveLength(0)
 })

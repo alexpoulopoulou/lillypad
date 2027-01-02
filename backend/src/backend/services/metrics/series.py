@@ -4,8 +4,8 @@ from collections.abc import Iterable, Sequence
 from enum import StrEnum
 
 from backend.models import CategoryType, IncomeSource, Transaction
+from backend.services.metrics.expenses import Expense, expenses_of
 from backend.services.metrics.income import income_by_source
-from backend.services.metrics.kinds import Kind, only
 from backend.services.metrics.monthly import split_by_month
 from backend.services.metrics.months import Month
 
@@ -18,11 +18,11 @@ class SpendingType(StrEnum):
     UNCATEGORISED = "uncategorised"
 
 
-def spending_type_of(transaction: Transaction) -> SpendingType:
+def spending_type_of(expense: Expense) -> SpendingType:
     """Return the part that an expense belongs to."""
-    if transaction.category is None:
+    if expense.category is None:
         return SpendingType.UNCATEGORISED
-    if transaction.category.type is CategoryType.FIXED:
+    if expense.category.type is CategoryType.FIXED:
         return SpendingType.FIXED
     return SpendingType.VARIABLE
 
@@ -30,7 +30,7 @@ def spending_type_of(transaction: Transaction) -> SpendingType:
 def spending_by_type(transactions: Iterable[Transaction]) -> dict[SpendingType, int]:
     """Return the expenses of every type, without tax payments."""
     totals = dict.fromkeys(SpendingType, 0)
-    for item in only(Kind.EXPENSE, transactions):
+    for item in expenses_of(transactions):
         totals[spending_type_of(item)] -= item.amount
     return totals
 

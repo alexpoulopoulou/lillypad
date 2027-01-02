@@ -17,10 +17,15 @@ from backend.models.transaction_schemas import (
     TransactionFilter,
     TransactionItem,
     TransactionPage,
+    VatChange,
 )
 from backend.repositories.account import AccountRepository
 from backend.repositories.category import CategoryRepository
 from backend.repositories.transaction import TransactionRepository
+from backend.services.vat import VatService
+
+# They are not columns of the transaction. No rule or sync changes them.
+VAT_FIELDS = set(VatChange.model_fields)
 
 
 class TransactionService:
@@ -32,11 +37,13 @@ class TransactionService:
         transactions: TransactionRepository,
         categories: CategoryRepository,
         accounts: AccountRepository,
+        vat: VatService,
     ) -> None:
         self.session = session
         self.transactions = transactions
         self.categories = categories
         self.accounts = accounts
+        self.vat = vat
 
     def list_page(self, filters: TransactionFilter) -> TransactionPage:
         """Return one page of the transactions that match every filter."""
@@ -56,11 +63,11 @@ class TransactionService:
         Raises:
             TransactionNotFoundError: If the transaction does not exist.
             BankDataError: If a bank gave the data that would change.
-            ValidationError: If the category does not exist, or the amount is
-                zero.
+            ValidationError: If the category does not exist, the amount is
+                zero, or the VAT doesn't fit.
         """
         item = self._get(transaction_id)
-        values = change.model_dump(exclude_unset=True)
+        values = change.model_dump(exclude_unset=True, exclude=VAT_FIELDS)
         if not item.is_manual and values.keys() & change.bank_fields:
             raise BankDataError
         _check_amount(change.amount)
@@ -76,16 +83,14 @@ class TransactionService:
         item.hand_set_fields = sorted(
             {*item.hand_set_fields, *values} - change.bank_fields
         )
-        self.transactions.save(item)
-        self.session.commit()
-        return TransactionItem.model_validate(item)
+        return self._save(item, change)
 
     def add(self, new: NewTransaction) -> TransactionItem:
         """Add a manual entry.
 
         Raises:
             ValidationError: If the account or the category does not exist, the
-                amount is zero, or nothing tells the scope.
+                amount is zero, nothing tells the scope, or the VAT doesn't fit.
         """
         _check_amount(new.amount)
         scope = new.scope
@@ -99,14 +104,16 @@ class TransactionService:
             scope = scope or account.scope
         if scope is None:
             raise ValidationError("Choose business or private.")
-        item = Transaction(**new.model_dump(exclude={"scope"}), scope=scope)
+        item = Transaction(
+            **new.model_dump(exclude={"scope"} | VAT_FIELDS), scope=scope
+        )
         item.is_manual = True
         # The rest of the entry is its own data, like the data of a bank.
         chosen = new.model_fields_set & TransactionChange.model_fields.keys()
-        item.hand_set_fields = sorted(chosen - TransactionChange.bank_fields)
-        self.transactions.save(item)
-        self.session.commit()
-        return TransactionItem.model_validate(item)
+        item.hand_set_fields = sorted(
+            chosen - TransactionChange.bank_fields - VAT_FIELDS
+        )
+        return self._save(item, new)
 
     def delete(self, transaction_id: UUID) -> None:
         """Delete a manual entry.
@@ -120,8 +127,17 @@ class TransactionService:
         if not item.is_manual:
             raise BankTransactionDeletionError
         self._separate(item)
+        self.vat.release(item)
         self.transactions.delete(item)
         self.session.commit()
+
+    def _save(self, item: Transaction, change: VatChange) -> TransactionItem:
+        self.transactions.save(item)
+        self.vat.update(item, change)
+        self.session.commit()
+        # So it has the VAT that it pays now.
+        self.session.refresh(item)
+        return TransactionItem.model_validate(item)
 
     def _get(self, transaction_id: UUID) -> Transaction:
         item = self.transactions.get_by_id(transaction_id)

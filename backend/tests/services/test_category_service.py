@@ -14,6 +14,7 @@ from backend.models import (
 )
 from backend.repositories.category import CategoryRepository
 from backend.repositories.category_group import CategoryGroupRepository
+from backend.repositories.invoice_vat import InvoiceVatRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -40,6 +41,7 @@ def service(session: Session, repository: CategoryRepository) -> CategoryService
         CategoryGroupRepository(session),
         TransactionRepository(session),
         RuleRepository(session),
+        InvoiceVatRepository(session),
         SettingsService(session, SettingRepository(session)),
     )
 

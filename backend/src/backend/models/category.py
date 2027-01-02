@@ -5,7 +5,7 @@ from datetime import date
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey
+from sqlalchemy import CheckConstraint, ForeignKey, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.models.account import Scope
@@ -42,6 +42,7 @@ class Category(PrimaryKeyMixin, Base):
             they have at least one.
         is_taxable: If a part of the income is set aside for tax. Income only.
         income_source: Where the income comes from. Income only.
+        is_vat: If it holds the VAT of invoices. At most one expense does.
     """
 
     __tablename__ = "category"
@@ -54,6 +55,8 @@ class Category(PrimaryKeyMixin, Base):
         CheckConstraint(
             "type <> 'income' OR group_id IS NULL", name="group_is_for_expenses"
         ),
+        CheckConstraint("type <> 'income' OR NOT is_vat", name="vat_is_an_expense"),
+        Index(None, "is_vat", unique=True, postgresql_where=text("is_vat")),
     )
 
     name: Mapped[str] = mapped_column(unique=True)
@@ -61,6 +64,7 @@ class Category(PrimaryKeyMixin, Base):
     default_scope: Mapped[Scope | None]
     is_taxable: Mapped[bool] = mapped_column(default=False)
     income_source: Mapped[IncomeSource | None]
+    is_vat: Mapped[bool] = mapped_column(default=False, server_default="false")
 
     group_id: Mapped[UUID | None] = mapped_column(ForeignKey("category_group.id"))
 

@@ -69,9 +69,10 @@ class BalanceMonth(Schema):
 
 
 class TaxShare(Schema):
-    """The total balance, split into the part for tax and the rest."""
+    """The total balance, split into the parts for tax and VAT, and the rest."""
 
     set_aside: int
+    vat: int
     yours_to_use: int
 
 

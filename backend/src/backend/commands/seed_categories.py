@@ -15,6 +15,7 @@ from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
 from backend.repositories.category import CategoryRepository
 from backend.repositories.category_group import CategoryGroupRepository
+from backend.repositories.invoice_vat import InvoiceVatRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -77,6 +78,7 @@ def main() -> None:
                 CategoryGroupRepository(session),
                 TransactionRepository(session),
                 RuleRepository(session),
+                InvoiceVatRepository(session),
                 SettingsService(session, SettingRepository(session)),
             )
             result = service.import_categories(categories, get_today())

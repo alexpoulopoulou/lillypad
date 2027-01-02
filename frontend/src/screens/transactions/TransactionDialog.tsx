@@ -22,17 +22,26 @@ import { ManualFields } from './ManualFields.tsx'
 import { accountOf, categoryOf, describe, type Names } from './names.ts'
 import { scopes } from './scopes.ts'
 import styles from './TransactionDialog.module.css'
+import { useVat } from './useVat.ts'
+import { VatFields } from './VatFields.tsx'
 
 type Props = {
   transaction: Schema<'TransactionItem'>
   names: Names
+  /** A category that is already chosen, but not saved. */
+  categoryId?: string
   onClose: () => void
 }
 
 /** Shows a transaction, and changes it. */
-export function TransactionDialog({ transaction, names, onClose }: Props) {
+export function TransactionDialog({
+  transaction,
+  names,
+  categoryId,
+  onClose,
+}: Props) {
   const [values, setValues] = useState({
-    category_id: transaction.category_id,
+    category_id: categoryId ?? transaction.category_id,
     scope: transaction.scope,
     note: transaction.note,
     is_transfer: transaction.is_transfer,
@@ -45,12 +54,24 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     description: transaction.description,
     counterparty: transaction.counterparty ?? '',
   })
+  const category = names.categories.find(({ id }) => id === values.category_id)
+  const amount =
+    manual.amount === null ? null : toSigned(manual.amount, manual.direction)
+  const vat = useVat({
+    transaction,
+    booking_date: manual.booking_date,
+    amount,
+    category,
+    isOther: values.is_transfer || values.is_tax_payment,
+  })
   const remember = useRemember()
   const [remembers, setRemembers] = useState(true)
   // Only for a new choice, so a new note doesn't make a rule.
   const canRemember =
     values.category_id !== null &&
     values.category_id !== transaction.category_id &&
+    // Each VAT payment is for other invoices, so a rule can't know them.
+    !category?.is_vat &&
     !transaction.is_manual &&
     !values.is_transfer &&
     !values.is_tax_payment
@@ -75,14 +96,18 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
 
   const submit = () => {
     // The field already says that the text isn't an amount.
-    if (manual.amount === null) return
-    const { direction, amount, counterparty, ...texts } = manual
-    const changes = findChanges(transaction, {
-      ...values,
-      ...texts,
-      amount: toSigned(amount, direction),
-      counterparty: counterparty || null,
-    })
+    if (amount === null || !vat.isReady) return
+    const { booking_date, description, counterparty } = manual
+    const changes = {
+      ...findChanges(transaction, {
+        ...values,
+        booking_date,
+        description,
+        amount,
+        counterparty: counterparty || null,
+      }),
+      ...vat.changes,
+    }
     if (Object.keys(changes).length > 0) save.mutate(changes)
     else onClose()
   }
@@ -142,6 +167,7 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
             ...categoryOptions(names.categories),
           ]}
         />
+        <VatFields vat={vat} amount={amount} error={errors.vat_amount} />
         {canRemember && (
           <CheckboxField
             label="Remember for similar transactions"

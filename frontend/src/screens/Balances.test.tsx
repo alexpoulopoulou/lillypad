@@ -40,3 +40,14 @@ test('has a card for each account', async () => {
   expect(screen.getByRole('heading', { name: 'Studio' })).toBeInTheDocument()
   expect(screen.getByText(/since 1 Dec$/)).toBeInTheDocument()
 })
+
+test('shows the VAT that is not paid yet', async () => {
+  const tax = { set_aside: 120050, vat: 24000, yours_to_use: 355950 }
+  answer('get', '/api/v1/balances', { ...balances, tax })
+  const { container } = renderApp(<Balances />)
+  await screen.findByRole('heading', { name: 'Total balance' })
+
+  expect(container).toHaveTextContent(
+    /tax1,200.50\s€Set aside for VAT240\s€Yours to use3,559.50\s€/,
+  )
+})

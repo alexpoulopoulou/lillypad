@@ -106,6 +106,7 @@ class RuleService:
             raise ValidationError("Choose a category for the transaction first.")
         if item.is_manual or item.is_transfer or item.is_tax_payment:
             raise ValidationError("Only expenses and income from a bank have rules.")
+        self._check_category(item.category_id)
 
         rules = list(self.rules.list_by_priority())
         first = _find(rules, item)
@@ -200,8 +201,12 @@ class RuleService:
         return RuleItem.model_validate(rule)
 
     def _check_category(self, category_id: UUID) -> None:
-        if self.categories.get_by_id(category_id) is None:
+        category = self.categories.get_by_id(category_id)
+        if category is None:
             raise ValidationError("The category does not exist.")
+        if category.is_vat:
+            # A rule doesn't know the invoices, so the VAT would count twice.
+            raise ValidationError("Choose the invoices of each VAT payment by hand.")
 
     def _apply(
         self, rules: Sequence[Rule], items: Iterable[Transaction]

@@ -6,8 +6,7 @@ from datetime import date
 from uuid import UUID
 
 from backend.models import CategoryType, Transaction
-from backend.services.metrics.expenses import spending_by_category
-from backend.services.metrics.kinds import Kind, only
+from backend.services.metrics.expenses import expenses_of, spending_by_category
 from backend.services.metrics.monthly import split_by_month
 from backend.services.metrics.months import Month
 from backend.services.metrics.usual import usual_spending
@@ -79,7 +78,7 @@ def find_changes(
     )
     categories = {
         item.category.id: item.category
-        for item in only(Kind.EXPENSE, transactions)
+        for item in expenses_of(transactions)
         if item.category is not None
     }
 

@@ -61,13 +61,13 @@ def test_rounding_happens_once_and_not_per_transaction() -> None:
 @pytest.mark.parametrize(
     ("payments", "expected"),
     [
-        ([], TaxSplit(308_00, 692_00)),
-        ([-100_00, -50_00], TaxSplit(158_00, 842_00)),
-        ([-308_00], TaxSplit(0, 1_000_00)),
+        ([], TaxSplit(308_00, 0, 692_00)),
+        ([-100_00, -50_00], TaxSplit(158_00, 0, 842_00)),
+        ([-308_00], TaxSplit(0, 0, 1_000_00)),
         # More than the provision, for example for an earlier year.
-        ([-400_00], TaxSplit(0, 1_000_00)),
+        ([-400_00], TaxSplit(0, 0, 1_000_00)),
         # A part came back.
-        ([-308_00, 8_00], TaxSplit(8_00, 992_00)),
+        ([-308_00, 8_00], TaxSplit(8_00, 0, 992_00)),
     ],
 )
 def test_split_for_tax(payments: list[int], expected: TaxSplit) -> None:
@@ -85,4 +85,4 @@ def test_split_for_tax(payments: list[int], expected: TaxSplit) -> None:
 def test_less_money_than_tax() -> None:
     transactions = [make_transaction(1_000_00, SALARY)]
 
-    assert split_for_tax(100_00, transactions, RATES) == TaxSplit(308_00, -208_00)
+    assert split_for_tax(100_00, transactions, RATES) == TaxSplit(308_00, 0, -208_00)

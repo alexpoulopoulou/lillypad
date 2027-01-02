@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from backend.api.deps import TransactionServiceDep
+from backend.api.deps import TransactionServiceDep, VatServiceDep
 from backend.api.errors import ErrorStatuses
 from backend.exceptions import BankTransactionDeletionError, TransactionNotFoundError
 from backend.models.transaction_schemas import (
@@ -30,6 +30,17 @@ def list_transactions(
 ) -> TransactionPage:
     """Return one page of transactions, newest first."""
     return service.list_page(filters)
+
+
+@router.get("/unpaid-vat")
+def list_unpaid_vat(
+    service: VatServiceDep, payment_id: UUID | None = None
+) -> list[TransactionItem]:
+    """Return the income with VAT to pay, newest first.
+
+    With a payment, the income that it covers is there too.
+    """
+    return service.list_invoices(payment_id)
 
 
 @router.patch("/{transaction_id}")

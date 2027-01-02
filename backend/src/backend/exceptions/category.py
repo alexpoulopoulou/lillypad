@@ -29,3 +29,10 @@ class CategoryNameTakenError(ConflictError):
 
     def __init__(self, name: str) -> None:
         super().__init__(f"There is already a category with the name {name}.")
+
+
+class VatCategoryInUseError(ConflictError):
+    """Signal that the VAT of invoices counts in the category."""
+
+    def __init__(self) -> None:
+        super().__init__("The VAT of your invoices counts in this category.")

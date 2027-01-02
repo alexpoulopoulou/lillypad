@@ -12,11 +12,13 @@ from backend.exceptions import (
     CategoryNameTakenError,
     CategoryNotFoundError,
     ValidationError,
+    VatCategoryInUseError,
 )
 from backend.models import Category, CategoryData, CategoryType, MonthBudget
 from backend.models.category_schemas import CategoryItem
 from backend.repositories.category import CategoryRepository
 from backend.repositories.category_group import CategoryGroupRepository
+from backend.repositories.invoice_vat import InvoiceVatRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.months import Month
@@ -41,6 +43,7 @@ class CategoryService:
         groups: CategoryGroupRepository,
         transactions: TransactionRepository,
         rules: RuleRepository,
+        vats: InvoiceVatRepository,
         settings: SettingsService,
     ) -> None:
         self.session = session
@@ -48,6 +51,7 @@ class CategoryService:
         self.groups = groups
         self.transactions = transactions
         self.rules = rules
+        self.vats = vats
         self.settings = settings
 
     def list_all(self) -> list[CategoryItem]:
@@ -89,8 +93,11 @@ class CategoryService:
 
         Raises:
             CategoryNotFoundError: If the category does not exist.
+            VatCategoryInUseError: If the VAT of an invoice counts in it.
         """
         category = self._get(category_id)
+        if self.vats.is_category_used(category_id):
+            raise VatCategoryInUseError
         self.transactions.remove_category(category_id)
         self.rules.delete_of_category(category_id)
         self.repository.delete(category)
@@ -148,6 +155,8 @@ class CategoryService:
         return CategoryItem.model_validate(category)
 
     def _fill(self, category: Category, data: CategoryData, today: date) -> None:
+        if category.is_vat and data.type is CategoryType.INCOME:
+            raise ValidationError(f"{data.name}: VAT is an expense.")
         values = asdict(data)
         amount, month = values.pop("monthly_budget"), values.pop("budget_month")
         for field, value in values.items():
