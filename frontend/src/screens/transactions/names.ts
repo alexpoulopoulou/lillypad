@@ -21,7 +21,8 @@ export function accountOf(
   { account_id }: Pick<Transaction, 'account_id'>,
   { accounts }: Pick<Names, 'accounts'>,
 ): string {
-  if (account_id === null) return 'No account'
+  // Only a transaction that was added by hand can be without an account.
+  if (account_id === null) return 'Cash'
   return accounts.find((item) => item.account_id === account_id)?.name ?? '…'
 }
 
