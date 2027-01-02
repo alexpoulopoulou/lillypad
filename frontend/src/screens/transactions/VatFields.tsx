@@ -24,7 +24,7 @@ function Included({ vat, amount, error }: Props) {
         label="Includes VAT (24%)"
         value={vat.isIncluded}
         onChange={vat.setIsIncluded}
-        hint="The VAT counts as an expense in the month of this income, until you record what you really paid."
+        hint="The VAT is planned in the budget, in the month of this income. It counts as an expense once you record what you paid."
       />
       {vat.isIncluded && (
         <AmountField
@@ -71,7 +71,7 @@ function Invoices({ vat, amount }: { vat: Vat; amount: Cents }) {
       ))}
       <p className={styles.note}>
         {covered.length > 0
-          ? `${exact(-amount)} replaces the ${exact(sum)} in the expenses, in the months of these invoices.`
+          ? `${exact(-amount)} counts as an expense in the months of these invoices, where ${exact(sum)} is planned.`
           : data.length > 0
             ? 'Without an invoice, this payment is an expense of its own.'
             : 'No invoice has unpaid VAT, so this payment is an expense of its own.'}

@@ -27,7 +27,7 @@ def kind_of(transaction: Transaction) -> Kind:
     if transaction.is_tax_payment:
         return Kind.TAX_PAYMENT
     if transaction.covered_vat:
-        # The VAT of those invoices is already an expense.
+        # It counts as an expense of those invoices.
         return Kind.VAT_PAYMENT
     if transaction.category is None:
         return Kind.INCOME if transaction.amount > 0 else Kind.EXPENSE

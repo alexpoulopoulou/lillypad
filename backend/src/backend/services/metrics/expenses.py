@@ -24,8 +24,8 @@ class Expense:
 def expenses_of(transactions: Iterable[Transaction]) -> list[Expense]:
     """Return what counts as spent, without tax payments.
 
-    The VAT of an invoice counts on the day of its income, and the payment that
-    covers it doesn't.
+    What was paid of the VAT of an invoice counts on the day of its income, and
+    the payment itself doesn't. VAT that is not paid yet is only planned.
     """
     items = list(transactions)
     return [
@@ -34,12 +34,12 @@ def expenses_of(transactions: Iterable[Transaction]) -> list[Expense]:
     ] + [
         Expense(
             item.booking_date,
-            -item.vat.expense,
+            -item.vat.paid_amount,
             item.vat.category,
             item.vat.category.default_scope or item.scope,
         )
         for item in only(Kind.INCOME, items)
-        if item.vat is not None
+        if item.vat is not None and item.vat.paid_amount is not None
     ]
 
 

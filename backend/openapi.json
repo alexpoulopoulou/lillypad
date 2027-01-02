@@ -1997,7 +1997,7 @@
           "has_spending"
         ],
         "title": "BudgetCategory",
-        "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    group: The name of the group that the category belongs to, if any.\n    has_spending: If the category has any expense or refund in the period.\n        The table hides the other categories, but the total has their budget."
+        "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    group: The name of the group that the category belongs to, if any.\n    has_spending: If the category has any expense, refund or VAT of an\n        invoice in the period.\n        The table hides the other categories, but the total has their budget."
       },
       "BudgetItem": {
         "properties": {

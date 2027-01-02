@@ -15,7 +15,7 @@ from backend.models.overview import (
 from backend.models.schemas import AmountByScope, MonthInfo, PeriodInfo
 from backend.repositories.category import CategoryRepository
 from backend.repositories.transaction import TransactionRepository
-from backend.services.metrics.budget import budget_table
+from backend.services.metrics.budget import budget_table, planned_vat
 from backend.services.metrics.expenses import spending, spending_by_category
 from backend.services.metrics.monthly import last_months
 from backend.services.metrics.months import Month
@@ -72,7 +72,8 @@ class OverviewService:
 
     def _get_budget(self, months: list[Month], items: Sequence[Transaction]) -> Budget:
         table = budget_table(self.categories.list_all(), months, items)
-        with_spending = spending_by_category(items).keys()
+        # The plan for VAT comes from the invoices, so it is never hidden.
+        in_use = spending_by_category(items).keys() | planned_vat(items).keys()
         return Budget(
             categories=[
                 BudgetCategory(
@@ -82,7 +83,7 @@ class OverviewService:
                     planned=row.planned,
                     actual=row.actual,
                     remaining=row.remaining,
-                    has_spending=row.category_id in with_spending,
+                    has_spending=row.category_id in in_use,
                 )
                 for row in table.rows
             ],
