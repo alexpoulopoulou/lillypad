@@ -39,17 +39,49 @@ class RuleOrder(Schema):
     rule_ids: list[UUID]
 
 
-class RuleSuggestion(RuleInput):
-    """A rule that would treat similar transactions the same.
+class TransactionToRemember(Schema):
+    """The transaction whose category similar ones should get."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_id: UUID
+
+
+class RuleTarget(Schema):
+    """What a rule gives to the transactions that it matches."""
+
+    category_id: UUID
+    scope: Scope | None
+
+
+class PreviousScope(Schema):
+    """The scope of a transaction before a rule gave it a category."""
+
+    transaction_id: UUID
+    scope: Scope
+
+
+class RuleUndo(Schema):
+    """Everything that it takes to undo a remembered category.
 
     Attributes:
-        match_count: How many uncategorised transactions it would match.
+        previous: What the rule gave before. `None` if the rule is new.
+        transactions: The ones that got their category from it.
     """
 
-    match_count: int
+    rule_id: UUID
+    previous: RuleTarget | None
+    transactions: list[PreviousScope]
 
 
-class RuleResult(Schema):
-    """How many transactions got a category."""
+class RuleMemory(Schema):
+    """What was remembered.
 
-    changed: int
+    Attributes:
+        rule: The rule that similar transactions match from now on. `None` if
+            the transaction has no text to recognise others by.
+        undo: `None` if nothing changed, because there was such a rule already.
+    """
+
+    rule: RuleItem | None
+    undo: RuleUndo | None

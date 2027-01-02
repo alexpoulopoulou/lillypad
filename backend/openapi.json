@@ -1012,58 +1012,6 @@
         }
       }
     },
-    "/api/v1/rules/suggestion": {
-      "get": {
-        "tags": [
-          "rules"
-        ],
-        "summary": "Suggest Rule",
-        "description": "Suggest a rule for transactions like this one, or nothing.",
-        "operationId": "suggest_rule_api_v1_rules_suggestion_get",
-        "parameters": [
-          {
-            "name": "transaction_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Transaction Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/RuleSuggestion"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "title": "Response Suggest Rule Api V1 Rules Suggestion Get"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/rules/order": {
       "put": {
         "tags": [
@@ -1199,36 +1147,69 @@
         }
       }
     },
-    "/api/v1/rules/{rule_id}/apply": {
+    "/api/v1/rules/remember": {
       "post": {
         "tags": [
           "rules"
         ],
-        "summary": "Apply Rule",
-        "description": "Give the category of a rule to the uncategorised transactions it matches.",
-        "operationId": "apply_rule_api_v1_rules__rule_id__apply_post",
-        "parameters": [
-          {
-            "name": "rule_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Rule Id"
+        "summary": "Remember Category",
+        "description": "Give similar transactions the category of this one from now on.",
+        "operationId": "remember_category_api_v1_rules_remember_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionToRemember"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuleResult"
+                  "$ref": "#/components/schemas/RuleMemory"
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/forget": {
+      "post": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Forget Category",
+        "description": "Undo what was remembered, with the answer that said so.",
+        "operationId": "forget_category_api_v1_rules_forget_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleUndo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "description": "Error",
@@ -1776,11 +1757,6 @@
       "AppDate": {
         "type": "string",
         "format": "date"
-      },
-      "AppText-Output": {
-        "type": "string",
-        "maxLength": 500,
-        "pattern": "^[^\\x00]*$"
       },
       "BalanceMonth": {
         "properties": {
@@ -2771,6 +2747,25 @@
         "title": "PeriodPreset",
         "description": "The periods that the user can choose without giving dates."
       },
+      "PreviousScope": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "scope"
+        ],
+        "title": "PreviousScope",
+        "description": "The scope of a transaction before a rule gave it a category."
+      },
       "RuleField": {
         "type": "string",
         "enum": [
@@ -2856,6 +2851,37 @@
         "title": "RuleItem",
         "description": "A rule: if the field contains the pattern, use the category."
       },
+      "RuleMemory": {
+        "properties": {
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleUndo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "undo"
+        ],
+        "title": "RuleMemory",
+        "description": "What was remembered.\n\nAttributes:\n    rule: The rule that similar transactions match from now on. `None` if\n        the transaction has no text to recognise others by.\n    undo: `None` if nothing changed, because there was such a rule already."
+      },
       "RuleOrder": {
         "properties": {
           "rule_ids": {
@@ -2875,29 +2901,8 @@
         "title": "RuleOrder",
         "description": "The ID of every rule, in the order to try them."
       },
-      "RuleResult": {
+      "RuleTarget": {
         "properties": {
-          "changed": {
-            "type": "integer",
-            "title": "Changed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "changed"
-        ],
-        "title": "RuleResult",
-        "description": "How many transactions got a category."
-      },
-      "RuleSuggestion": {
-        "properties": {
-          "field": {
-            "$ref": "#/components/schemas/RuleField",
-            "default": "any"
-          },
-          "pattern": {
-            "$ref": "#/components/schemas/AppText-Output"
-          },
           "category_id": {
             "type": "string",
             "format": "uuid",
@@ -2912,21 +2917,49 @@
                 "type": "null"
               }
             ]
-          },
-          "match_count": {
-            "type": "integer",
-            "title": "Match Count"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "pattern",
           "category_id",
-          "match_count"
+          "scope"
         ],
-        "title": "RuleSuggestion",
-        "description": "A rule that would treat similar transactions the same.\n\nAttributes:\n    match_count: How many uncategorised transactions it would match."
+        "title": "RuleTarget",
+        "description": "What a rule gives to the transactions that it matches."
+      },
+      "RuleUndo": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rule Id"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/PreviousScope"
+            },
+            "type": "array",
+            "title": "Transactions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "previous",
+          "transactions"
+        ],
+        "title": "RuleUndo",
+        "description": "Everything that it takes to undo a remembered category.\n\nAttributes:\n    previous: What the rule gave before. `None` if the rule is new.\n    transactions: The ones that got their category from it."
       },
       "RunwayInfo": {
         "properties": {
@@ -3307,6 +3340,22 @@
         ],
         "title": "TransactionPage",
         "description": "A page of transactions, newest first. The total counts every page."
+      },
+      "TransactionToRemember": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_id"
+        ],
+        "title": "TransactionToRemember",
+        "description": "The transaction whose category similar ones should get."
       },
       "WealthMonth": {
         "properties": {

@@ -15,10 +15,11 @@ import {
 import { Form } from '../../components/Form.tsx'
 import { formatDay } from '../../format/dates.ts'
 import { formatEuro } from '../../format/money.ts'
+import { useRemember } from '../../remember/useRemember.ts'
 import { findChanges } from './changes.ts'
 import { type ManualValues, toSigned } from './manual.ts'
 import { ManualFields } from './ManualFields.tsx'
-import { accountOf, describe, type Names } from './names.ts'
+import { accountOf, categoryOf, describe, type Names } from './names.ts'
 import { scopes } from './scopes.ts'
 import styles from './TransactionDialog.module.css'
 
@@ -44,14 +45,27 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
     description: transaction.description,
     counterparty: transaction.counterparty ?? '',
   })
+  const remember = useRemember()
+  const [remembers, setRemembers] = useState(true)
+  // Only for a new choice, so a new note doesn't make a rule.
+  const canRemember =
+    values.category_id !== null &&
+    values.category_id !== transaction.category_id &&
+    !transaction.is_manual &&
+    !values.is_transfer &&
+    !values.is_tax_payment
   const save = useMutation({
-    mutationFn: (body: Schema<'TransactionChange'>) =>
-      load(
+    mutationFn: async (body: Schema<'TransactionChange'>) => {
+      await load(
         api.PATCH('/api/v1/transactions/{transaction_id}', {
           params: { path: { transaction_id: transaction.id } },
           body,
         }),
-      ),
+      )
+      if (canRemember && remembers) {
+        await remember(transaction.id, categoryOf(values, names))
+      }
+    },
     onSuccess: onClose,
   })
   const [deleting, setDeleting] = useState(false)
@@ -128,6 +142,13 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
             ...categoryOptions(names.categories),
           ]}
         />
+        {canRemember && (
+          <CheckboxField
+            label="Remember for similar transactions"
+            value={remembers}
+            onChange={setRemembers}
+          />
+        )}
         <SelectField
           label="Scope"
           value={values.scope}

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { createQueryClient } from '../api/queryClient.ts'
+import { RememberProvider } from '../remember/RememberProvider.tsx'
 
 /** Renders a part of the app with everything around it that it needs. */
 export function renderApp(content: ReactNode, path = '/') {
@@ -13,7 +14,9 @@ export function renderApp(content: ReactNode, path = '/') {
   })
   const result = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>{content}</MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
+        <RememberProvider>{content}</RememberProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return { ...result, client }

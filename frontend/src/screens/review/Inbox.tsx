@@ -4,19 +4,18 @@ import { Link } from 'react-router'
 import { api, load } from '../../api/client.ts'
 import { inboxQuery } from '../../api/queries.ts'
 import type { Schema } from '../../api/types.ts'
-import { groupCategories } from '../../categories/groups.ts'
+import { type Group, groupCategories } from '../../categories/groups.ts'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
+import { CheckboxField } from '../../components/Fields.tsx'
 import { Empty } from '../../components/States.tsx'
-import type { Names } from '../transactions/names.ts'
+import { useRemember } from '../../remember/useRemember.ts'
+import { categoryOf, type Names } from '../transactions/names.ts'
 import { TransactionDialog } from '../transactions/TransactionDialog.tsx'
 import { TransactionRow } from '../transactions/TransactionRow.tsx'
 import styles from './Inbox.module.css'
-import { RuleOffer } from './RuleOffer.tsx'
 
 type Transaction = Schema<'TransactionItem'>
-
-type Suggestion = Schema<'RuleSuggestion'>
 
 type Props = { page: Schema<'TransactionPage'>; names: Names }
 
@@ -25,7 +24,12 @@ export function Inbox({ page, names }: Props) {
   const client = useQueryClient()
   const [skipped, setSkipped] = useState<readonly string[]>([])
   const [opened, setOpened] = useState<Transaction | null>(null)
-  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
+  const remember = useRemember()
+  // The next transaction starts with a tick again.
+  const [forgetful, setForgetful] = useState<string | null>(null)
+  const current = page.items.find(({ id }) => !skipped.includes(id))
+  const canRemember = current !== undefined && !current.is_manual
+  const remembers = current?.id !== forgetful
   const choose = useMutation({
     mutationFn: async ({
       id,
@@ -40,31 +44,26 @@ export function Inbox({ page, names }: Props) {
           body: { category_id },
         }),
       )
-      return findSuggestion(id)
+      return canRemember && remembers
+        ? remember(id, categoryOf({ category_id }, names))
+        : []
     },
-    onSuccess: (suggestion, { id }) => {
-      setSuggestion(suggestion)
+    onSuccess: (others, { id }) => {
+      const done = [id, ...others]
       // The next one appears at once, before the list has loaded again.
-      client.setQueryData(inboxQuery.queryKey, (old) =>
-        old?.items.some((item) => item.id === id)
-          ? {
-              items: old.items.filter((item) => item.id !== id),
-              total: old.total - 1,
-            }
-          : old,
+      client.setQueryData(
+        inboxQuery.queryKey,
+        (old) =>
+          old && {
+            items: old.items.filter((item) => !done.includes(item.id)),
+            total:
+              old.total -
+              old.items.filter(({ id }) => done.includes(id)).length,
+          },
       )
     },
   })
 
-  if (suggestion) {
-    return (
-      <RuleOffer
-        suggestion={suggestion}
-        names={names}
-        onDone={() => setSuggestion(null)}
-      />
-    )
-  }
   if (names.categories.length === 0) {
     return (
       <Empty message="There are no categories to choose from yet.">
@@ -75,7 +74,6 @@ export function Inbox({ page, names }: Props) {
   if (page.total === 0) {
     return <Empty message="Every transaction has a category." />
   }
-  const current = page.items.find(({ id }) => !skipped.includes(id))
   if (!current) {
     return (
       <Empty message={`You skipped the last ${page.total}.`}>
@@ -93,6 +91,15 @@ export function Inbox({ page, names }: Props) {
           {page.total} {page.total === 1 ? 'transaction' : 'transactions'} left
         </p>
         <TransactionRow transaction={current} names={names} />
+        {canRemember && (
+          <div className={styles.remember}>
+            <CheckboxField
+              label="Remember for similar transactions"
+              value={remembers}
+              onChange={(value) => setForgetful(value ? null : current.id)}
+            />
+          </div>
+        )}
         <div
           role="group"
           aria-label="Choose a category"
@@ -153,23 +160,10 @@ export function Inbox({ page, names }: Props) {
   )
 }
 
-/** Asks for a rule that fits. Without an answer, there is just no offer. */
-async function findSuggestion(id: string): Promise<Suggestion | null> {
-  try {
-    return await load(
-      api.GET('/api/v1/rules/suggestion', {
-        params: { query: { transaction_id: id } },
-      }),
-    )
-  } catch {
-    // The category is saved, so this isn't worth an error.
-    return null
-  }
-}
-
 /** Puts the likely ones first. The others stay, because of refunds. */
 function groupsFor({ amount }: Transaction, categories: Names['categories']) {
   const groups = groupCategories(categories)
-  // Income is at the end.
-  return amount > 0 ? groups.toReversed() : groups
+  if (amount < 0) return groups
+  const isIncome = ({ categories }: Group) => categories[0].type === 'income'
+  return groups.toSorted((a, b) => Number(isIncome(b)) - Number(isIncome(a)))
 }

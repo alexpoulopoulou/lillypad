@@ -261,18 +261,25 @@ export const transactions: Schema<'TransactionPage'> = {
   total: 1,
 }
 
-export const suggestion: Schema<'RuleSuggestion'> = {
-  field: 'counterparty',
-  pattern: 'Corner Bookshop',
-  category_id: '00000000-0000-4000-8000-000000000001',
-  scope: null,
-  match_count: 3,
-}
-
 export const rule: Schema<'RuleItem'> = {
   id: '00000000-0000-4000-8000-000000000031',
   field: 'counterparty',
   pattern: 'Corner Bookshop',
   category_id: '00000000-0000-4000-8000-000000000001',
   scope: null,
+}
+
+/** What it says after one more transaction got the category of the rule. */
+export const memory: Schema<'RuleMemory'> & { undo: Schema<'RuleUndo'> } = {
+  rule,
+  undo: {
+    rule_id: rule.id,
+    previous: null,
+    transactions: [
+      {
+        transaction_id: '00000000-0000-4000-8000-000000000022',
+        scope: 'private',
+      },
+    ],
+  },
 }

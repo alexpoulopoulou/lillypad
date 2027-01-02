@@ -336,26 +336,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rules/suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Suggest Rule
-         * @description Suggest a rule for transactions like this one, or nothing.
-         */
-        get: operations["suggest_rule_api_v1_rules_suggestion_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/rules/order": {
         parameters: {
             query?: never;
@@ -400,7 +380,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rules/{rule_id}/apply": {
+    "/api/v1/rules/remember": {
         parameters: {
             query?: never;
             header?: never;
@@ -410,10 +390,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Apply Rule
-         * @description Give the category of a rule to the uncategorised transactions it matches.
+         * Remember Category
+         * @description Give similar transactions the category of this one from now on.
          */
-        post: operations["apply_rule_api_v1_rules__rule_id__apply_post"];
+        post: operations["remember_category_api_v1_rules_remember_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forget Category
+         * @description Undo what was remembered, with the answer that said so.
+         */
+        post: operations["forget_category_api_v1_rules_forget_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -651,7 +651,6 @@ export interface components {
         };
         /** Format: date */
         AppDate: string;
-        "AppText-Output": string;
         /**
          * BalanceMonth
          * @description The balance at the end of a month. `None` before the first sync.
@@ -1138,6 +1137,18 @@ export interface components {
          */
         PeriodPreset: "this_month" | "last_month" | "year_to_date";
         /**
+         * PreviousScope
+         * @description The scope of a transaction before a rule gave it a category.
+         */
+        PreviousScope: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            scope: components["schemas"]["Scope"];
+        };
+        /**
          * RuleField
          * @description Where a rule looks for its pattern.
          * @enum {string}
@@ -1179,6 +1190,19 @@ export interface components {
             scope: components["schemas"]["Scope"] | null;
         };
         /**
+         * RuleMemory
+         * @description What was remembered.
+         *
+         *     Attributes:
+         *         rule: The rule that similar transactions match from now on. `None` if
+         *             the transaction has no text to recognise others by.
+         *         undo: `None` if nothing changed, because there was such a rule already.
+         */
+        RuleMemory: {
+            rule: components["schemas"]["RuleItem"] | null;
+            undo: components["schemas"]["RuleUndo"] | null;
+        };
+        /**
          * RuleOrder
          * @description The ID of every rule, in the order to try them.
          */
@@ -1187,32 +1211,34 @@ export interface components {
             rule_ids: string[];
         };
         /**
-         * RuleResult
-         * @description How many transactions got a category.
+         * RuleTarget
+         * @description What a rule gives to the transactions that it matches.
          */
-        RuleResult: {
-            /** Changed */
-            changed: number;
-        };
-        /**
-         * RuleSuggestion
-         * @description A rule that would treat similar transactions the same.
-         *
-         *     Attributes:
-         *         match_count: How many uncategorised transactions it would match.
-         */
-        RuleSuggestion: {
-            /** @default any */
-            field: components["schemas"]["RuleField"];
-            pattern: components["schemas"]["AppText-Output"];
+        RuleTarget: {
             /**
              * Category Id
              * Format: uuid
              */
             category_id: string;
-            scope?: components["schemas"]["Scope"] | null;
-            /** Match Count */
-            match_count: number;
+            scope: components["schemas"]["Scope"] | null;
+        };
+        /**
+         * RuleUndo
+         * @description Everything that it takes to undo a remembered category.
+         *
+         *     Attributes:
+         *         previous: What the rule gave before. `None` if the rule is new.
+         *         transactions: The ones that got their category from it.
+         */
+        RuleUndo: {
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            previous: components["schemas"]["RuleTarget"] | null;
+            /** Transactions */
+            transactions: components["schemas"]["PreviousScope"][];
         };
         /**
          * RunwayInfo
@@ -1359,6 +1385,17 @@ export interface components {
             items: components["schemas"]["TransactionItem"][];
             /** Total */
             total: number;
+        };
+        /**
+         * TransactionToRemember
+         * @description The transaction whose category similar ones should get.
+         */
+        TransactionToRemember: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
         };
         /**
          * WealthMonth
@@ -2044,37 +2081,6 @@ export interface operations {
             };
         };
     };
-    suggest_rule_api_v1_rules_suggestion_get: {
-        parameters: {
-            query: {
-                transaction_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RuleSuggestion"] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     reorder_rules_api_v1_rules_order_put: {
         parameters: {
             query?: never;
@@ -2172,16 +2178,18 @@ export interface operations {
             };
         };
     };
-    apply_rule_api_v1_rules__rule_id__apply_post: {
+    remember_category_api_v1_rules_remember_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                rule_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionToRemember"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2189,8 +2197,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RuleResult"];
+                    "application/json": components["schemas"]["RuleMemory"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forget_category_api_v1_rules_forget_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUndo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
