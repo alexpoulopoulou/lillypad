@@ -1,0 +1,26 @@
+.cards,
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+.about {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

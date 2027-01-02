@@ -4,11 +4,17 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query
+from fastapi.responses import Response
 
-from backend.api.deps import TransactionServiceDep, VatServiceDep
+from backend.api.deps import (
+    ExportServiceDep,
+    TransactionServiceDep,
+    VatServiceDep,
+)
 from backend.api.errors import ErrorStatuses
 from backend.exceptions import BankTransactionDeletionError, TransactionNotFoundError
 from backend.models.transaction_schemas import (
+    ExportFilter,
     NewTransaction,
     TransactionChange,
     TransactionFilter,
@@ -17,6 +23,8 @@ from backend.models.transaction_schemas import (
 )
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 error_statuses: ErrorStatuses = {
     TransactionNotFoundError: 404,
@@ -30,6 +38,22 @@ def list_transactions(
 ) -> TransactionPage:
     """Return one page of transactions, newest first."""
     return service.list_page(filters)
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses={
+        200: {"content": {EXCEL: {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
+def export_transactions(
+    service: ExportServiceDep, filters: Annotated[ExportFilter, Query()]
+) -> Response:
+    """Return an Excel file with the transactions, oldest first."""
+    name = "lillypad-transactions.xlsx"
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(service.export(filters), headers=headers, media_type=EXCEL)
 
 
 @router.get("/unpaid-vat")

@@ -25,4 +25,9 @@ export const parts = [
     label: 'Figures',
     about: 'Tax rates, Runway and the start of the month',
   },
+  {
+    path: '/settings/account',
+    label: 'Account and data',
+    about: 'Who is signed in, and a download of your transactions',
+  },
 ] as const

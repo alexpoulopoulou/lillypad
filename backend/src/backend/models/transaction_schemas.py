@@ -11,7 +11,21 @@ from backend.models.fields import Amount, AppDate, AppText
 from backend.models.schemas import Schema
 
 
-class TransactionFilter(Schema):
+class ExportFilter(Schema):
+    """Which transactions to export. Without a value, a filter is off."""
+
+    first_day: AppDate | None = Field(None, alias="from")
+    last_day: AppDate | None = Field(None, alias="to")
+    scope: Scope | None = None
+
+    @model_validator(mode="after")
+    def _check_days(self) -> Self:
+        if self.first_day and self.last_day and self.last_day < self.first_day:
+            raise ValueError("The period ends before it starts.")
+        return self
+
+
+class TransactionFilter(ExportFilter):
     """Which transactions to list. Without a value, a filter is off.
 
     Attributes:
@@ -21,19 +35,14 @@ class TransactionFilter(Schema):
         limit: The size of the page.
     """
 
-    first_day: AppDate | None = Field(None, alias="from")
-    last_day: AppDate | None = Field(None, alias="to")
     account_id: UUID | None = None
     category_id: UUID | None = None
-    scope: Scope | None = None
     uncategorised: bool = False
     offset: int = Field(0, ge=0, le=1_000_000)
     limit: int = Field(50, ge=1, le=200)
 
     @model_validator(mode="after")
-    def _check(self) -> Self:
-        if self.first_day and self.last_day and self.last_day < self.first_day:
-            raise ValueError("The period ends before it starts.")
+    def _check_category(self) -> Self:
         if self.uncategorised and self.category_id:
             raise ValueError("Choose a category or uncategorised, and not both.")
         return self

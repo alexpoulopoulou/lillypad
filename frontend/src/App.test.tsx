@@ -22,6 +22,7 @@ beforeEach(() => {
   answer('get', '/api/v1/category-groups', [])
   answer('get', '/api/v1/transactions', transactions)
   answer('get', '/api/v1/rules', [])
+  answer('get', '/api/v1/user', { email: 'me@example.com' })
 })
 
 test.each([
@@ -36,6 +37,7 @@ test.each([
   ['/settings/budget', 'Budget'],
   ['/settings/rules', 'Rules'],
   ['/settings/figures', 'Figures'],
+  ['/settings/account', 'Account and data'],
   ['/unknown', 'Page not found'],
 ])('%s opens %s', async (path, title) => {
   renderApp(<App />, path)
