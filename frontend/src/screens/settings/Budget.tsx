@@ -26,6 +26,10 @@ export function Budget() {
     <SettingsPage title="Budget">
       <Loaded query={query} className={styles.groups}>
         {(categories) => {
+          const planned = categories.reduce(
+            (sum, { monthly_budget }) => sum + (monthly_budget ?? 0),
+            0,
+          )
           const income = categories.filter(({ type }) => type === 'income')
           return (
             <>
@@ -36,6 +40,12 @@ export function Budget() {
                     Add expense category
                   </Button>
                 </div>
+                {planned > 0 && (
+                  <p className={styles.total}>
+                    You plan to spend <strong>{formatEuro(planned)}</strong> a
+                    month
+                  </p>
+                )}
                 {categories.length === income.length && (
                   <Empty message="No expense categories yet, such as rent or groceries." />
                 )}
