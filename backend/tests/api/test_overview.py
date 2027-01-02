@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 from factories import (
+    make_budget,
     make_expense_category,
     make_income_category,
     make_transaction,
@@ -10,7 +11,7 @@ from factories import (
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.models import BudgetOverride, Category, CategoryType, Scope
+from backend.models import Category, CategoryType, Scope
 
 URL = "/api/v1/overview"
 # Today is 20 March 2026, so the current month is 10 March to 9 April.
@@ -67,13 +68,15 @@ def test_cards_of_other_days(user: TestClient) -> None:
 def test_budget_table(user: TestClient, session: Session, food: Category) -> None:
     unused = make_expense_category("Unused", budget=20_00)
     refunded = make_expense_category("Refunded", budget=0)
+    food.budgets += [
+        make_budget(80_00, date(2026, 3, 1)),
+        make_budget(1, date(2026, 4, 1)),
+    ]
     save(
         session,
         unused,
         make_transaction(-5_00, refunded, IN_MARCH),
         make_transaction(5_00, refunded, IN_MARCH),
-        BudgetOverride(category_id=food.id, month=date(2026, 3, 1), amount=80_00),
-        BudgetOverride(category_id=food.id, month=date(2026, 4, 1), amount=1),
     )
 
     body = user.get(URL).json()

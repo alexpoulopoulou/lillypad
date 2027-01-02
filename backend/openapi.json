@@ -688,7 +688,7 @@
           "categories"
         ],
         "summary": "Change Category",
-        "description": "Replace all the values of a category.\n\nA new budget counts from the running month on.",
+        "description": "Replace all the values of a category.\n\nThe budget of a fixed expense counts from the running month on. The one of a\nvariable expense is for one month, and later ones start from it.",
         "operationId": "change_category_api_v1_categories__category_id__put",
         "parameters": [
           {
@@ -751,175 +751,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Category Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/budget-overrides": {
-      "get": {
-        "tags": [
-          "budget overrides"
-        ],
-        "summary": "List Budget Overrides",
-        "description": "Return every override, oldest month first.",
-        "operationId": "list_budget_overrides_api_v1_budget_overrides_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BudgetOverrideItem"
-                  },
-                  "type": "array",
-                  "title": "Response List Budget Overrides Api V1 Budget Overrides Get"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/budget-overrides/{category_id}/{year}/{month}": {
-      "put": {
-        "tags": [
-          "budget overrides"
-        ],
-        "summary": "Set Budget Override",
-        "description": "Set the budget of a category in one month.",
-        "operationId": "set_budget_override_api_v1_budget_overrides__category_id___year___month__put",
-        "parameters": [
-          {
-            "name": "category_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Category Id"
-            }
-          },
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 2099,
-              "minimum": 2000,
-              "title": "Year"
-            }
-          },
-          {
-            "name": "month",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 12,
-              "minimum": 1,
-              "title": "Month"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BudgetOverrideInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetOverrideItem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "budget overrides"
-        ],
-        "summary": "Remove Budget Override",
-        "description": "Remove an override, so the usual budget counts again.",
-        "operationId": "remove_budget_override_api_v1_budget_overrides__category_id___year___month__delete",
-        "parameters": [
-          {
-            "name": "category_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Category Id"
-            }
-          },
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 2099,
-              "minimum": 2000,
-              "title": "Year"
-            }
-          },
-          {
-            "name": "month",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 12,
-              "minimum": 1,
-              "title": "Month"
             }
           }
         ],
@@ -1748,6 +1579,11 @@
         "title": "AccountSync",
         "description": "What a sync did for one account.\n\nAttributes:\n    added: How many transactions are new.\n    error: Why it failed. `None` if it worked."
       },
+      "Amount": {
+        "type": "integer",
+        "maximum": 100000000000.0,
+        "minimum": -100000000000.0
+      },
       "AmountByScope": {
         "properties": {
           "total": {
@@ -1955,33 +1791,11 @@
         "title": "BudgetCategory",
         "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    has_spending: If the category has any expense or refund in the period.\n        The table hides the other categories, but the total has their budget."
       },
-      "BudgetOverrideInput": {
+      "BudgetItem": {
         "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/backend__models__fields__Amount__2"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "amount"
-        ],
-        "title": "BudgetOverrideInput",
-        "description": "The budget of one month, in cents."
-      },
-      "BudgetOverrideItem": {
-        "properties": {
-          "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Category Id"
-          },
-          "year": {
-            "type": "integer",
-            "title": "Year"
-          },
           "month": {
-            "type": "integer",
+            "type": "string",
+            "format": "date",
             "title": "Month"
           },
           "amount": {
@@ -1991,13 +1805,11 @@
         },
         "type": "object",
         "required": [
-          "category_id",
-          "year",
           "month",
           "amount"
         ],
-        "title": "BudgetOverrideItem",
-        "description": "The budget of a category in one month, in place of its usual budget.\n\nAttributes:\n    month: The number of the calendar month that the month is named after."
+        "title": "BudgetItem",
+        "description": "What is planned for a month, and until the next item.\n\nAttributes:\n    month: The first day of the calendar month that names the month."
       },
       "BudgetTotal": {
         "properties": {
@@ -2107,7 +1919,17 @@
           "monthly_budget": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppDate"
               },
               {
                 "type": "null"
@@ -2137,7 +1959,7 @@
           "type"
         ],
         "title": "CategoryInput",
-        "description": "All the values of a category.\n\nAttributes:\n    monthly_budget: Expenses need one, and income can't have one.\n    is_taxable: Income only.\n    income_source: Income needs one, and expenses can't have one."
+        "description": "All the values of a category.\n\nAttributes:\n    monthly_budget: Expenses need one, and income can't have one. It counts\n        from the running month on.\n    budget_month: The first day of another month that the budget is for.\n        Variable expenses only.\n    is_taxable: Income only.\n    income_source: Income needs one, and expenses can't have one."
       },
       "CategoryItem": {
         "properties": {
@@ -2163,16 +1985,12 @@
               }
             ]
           },
-          "monthly_budget": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Monthly Budget"
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetItem"
+            },
+            "type": "array",
+            "title": "Budgets"
           },
           "is_taxable": {
             "type": "boolean",
@@ -2195,12 +2013,12 @@
           "name",
           "type",
           "default_scope",
-          "monthly_budget",
+          "budgets",
           "is_taxable",
           "income_source"
         ],
         "title": "CategoryItem",
-        "description": "A category."
+        "description": "A category.\n\nAttributes:\n    budgets: What is planned, oldest first. The months before the first one\n        have its amount too. Empty for income."
       },
       "CategorySpending": {
         "properties": {
@@ -2515,7 +2333,7 @@
             "$ref": "#/components/schemas/AppDate"
           },
           "amount": {
-            "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+            "$ref": "#/components/schemas/Amount"
           },
           "description": {
             "$ref": "#/components/schemas/backend__models__fields__AppText__1",
@@ -3042,7 +2860,7 @@
           "amount": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/backend__models__fields__Amount__1"
+                "$ref": "#/components/schemas/Amount"
               },
               {
                 "type": "null"
@@ -3278,16 +3096,6 @@
         ],
         "title": "WealthMonth",
         "description": "The net cash flow of a month, and the total since tracking began."
-      },
-      "backend__models__fields__Amount__1": {
-        "type": "integer",
-        "maximum": 100000000000.0,
-        "minimum": -100000000000.0
-      },
-      "backend__models__fields__Amount__2": {
-        "type": "integer",
-        "maximum": 100000000000.0,
-        "minimum": 0.0
       },
       "backend__models__fields__AppText__1": {
         "type": "string",

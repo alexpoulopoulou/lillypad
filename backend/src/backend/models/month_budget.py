@@ -1,4 +1,4 @@
-"""Budgets that differ in one month."""
+"""The budgets of the categories."""
 
 import datetime
 from uuid import UUID
@@ -11,16 +11,16 @@ from backend.models.fields import Cents
 from backend.models.mixins import PrimaryKeyMixin
 
 
-class BudgetOverride(PrimaryKeyMixin, Base):
-    """The budget of a category in one month, in place of its usual budget.
+class MonthBudget(PrimaryKeyMixin, Base):
+    """What is planned for a category in a month, and until the next one.
 
     Attributes:
         month: The first day of the calendar month that the month is named
-            after. It doesn't depend on the month start day, so an override
-            stays with its month when that setting changes.
+            after. It doesn't depend on the month start day, so a budget stays
+            with its month when that setting changes.
     """
 
-    __tablename__ = "budget_override"
+    __tablename__ = "month_budget"
     __table_args__ = (
         UniqueConstraint("category_id", "month"),
         CheckConstraint("extract(day from month) = 1", name="month_is_a_first_day"),

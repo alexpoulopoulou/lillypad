@@ -1,11 +1,20 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { expect, test } from 'vitest'
-import { categories } from '../../test/answers.ts'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { categories, settings } from '../../test/answers.ts'
 import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { Budget } from './Budget.tsx'
 
 const URL = '/api/v1/categories'
+
+// It is still December when the months start on the 10th.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T10:00:00Z') })
+  answer('get', '/api/v1/settings', { ...settings, month_start_day: 10 })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -25,8 +34,10 @@ test('shows the categories of each type', async () => {
   )
 
   expect(cards).toEqual([
-    expect.stringMatching(/^FixedRent Private700\s€ a month$/),
-    expect.stringMatching(/^VariableBooks 50\s€ a month$/),
+    expect.stringMatching(/^Fixed, every monthRent Private700\s€$/),
+    expect.stringMatching(
+      /^Variable, December 2026Books Same as November 202650\s€$/,
+    ),
     expect.stringMatching(/^Salary Employer · Taxable$/),
   ])
 })
@@ -40,7 +51,7 @@ test('adds up the budgets', async () => {
     await screen.findByText(
       (_, element) =>
         element?.tagName === 'P' &&
-        /^You plan to spend 750\s€ a month$/.test(element.textContent),
+        /^You plan to spend 750\s€ in December 2026$/.test(element.textContent),
     ),
   ).toBeInTheDocument()
 })
@@ -55,7 +66,10 @@ test('says when there are none', async () => {
   expect(screen.getByText(/^No income categories yet/)).toBeInTheDocument()
 })
 
-test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
+test.each([
+  ['fixed', 'Budget for every month, in €', {}],
+  ['variable', 'Budget for this month, in €', { budget_month: '2026-12-01' }],
+])('adds an expense: %s', async (value, label, month) => {
   answer('get', URL, categories)
   const requests = answer('post', URL, categories[0])
   renderApp(<Budget />)
@@ -63,7 +77,7 @@ test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
   await clickAdd('Add expense category')
   type('Name', 'Games')
   type('Type', value)
-  type('Budget for a month, in €', '20.50')
+  type(label, '20.50')
   click('Save')
 
   await waitForClosing()
@@ -72,6 +86,7 @@ test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
     type: value,
     default_scope: null,
     monthly_budget: 2050,
+    ...month,
     is_taxable: false,
   })
 })
@@ -107,7 +122,7 @@ test('says when the name exists', async () => {
 
   await clickAdd('Add expense category')
   type('Name', 'Books')
-  type('Budget for a month, in €', '10')
+  type('Budget for this month, in €', '10')
   click('Save')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('already')
@@ -125,13 +140,13 @@ async function open(name: RegExp) {
 test('changes a category', async () => {
   const requests = answer('put', ONE, categories[0])
   await open(/^Books/)
-  expect(screen.getByLabelText('Budget for a month, in €')).toHaveValue('50')
+  expect(screen.getByLabelText('Budget for this month, in €')).toHaveValue('50')
 
   type('Name', 'Novels')
-  expect(screen.queryByText(/from this month on/)).not.toBeInTheDocument()
-  type('Budget for a month, in €', '60')
-  expect(screen.getByText(/from this month on/)).toBeInTheDocument()
-  expect(screen.queryByText(/figures of the past/)).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Month')).toHaveDisplayValue(
+    'December 2026 (now)',
+  )
+  type('Budget for this month, in €', '60')
   click('Save')
 
   await waitForClosing()
@@ -141,8 +156,57 @@ test('changes a category', async () => {
     type: 'variable',
     default_scope: null,
     monthly_budget: 6000,
+    budget_month: '2026-12-01',
     is_taxable: false,
   })
+})
+
+test('plans another month of a variable expense', async () => {
+  const requests = answer('put', ONE, categories[0])
+  const budgets = [
+    { month: '2026-11-01', amount: 5000 },
+    { month: '2027-02-01', amount: 9000 },
+  ]
+  answer('get', URL, [{ ...categories[0], budgets }])
+  renderApp(<Budget />)
+  fireEvent.click(await screen.findByRole('button', { name: /^Books/ }))
+  const amount = () => screen.getByLabelText('Budget for this month, in €')
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toHaveTextContent('Same as November 2026 so far. Later months')
+
+  type('Month', '2027-02-01')
+  expect(amount()).toHaveValue('90')
+  expect(dialog).not.toHaveTextContent('so far')
+  type('Month', '2026-11-01')
+  expect(amount()).toHaveValue('50')
+  expect(dialog).toHaveTextContent('only for this month')
+
+  type('Month', '2027-01-01')
+  expect(dialog).toHaveTextContent('Same as December 2026 so far')
+  type('Budget for this month, in €', '70')
+  click('Save')
+
+  await waitForClosing()
+  expect(await requests[0].json()).toMatchObject({
+    monthly_budget: 7000,
+    budget_month: '2027-01-01',
+  })
+})
+
+test('says from when a fixed budget changes', async () => {
+  const requests = answer('put', ONE, categories[1])
+  await open(/^Rent/)
+  expect(screen.queryByLabelText('Month')).not.toBeInTheDocument()
+  expect(screen.queryByText(/from this month on/)).not.toBeInTheDocument()
+
+  type('Budget for every month, in €', '800')
+  expect(screen.getByText(/from this month on/)).toBeInTheDocument()
+  click('Save')
+
+  await waitForClosing()
+  const body: unknown = await requests[0].json()
+  expect(body).toMatchObject({ monthly_budget: 80000 })
+  expect(body).not.toHaveProperty('budget_month')
 })
 
 test('warns when a change also counts for the past', async () => {

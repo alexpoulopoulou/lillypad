@@ -20,9 +20,7 @@ from backend.repositories.account import AccountRepository
 from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.bank_session import BankSessionRepository
-from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
-from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.sync_lock import SyncLock
@@ -31,7 +29,6 @@ from backend.services.account import AccountService
 from backend.services.balance import BalanceService
 from backend.services.bank_connection import BankConnectionService
 from backend.services.bank_sync import BankSyncService
-from backend.services.budget_override import BudgetOverrideService
 from backend.services.category import CategoryService
 from backend.services.enable_banking import EnableBankingClient
 from backend.services.insights import InsightsService
@@ -165,8 +162,6 @@ def get_overview_service(
         settings,
         TransactionRepository(session),
         CategoryRepository(session),
-        BudgetOverrideRepository(session),
-        PastBudgetRepository(session),
     )
 
 
@@ -223,25 +218,11 @@ def get_category_service(
         CategoryRepository(session),
         TransactionRepository(session),
         RuleRepository(session),
-        BudgetOverrideRepository(session),
-        PastBudgetRepository(session),
         settings,
     )
 
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
-
-
-def get_budget_override_service(session: SessionDep) -> BudgetOverrideService:
-    """Build the service of the budget overrides."""
-    return BudgetOverrideService(
-        session, BudgetOverrideRepository(session), CategoryRepository(session)
-    )
-
-
-BudgetOverrideServiceDep = Annotated[
-    BudgetOverrideService, Depends(get_budget_override_service)
-]
 
 
 def get_rule_service(session: SessionDep) -> RuleService:

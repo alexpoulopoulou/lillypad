@@ -6,9 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.exceptions import ValidationError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
-from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
-from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -34,8 +32,6 @@ def service(session: Session, repository: CategoryRepository) -> CategoryService
         repository,
         TransactionRepository(session),
         RuleRepository(session),
-        BudgetOverrideRepository(session),
-        PastBudgetRepository(session),
         SettingsService(session, SettingRepository(session)),
     )
 
@@ -53,8 +49,8 @@ def test_second_import_updates_the_categories(
 
     food, salary = repository.list_all()
     assert [food.id, salary.id] == ids
-    assert (food.monthly_budget, food.default_scope) == (1, Scope.BUSINESS)
-    assert (salary.is_taxable, salary.monthly_budget) == (True, None)
+    assert (food.budget_in(TODAY), food.default_scope) == (1, Scope.BUSINESS)
+    assert (salary.is_taxable, salary.budgets) == (True, [])
 
 
 def test_category_that_is_not_in_the_import_stays(

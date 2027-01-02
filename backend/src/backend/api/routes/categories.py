@@ -24,9 +24,11 @@ def list_categories(service: CategoryServiceDep) -> list[CategoryItem]:
 
 
 @router.post("", status_code=201)
-def add_category(service: CategoryServiceDep, category: CategoryInput) -> CategoryItem:
+def add_category(
+    service: CategoryServiceDep, category: CategoryInput, today: TodayDep
+) -> CategoryItem:
     """Add a category."""
-    return service.add(category.to_data())
+    return service.add(category.to_data(), today)
 
 
 @router.put("/{category_id}")
@@ -38,7 +40,8 @@ def change_category(
 ) -> CategoryItem:
     """Replace all the values of a category.
 
-    A new budget counts from the running month on.
+    The budget of a fixed expense counts from the running month on. The one of a
+    variable expense is for one month, and later ones start from it.
     """
     return service.change(category_id, category.to_data(), today)
 

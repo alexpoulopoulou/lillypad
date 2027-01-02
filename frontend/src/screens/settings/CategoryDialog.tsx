@@ -15,9 +15,16 @@ import { Notice } from '../../components/Notice.tsx'
 import { Form } from '../../components/Form.tsx'
 import type { Cents } from '../../format/money.ts'
 import { scopes } from '../transactions/scopes.ts'
+import {
+  type BudgetMonth,
+  budgetIn,
+  isCopied,
+  nameOfMonth,
+  shiftMonth,
+} from './budgets.ts'
+import styles from './CategoryDialog.module.css'
 import { DeleteCategory } from './DeleteCategory.tsx'
 import { sources, types } from './categoryTypes.ts'
-import { MonthBudgets } from './MonthBudgets.tsx'
 
 type Input = Schema<'CategoryInput'>
 
@@ -27,6 +34,8 @@ type Values = {
   default_scope: Schema<'Scope'> | null
   /** `null` until it is clearly an amount. Expenses only. */
   monthly_budget: Cents | null
+  /** The month that it is for. Variable expenses only. */
+  budget_month: BudgetMonth
   /** The last two are for income only. */
   income_source: Schema<'IncomeSource'>
   is_taxable: boolean
@@ -37,19 +46,24 @@ type Props = {
   category?: Schema<'CategoryItem'>
   /** What a new one starts with. */
   initialType?: Input['type']
+  /** The running month. */
+  month: BudgetMonth
   onClose: () => void
 }
 
 export function CategoryDialog({
   category,
   initialType = 'variable',
+  month,
   onClose,
 }: Props) {
+  const budgets = category?.budgets ?? []
   const [values, setValues] = useState<Values>({
     name: category?.name ?? '',
     type: category?.type ?? initialType,
     default_scope: category?.default_scope ?? null,
-    monthly_budget: category?.monthly_budget ?? null,
+    monthly_budget: budgetIn(budgets, month),
+    budget_month: month,
     income_source: category?.income_source ?? 'employer',
     is_taxable: category?.is_taxable ?? false,
   })
@@ -66,28 +80,51 @@ export function CategoryDialog({
     onSuccess: onClose,
   })
   const [deleting, setDeleting] = useState(false)
-  const [showsMonths, setShowsMonths] = useState(false)
   const errors = fieldErrors(save.error)
   const isIncome = values.type === 'income'
   const changesPast =
     category !== undefined &&
     (values.type !== category.type ||
       (isIncome && values.is_taxable !== category.is_taxable))
-  const changesBudget =
-    !isIncome &&
+  const choices = Array.from({ length: 25 }, (_, index) =>
+    shiftMonth(month, index - 12),
+  )
+  const isVariable = values.type === 'variable'
+  const saved = budgetIn(budgets, month)
+  const changesFixed =
+    values.type === 'fixed' &&
     values.monthly_budget !== null &&
-    category !== undefined &&
-    category.monthly_budget !== null &&
-    values.monthly_budget !== category.monthly_budget
+    saved !== null &&
+    values.monthly_budget !== saved
   const change = (changes: Partial<Values>) =>
     setValues({ ...values, ...changes })
 
+  // A month shows its own amount. What is typed for a new category stays.
+  const chooseMonth = (next: BudgetMonth): Partial<Values> => ({
+    budget_month: next,
+    ...(category &&
+      next !== values.budget_month && {
+        monthly_budget: budgetIn(budgets, next),
+      }),
+  })
+
   const submit = () => {
-    const { monthly_budget, income_source, is_taxable, ...shared } = values
+    const {
+      monthly_budget,
+      budget_month,
+      income_source,
+      is_taxable,
+      ...shared
+    } = values
     if (isIncome) {
       save.mutate({ ...shared, income_source, is_taxable })
     } else if (monthly_budget !== null) {
-      save.mutate({ ...shared, monthly_budget, is_taxable: false })
+      save.mutate({
+        ...shared,
+        monthly_budget,
+        ...(isVariable && { budget_month }),
+        is_taxable: false,
+      })
     }
     // Else the field already says that the text isn't an amount.
   }
@@ -99,12 +136,6 @@ export function CategoryDialog({
         onCancel={() => setDeleting(false)}
         onDeleted={onClose}
       />
-    )
-  }
-
-  if (category && showsMonths) {
-    return (
-      <MonthBudgets category={category} onClose={() => setShowsMonths(false)} />
     )
   }
 
@@ -121,12 +152,6 @@ export function CategoryDialog({
             <Button type="submit" busy={save.isPending}>
               Save
             </Button>
-            {/* A type that isn't saved yet can't have them. */}
-            {category && category.type !== 'income' && (
-              <Button look="quiet" onClick={() => setShowsMonths(true)}>
-                Single months
-              </Button>
-            )}
             {category && (
               <Button look="quiet" onClick={() => setDeleting(true)}>
                 Delete
@@ -147,7 +172,9 @@ export function CategoryDialog({
           value={values.type}
           onChange={(value) => {
             const type = types.find((option) => option.value === value)
-            if (type) change({ type: type.value })
+            if (!type) return
+            // Only a variable one has a month to choose.
+            change({ type: type.value, ...chooseMonth(month) })
           }}
           error={errors.type}
           options={types}
@@ -173,15 +200,46 @@ export function CategoryDialog({
             />
           </>
         ) : (
-          <AmountField
-            label="Budget for a month, in €"
-            required
-            initial={values.monthly_budget ?? undefined}
-            onChange={(monthly_budget) => change({ monthly_budget })}
-            error={errors.monthly_budget}
-          />
+          <>
+            {isVariable && (
+              <SelectField
+                label="Month"
+                value={values.budget_month}
+                onChange={(next) => change(chooseMonth(next))}
+                error={errors.budget_month}
+                options={choices.map((value) => ({
+                  value,
+                  label: nameOfMonth(value) + (value === month ? ' (now)' : ''),
+                }))}
+              />
+            )}
+            <div>
+              <AmountField
+                // Another month starts with its own amount.
+                key={category && values.budget_month}
+                label={
+                  isVariable
+                    ? 'Budget for this month, in €'
+                    : 'Budget for every month, in €'
+                }
+                required
+                initial={values.monthly_budget ?? undefined}
+                onChange={(monthly_budget) => change({ monthly_budget })}
+                error={errors.monthly_budget}
+              />
+              {isVariable && (
+                <p className={styles.hint}>
+                  {isCopied(budgets, values.budget_month) &&
+                    `Same as ${nameOfMonth(shiftMonth(values.budget_month, -1))} so far. `}
+                  {values.budget_month < month
+                    ? 'A change here is only for this month.'
+                    : 'Later months start with the same amount, and you can change each one.'}
+                </p>
+              )}
+            </div>
+          </>
         )}
-        {changesBudget && (
+        {changesFixed && (
           <Notice>
             The new budget counts from this month on. Earlier months keep the
             one they had.
