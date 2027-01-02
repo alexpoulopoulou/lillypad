@@ -66,6 +66,7 @@ def test_item(user: TestClient, account: Account, food: Category) -> None:
         "scope": "business",
         "note": None,
         "is_transfer": False,
+        "is_cash": False,
         "is_tax_payment": False,
         "is_manual": False,
         "vat": None,

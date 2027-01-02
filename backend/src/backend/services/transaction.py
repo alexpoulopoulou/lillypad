@@ -76,10 +76,13 @@ class TransactionService:
             is_scope_set = "scope" in values or "scope" in item.hand_set_fields
             if category.default_scope is not None and not is_scope_set:
                 item.scope = category.default_scope
-        if change.is_transfer is False:
+        if change.is_transfer is False or change.is_cash:
             self._separate(item)
         for name, value in values.items():
             setattr(item, name, value)
+        if change.is_cash and not (item.is_transfer and item.account_id):
+            raise ValidationError("Only a transfer of an account can be cash.")
+        item.is_cash = item.is_cash and item.is_transfer
         item.hand_set_fields = sorted(
             {*item.hand_set_fields, *values} - change.bank_fields
         )

@@ -154,6 +154,7 @@ export const insights: Schema<'Insights'> = {
 export const balances: Schema<'BalancesOverview'> = {
   total: 500000,
   tax: { set_aside: 120050, vat: 0, yours_to_use: 379950 },
+  cash: 3750,
   accounts: [
     {
       account_id: '00000000-0000-4000-8000-000000000011',
@@ -255,6 +256,7 @@ export const transaction: Schema<'TransactionItem'> = {
   scope: 'private',
   note: null,
   is_transfer: false,
+  is_cash: false,
   is_tax_payment: false,
   is_manual: false,
   vat: null,

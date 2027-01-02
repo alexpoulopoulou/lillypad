@@ -35,6 +35,7 @@ class Transaction(PrimaryKeyMixin, Base):
         scope: The scope of the account, unless another one is set.
         is_transfer: If the money moved between two own accounts, or was taken
             out as cash.
+        is_cash: If the other side of the transfer is cash, such as a withdrawal.
         transfer_pair_id: The other side of the transfer, if it is known.
         is_tax_payment: If the money was paid to the tax office.
         is_manual: If the transaction was added by hand.
@@ -58,6 +59,11 @@ class Transaction(PrimaryKeyMixin, Base):
         CheckConstraint(
             "is_transfer OR transfer_pair_id IS NULL", name="only_transfers_have_a_pair"
         ),
+        CheckConstraint(
+            "NOT is_cash OR (is_transfer AND account_id IS NOT NULL"
+            " AND transfer_pair_id IS NULL)",
+            name="cash_is_a_transfer_of_an_account",
+        ),
         CheckConstraint("transfer_pair_id <> id", name="pair_is_another_transaction"),
     )
 
@@ -74,6 +80,7 @@ class Transaction(PrimaryKeyMixin, Base):
     scope: Mapped[Scope]
     note: Mapped[str | None]
     is_transfer: Mapped[bool] = mapped_column(default=False)
+    is_cash: Mapped[bool] = mapped_column(default=False, server_default="false")
     transfer_pair_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("transaction.id", ondelete="SET NULL"), unique=True
     )

@@ -708,12 +708,16 @@ export interface components {
          * @description What Balances shows. The total is always the sum of the accounts.
          *
          *     Attributes:
+         *         cash: The cash that should be left, which is not in the total. Below zero
+         *             if more was spent than taken out.
          *         history: The last 12 months. The running one has the balance of today.
          */
         BalancesOverview: {
             /** Total */
             total: number;
             tax: components["schemas"]["TaxShare"];
+            /** Cash */
+            cash: number;
             /** Accounts */
             accounts: components["schemas"]["AccountCard"][];
             /** History */
@@ -1398,6 +1402,7 @@ export interface components {
          *         booking_date: Only for a manual entry, like the next three. This is the
          *             data that a bank gives.
          *         category_id: `None` makes the transaction uncategorised.
+         *         is_cash: Only for a transfer of an account.
          */
         TransactionChange: {
             vat_amount?: components["schemas"]["Amount"] | null;
@@ -1413,6 +1418,8 @@ export interface components {
             note?: components["schemas"]["backend__models__fields__AppText__1"] | null;
             /** Is Transfer */
             is_transfer?: boolean | null;
+            /** Is Cash */
+            is_cash?: boolean | null;
             /** Is Tax Payment */
             is_tax_payment?: boolean | null;
         };
@@ -1421,6 +1428,7 @@ export interface components {
          * @description A transaction. The amount is below zero if the money went out.
          *
          *     Attributes:
+         *         is_cash: If it is a transfer from or to cash, such as a withdrawal.
          *         pays_vat_of: The income whose VAT this paid. Then it doesn't count as an
          *             expense itself, because that VAT already does.
          */
@@ -1452,6 +1460,8 @@ export interface components {
             note: string | null;
             /** Is Transfer */
             is_transfer: boolean;
+            /** Is Cash */
+            is_cash: boolean;
             /** Is Tax Payment */
             is_tax_payment: boolean;
             /** Is Manual */

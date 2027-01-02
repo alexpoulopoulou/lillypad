@@ -55,6 +55,7 @@ class TransactionItem(Schema):
     """A transaction. The amount is below zero if the money went out.
 
     Attributes:
+        is_cash: If it is a transfer from or to cash, such as a withdrawal.
         pays_vat_of: The income whose VAT this paid. Then it doesn't count as an
             expense itself, because that VAT already does.
     """
@@ -70,6 +71,7 @@ class TransactionItem(Schema):
     scope: Scope
     note: str | None
     is_transfer: bool
+    is_cash: bool
     is_tax_payment: bool
     is_manual: bool
     vat: VatInfo | None
@@ -102,6 +104,7 @@ class TransactionChange(VatChange):
         booking_date: Only for a manual entry, like the next three. This is the
             data that a bank gives.
         category_id: `None` makes the transaction uncategorised.
+        is_cash: Only for a transfer of an account.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -126,6 +129,7 @@ class TransactionChange(VatChange):
     scope: Scope | None = None
     note: AppText | None = None
     is_transfer: bool | None = None
+    is_cash: bool | None = None
     is_tax_payment: bool | None = None
 
     @model_validator(mode="after")

@@ -13,7 +13,7 @@ test('shows the total, the part for tax and the rest', async () => {
   await screen.findByRole('heading', { name: 'Total balance' })
 
   expect(container).toHaveTextContent(
-    /Total balance5,000\s€Set aside for tax1,200.50\s€Yours to use3,799.50\s€/,
+    /Total balance5,000\s€Set aside for tax1,200.50\s€Yours to use3,799.50\s€Cash37.50\s€/,
   )
 })
 

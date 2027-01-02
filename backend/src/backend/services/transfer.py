@@ -55,11 +55,11 @@ def _can_be_transfer(item: Transaction) -> bool:
 
     A category that was chosen by hand says that it is income or an expense.
     """
-    if "is_transfer" in item.hand_set_fields:
-        return item.is_transfer
-    # A withdrawal. Its other side is cash, and not in an account.
-    if item.is_transfer:
+    # Its other side is not in an account.
+    if item.is_cash:
         return False
+    if item.is_transfer or "is_transfer" in item.hand_set_fields:
+        return item.is_transfer
     has_chosen_category = (
         item.category_id is not None and "category_id" in item.hand_set_fields
     )

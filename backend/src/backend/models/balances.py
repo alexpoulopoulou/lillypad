@@ -80,10 +80,13 @@ class BalancesOverview(Schema):
     """What Balances shows. The total is always the sum of the accounts.
 
     Attributes:
+        cash: The cash that should be left, which is not in the total. Below zero
+            if more was spent than taken out.
         history: The last 12 months. The running one has the balance of today.
     """
 
     total: int
     tax: TaxShare
+    cash: int
     accounts: list[AccountCard]
     history: list[BalanceMonth]
