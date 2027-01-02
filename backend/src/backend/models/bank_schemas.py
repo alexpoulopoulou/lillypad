@@ -53,3 +53,22 @@ class AccountSync(Schema):
     name: str
     added: int
     error: str | None
+
+
+class BankToDisconnect(Schema):
+    """The bank to stop reading. The name is the one of its accounts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bank: AppText
+
+
+class DisconnectedBank(Schema):
+    """What happened to a bank that the app stopped reading.
+
+    Attributes:
+        is_open: If the access could not be ended at the bank. It ends by itself
+            on the last day of the consent.
+    """
+
+    is_open: bool

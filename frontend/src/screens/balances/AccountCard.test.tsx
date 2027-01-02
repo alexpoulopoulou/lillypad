@@ -65,3 +65,17 @@ test('leads to Settings when the access ends', () => {
     screen.getByRole('link', { name: 'Link the bank again' }),
   ).toHaveAttribute('href', '/settings/accounts')
 })
+
+test('says that the balance of a disconnected bank is old', () => {
+  renderApp(
+    <AccountCard
+      account={{ ...daily, consent: null }}
+      monthStart="2026-12-10"
+    />,
+  )
+
+  expect(screen.getByText(/^Not linked, so the balance/)).toBeInTheDocument()
+  expect(
+    screen.getByRole('link', { name: 'Link the bank again' }),
+  ).toBeInTheDocument()
+})

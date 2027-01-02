@@ -1613,6 +1613,48 @@
         }
       }
     },
+    "/api/v1/bank/disconnect": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Disconnect Bank",
+        "description": "Stop reading a bank. Its accounts and their transactions stay.",
+        "operationId": "disconnect_bank_api_v1_bank_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankToDisconnect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectedBank"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bank/sync": {
       "post": {
         "tags": [
@@ -2099,6 +2141,20 @@
         ],
         "title": "BankLinkUrl",
         "description": "Where the user signs in at the bank."
+      },
+      "BankToDisconnect": {
+        "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank"
+        ],
+        "title": "BankToDisconnect",
+        "description": "The bank to stop reading. The name is the one of its accounts."
       },
       "Budget": {
         "properties": {
@@ -2598,6 +2654,20 @@
         ],
         "title": "CustomerType",
         "description": "The kind of customer that signs in at the bank."
+      },
+      "DisconnectedBank": {
+        "properties": {
+          "is_open": {
+            "type": "boolean",
+            "title": "Is Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_open"
+        ],
+        "title": "DisconnectedBank",
+        "description": "What happened to a bank that the app stopped reading.\n\nAttributes:\n    is_open: If the access could not be ended at the bank. It ends by itself\n        on the last day of the consent."
       },
       "ErrorResponse": {
         "properties": {

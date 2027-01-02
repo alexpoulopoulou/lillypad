@@ -139,7 +139,7 @@ def make_account_data(identification_hash: str, **values: Any) -> dict[str, Any]
     } | values
 
 
-def link_bank(client: TestClient, bank: FakeEnableBanking, **new: str) -> None:
+def link_bank(client: TestClient, bank: FakeEnableBanking, /, **new: str) -> None:
     """Link a bank to the app, from start to end."""
     start = client.post("/api/v1/bank/link", json={"bank": "First Bank"} | new)
     assert start.status_code == 200, start.text

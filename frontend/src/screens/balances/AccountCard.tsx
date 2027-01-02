@@ -71,8 +71,10 @@ export function AccountCard({ account, monthStart }: Props) {
             ? `Last synced ${formatTime(last_synced_at)}`
             : 'Never synced'}
         </p>
-        {consent && consent.status !== 'healthy' && (
+        {/* Its balance stays in the total, so it must be clear that it is old. */}
+        {consent?.status !== 'healthy' && (
           <p>
+            {consent === null && 'Not linked, so the balance doesn’t change. '}
             <Link to="/settings/accounts">Link the bank again</Link>
           </p>
         )}

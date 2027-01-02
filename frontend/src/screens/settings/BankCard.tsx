@@ -2,10 +2,12 @@ import { useState } from 'react'
 import type { Schema } from '../../api/types.ts'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
+import { Notice } from '../../components/Notice.tsx'
 import { formatTime } from '../../format/dates.ts'
 import { describeConsent } from '../balances/warnings.ts'
 import { AccountDialog } from './AccountDialog.tsx'
 import styles from './BankCard.module.css'
+import { DisconnectBank } from './DisconnectBank.tsx'
 import { LinkBank } from './LinkBank.tsx'
 import listStyles from './List.module.css'
 
@@ -16,8 +18,12 @@ type Props = { bank: string; accounts: Account[] }
 export function BankCard({ bank, accounts }: Props) {
   const [linking, setLinking] = useState(false)
   const needsLink = accounts.some(
-    ({ consent }) => consent && consent.status !== 'healthy',
+    ({ consent }) => consent?.status !== 'healthy',
   )
+  const isLinked = accounts.some(({ consent }) => consent !== null)
+  const [asking, setAsking] = useState(false)
+  // After disconnecting, if the access could not be ended at the bank.
+  const [isOpen, setIsOpen] = useState(false)
   const [opened, setOpened] = useState<Account | null>(null)
 
   return (
@@ -29,8 +35,34 @@ export function BankCard({ bank, accounts }: Props) {
           </li>
         ))}
       </ul>
-      {needsLink && (
-        <Button onClick={() => setLinking(true)}>Link again</Button>
+      <div className={listStyles.buttons}>
+        {needsLink && (
+          <Button onClick={() => setLinking(true)}>Link again</Button>
+        )}
+        {isLinked && (
+          <Button look="quiet" onClick={() => setAsking(true)}>
+            Disconnect
+          </Button>
+        )}
+      </div>
+      {isOpen && !isLinked && (
+        <div className={styles.notice}>
+          <Notice>
+            Lillypad doesn’t read this bank any more, but the access couldn’t be
+            ended at the bank. You can end it in the bank’s own app, or it ends
+            by itself later.
+          </Notice>
+        </div>
+      )}
+      {asking && (
+        <DisconnectBank
+          bank={bank}
+          onCancel={() => setAsking(false)}
+          onDone={(isOpen) => {
+            setAsking(false)
+            setIsOpen(isOpen)
+          }}
+        />
       )}
       {linking && (
         <LinkBank
@@ -79,10 +111,12 @@ function AccountRow({ account, onOpen }: RowProps) {
             The last sync failed. {last_sync_error}
           </span>
         )}{' '}
-        {consent && (
+        {consent ? (
           <span className={`${styles.details} ${looks[consent.status] ?? ''}`}>
             {describeConsent(consent, new Date())}
           </span>
+        ) : (
+          <span className={styles.details}>Not linked.</span>
         )}
       </span>
       <span className={listStyles.muted}>

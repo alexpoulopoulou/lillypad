@@ -11,3 +11,7 @@
 .danger {
   color: var(--color-danger);
 }
+
+.notice {
+  margin-top: 1rem;
+}

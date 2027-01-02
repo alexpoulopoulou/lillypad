@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import RedirectResponse
 
 from backend.api.deps import (
+    BankAccessServiceDep,
     BankConnectionServiceDep,
     BankSyncServiceDep,
     NowDep,
@@ -23,6 +24,8 @@ from backend.models.bank_schemas import (
     AccountSync,
     BankItem,
     BankLinkUrl,
+    BankToDisconnect,
+    DisconnectedBank,
     NewBankLink,
 )
 
@@ -75,6 +78,14 @@ def finish_link(
         logger.warning("A bank was not linked: %s", error.message)
         return f"{ACCOUNTS_PAGE}?error=unavailable"
     return f"{ACCOUNTS_PAGE}?linked=true"
+
+
+@router.post("/disconnect")
+def disconnect_bank(
+    service: BankAccessServiceDep, body: BankToDisconnect, now: NowDep
+) -> DisconnectedBank:
+    """Stop reading a bank. Its accounts and their transactions stay."""
+    return service.disconnect(body.bank, now)
 
 
 @router.post("/sync")
