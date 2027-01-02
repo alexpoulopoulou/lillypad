@@ -57,9 +57,7 @@ export function Transactions() {
                       )}
                     </Link>
                   )}
-                  <Button onClick={() => setAdding(true)}>
-                    Add transaction
-                  </Button>
+                  <Button onClick={() => setAdding(true)}>Add cash</Button>
                 </div>
                 <FilterBar
                   id={filtersId}

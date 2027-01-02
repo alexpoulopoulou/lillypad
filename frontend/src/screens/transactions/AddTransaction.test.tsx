@@ -23,14 +23,13 @@ const type = (label: string, value: string) =>
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }))
 
-test('adds money that went out', async () => {
+test('adds cash that was spent, as private', async () => {
   const requests = answer('post', URL, transaction)
   const onClose = open()
 
   type('Amount, in €', '12.50')
   type('Date', '2026-12-10')
   type('Description', 'Market')
-  type('Scope', 'private')
   click('Add')
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -66,6 +65,38 @@ test('adds money that came in, with every field', async () => {
     category_id: salary.id,
     account_id: daily.account_id,
   })
+})
+
+test('leaves the scope to the category or the account', () => {
+  open()
+  const scope = screen.getByLabelText('Scope')
+  const category = categories.find((item) => item.default_scope)
+  expect(scope).toHaveValue('private')
+
+  type('Account', balances.accounts[0].account_id)
+  expect(scope).toHaveDisplayValue('Same as the category or the account')
+  type('Account', '')
+  expect(scope).toHaveValue('private')
+
+  type('Category', category?.id ?? '')
+  expect(scope).toHaveDisplayValue('Same as the category or the account')
+
+  type('Scope', 'business')
+  type('Category', '')
+  expect(scope).toHaveValue('business')
+})
+
+test('explains what to do with a withdrawal, only for cash that was spent', () => {
+  open()
+  const hint = /mark that withdrawal as a transfer/
+  expect(screen.getByText(hint)).toBeInTheDocument()
+
+  type('Account', balances.accounts[0].account_id)
+  expect(screen.queryByText(hint)).not.toBeInTheDocument()
+
+  type('Account', '')
+  click('Money in')
+  expect(screen.queryByText(hint)).not.toBeInTheDocument()
 })
 
 test('shows what is wrong with a field', async () => {

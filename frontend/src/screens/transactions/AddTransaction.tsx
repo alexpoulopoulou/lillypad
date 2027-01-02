@@ -10,6 +10,7 @@ import { Form } from '../../components/Form.tsx'
 import { getToday } from '../../format/dates.ts'
 import { type ManualValues, toSigned } from './manual.ts'
 import { ManualFields } from './ManualFields.tsx'
+import styles from './AddTransaction.module.css'
 import type { Names } from './names.ts'
 import { scopes } from './scopes.ts'
 
@@ -26,7 +27,11 @@ export function AddTransaction({ names, onClose }: Props) {
   }))
   const [categoryId, setCategoryId] = useState('')
   const [accountId, setAccountId] = useState('')
-  const [scope, setScope] = useState('')
+  const [chosenScope, setScope] = useState('')
+  const category = names.categories.find(({ id }) => id === categoryId)
+  // Nothing else tells the scope of cash without a category, and most is private.
+  const hasOwnScope = Boolean(accountId || category?.default_scope)
+  const scope = chosenScope || (hasOwnScope ? '' : 'private')
   const add = useMutation({
     mutationFn: (body: Schema<'NewTransaction'>) =>
       load(api.POST('/api/v1/transactions', { body })),
@@ -51,7 +56,7 @@ export function AddTransaction({ names, onClose }: Props) {
   }
 
   return (
-    <Dialog title="Add transaction" onClose={onClose}>
+    <Dialog title="Add cash payment" onClose={onClose}>
       <Form
         onSubmit={submit}
         error={add.error}
@@ -85,7 +90,7 @@ export function AddTransaction({ names, onClose }: Props) {
           onChange={setAccountId}
           error={errors.account_id}
           options={[
-            { value: '', label: 'None, such as cash' },
+            { value: '', label: 'Cash' },
             ...names.accounts.map(({ account_id, name }) => ({
               value: account_id,
               label: name,
@@ -98,10 +103,18 @@ export function AddTransaction({ names, onClose }: Props) {
           onChange={setScope}
           error={errors.scope}
           options={[
-            { value: '', label: 'Same as the category or the account' },
+            ...(hasOwnScope
+              ? [{ value: '', label: 'Same as the category or the account' }]
+              : []),
             ...scopes,
           ]}
         />
+        {!accountId && values.direction === 'out' && (
+          <p className={styles.hint}>
+            If the cash came from an ATM, mark that withdrawal as a transfer.
+            Otherwise, the money counts as spent twice.
+          </p>
+        )}
       </Form>
     </Dialog>
   )

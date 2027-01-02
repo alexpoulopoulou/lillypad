@@ -66,7 +66,7 @@ test('marks transfers, tax payments and manual entries', async () => {
   expect(transfer).not.toHaveTextContent('Uncategorised')
   expect(tax).not.toHaveTextContent('Uncategorised')
   expect(manual).toHaveTextContent(
-    /^No description Added by hand\+5.00\s€10 Dec 2026UncategorisedNo account$/,
+    /^No description Added by hand\+5.00\s€10 Dec 2026UncategorisedCash$/,
   )
 })
 
