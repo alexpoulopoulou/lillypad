@@ -1,7 +1,14 @@
 from datetime import date
 
 import pytest
-from factories import make_income_category, make_snapshot, make_transaction, save
+from factories import (
+    make_bank_transaction,
+    make_expense_category,
+    make_income_category,
+    make_snapshot,
+    make_transaction,
+    save,
+)
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -88,3 +95,37 @@ def test_tax_split_adds_up_to_the_total(user: TestClient, session: Session) -> N
     # 30.8% of the salary, minus the payment.
     assert body["tax"] == {"set_aside": 208_00, "yours_to_use": 192_00}
     assert sum(body["tax"].values()) == body["total"]
+
+
+def test_last_payments(
+    user: TestClient, session: Session, accounts: list[Account]
+) -> None:
+    one, two, _ = accounts
+    food, salary = make_expense_category(), make_income_category()
+    withdrawal = make_bank_transaction(one, -50_00, day=date(2026, 3, 19))
+    withdrawal.is_transfer = True
+    tax = make_bank_transaction(one, -60_00, day=date(2026, 3, 19))
+    tax.is_tax_payment = True
+    save(
+        session,
+        make_bank_transaction(one, -3_00, food, date(2026, 3, 11)),
+        make_bank_transaction(one, -1_00, food, date(2026, 3, 10)),
+        make_bank_transaction(one, -2_00, day=date(2026, 3, 12)),
+        make_bank_transaction(two, -4_00, food, date(2026, 2, 1)),
+        # None of these is a payment.
+        withdrawal,
+        tax,
+        make_bank_transaction(one, 5_00, food, date(2026, 3, 19)),
+        make_bank_transaction(one, 900_00, salary, date(2026, 3, 19)),
+        # Cash is in no account.
+        make_transaction(-7_00, food, date(2026, 3, 19)),
+    )
+
+    cards = user.get(URL).json()["accounts"]
+
+    assert [[item["amount"] for item in card["last_payments"]] for card in cards] == [
+        [-2_00, -3_00],
+        [-4_00],
+        [],
+    ]
+    assert cards[0]["last_payments"][0]["booking_date"] == "2026-03-12"

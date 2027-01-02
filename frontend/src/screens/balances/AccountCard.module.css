@@ -1,3 +1,8 @@
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
 .top {
   display: flex;
   align-items: center;
@@ -55,6 +60,46 @@
 .month strong {
   color: var(--color-ink);
   font-weight: 600;
+}
+
+/* Takes the free space, so the last lines of the cards in a row are level. */
+.payments {
+  flex: 1;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+  font-size: 0.875rem;
+}
+
+.payments h3 {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.payments li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* A long name is cut, so each payment stays on one line. */
+.payee {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day {
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+
+.amount {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .details {

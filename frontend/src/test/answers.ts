@@ -162,6 +162,22 @@ export const balances: Schema<'BalancesOverview'> = {
       last_synced_at: '2026-12-20T10:05:00Z',
       last_sync_error: null,
       consent: { status: 'healthy', valid_until: '2027-06-01T10:00:00Z' },
+      last_payments: [
+        {
+          id: '00000000-0000-4000-8000-000000000031',
+          booking_date: '2026-12-18',
+          amount: -1250,
+          description: 'Card payment',
+          counterparty: 'Corner Shop',
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000032',
+          booking_date: '2026-12-15',
+          amount: -4000,
+          description: '',
+          counterparty: 'Bakery',
+        },
+      ],
     },
     {
       account_id: '00000000-0000-4000-8000-000000000012',
@@ -174,6 +190,7 @@ export const balances: Schema<'BalancesOverview'> = {
       last_synced_at: null,
       last_sync_error: null,
       consent: { status: 'healthy', valid_until: '2027-06-01T10:00:00Z' },
+      last_payments: [],
     },
   ],
   history: months.map((month) => ({

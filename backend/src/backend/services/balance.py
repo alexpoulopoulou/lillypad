@@ -1,14 +1,18 @@
 """Builds the Balances screen."""
 
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
-from backend.models import BankSession, BankSessionStatus
+from backend.models import BankSession, BankSessionStatus, Transaction
 from backend.models.balances import (
     AccountCard,
     BalanceMonth,
     BalancesOverview,
     ConsentInfo,
     ConsentStatus,
+    PaymentInfo,
     TaxShare,
 )
 from backend.repositories.account import AccountRepository
@@ -20,12 +24,14 @@ from backend.services.metrics.balances import (
     month_end_balances,
     summarise_balances,
 )
+from backend.services.metrics.kinds import Kind, only
 from backend.services.metrics.monthly import last_months
 from backend.services.metrics.months import Month
 from backend.services.metrics.tax import split_for_tax
 from backend.services.settings import SettingsService
 
 HISTORY_MONTHS = 12
+LAST_PAYMENTS = 2
 # How long before the end of a consent the warning starts.
 WARNING_TIME = timedelta(days=14)
 
@@ -61,6 +67,8 @@ class BalanceService:
         consents = {
             item.id: _describe_consent(item, now) for item in self.sessions.list_all()
         }
+        transactions = self.transactions.list_until(today)
+        payments = _find_last_payments(transactions)
         cards = []
         for account in accounts:
             balance = known.get(account.id)
@@ -80,11 +88,10 @@ class BalanceService:
                         if account.bank_session_id is not None
                         else None
                     ),
+                    last_payments=payments[account.id],
                 )
             )
-        split = split_for_tax(
-            balances.total, self.transactions.list_until(today), settings
-        )
+        split = split_for_tax(balances.total, transactions, settings)
         return BalancesOverview(
             total=balances.total,
             tax=TaxShare.model_validate(split),
@@ -94,6 +101,24 @@ class BalanceService:
                 for point in month_end_balances(snapshots, accounts, months, today)
             ],
         )
+
+
+def _find_last_payments(
+    transactions: Iterable[Transaction],
+) -> defaultdict[UUID | None, list[PaymentInfo]]:
+    """Return the latest expenses of each account ID, newest first.
+
+    Money that came back is not a payment, also if it is in an expense category.
+
+    Args:
+        transactions: The transactions, oldest first.
+    """
+    payments: defaultdict[UUID | None, list[PaymentInfo]] = defaultdict(list)
+    for item in reversed(only(Kind.EXPENSE, transactions)):
+        found = payments[item.account_id]
+        if item.amount < 0 and len(found) < LAST_PAYMENTS:
+            found.append(PaymentInfo.model_validate(item))
+    return payments
 
 
 def _describe_consent(item: BankSession, now: datetime) -> ConsentInfo:

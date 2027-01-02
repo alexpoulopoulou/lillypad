@@ -16,7 +16,7 @@ test('shows the balance, how it changed and its share', () => {
 
   // The time is the one in Athens.
   expect(container).toHaveTextContent(
-    /^TDaily5,000\s€\+250\s€ since 10 Dec63% of the totalTest Bank · PrivateLast synced 20 Dec 2026, 12:05$/,
+    /^TDaily5,000\s€\+250\s€ since 10 Dec63% of the totalLast paymentsCard payment18 Dec-12.50\s€Bakery15 Dec-40.00\s€Test Bank · PrivateLast synced 20 Dec 2026, 12:05$/,
   )
 })
 
