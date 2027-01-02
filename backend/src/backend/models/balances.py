@@ -1,6 +1,6 @@
 """The response of the Balances screen."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -23,6 +23,16 @@ class ConsentInfo(Schema):
     valid_until: datetime
 
 
+class PaymentInfo(Schema):
+    """An expense. The amount is below zero."""
+
+    id: UUID
+    booking_date: date
+    amount: int
+    description: str
+    counterparty: str | None
+
+
 class AccountCard(Schema):
     """An account with its latest balance.
 
@@ -35,6 +45,7 @@ class AccountCard(Schema):
         last_synced_at: When the last successful sync started.
         last_sync_error: Why the last sync failed. `None` if it worked.
         consent: `None` if the account is not linked to a bank.
+        last_payments: The latest expenses, newest first.
     """
 
     account_id: UUID
@@ -47,6 +58,7 @@ class AccountCard(Schema):
     last_synced_at: datetime | None
     last_sync_error: str | None
     consent: ConsentInfo | None
+    last_payments: list[PaymentInfo]
 
 
 class BalanceMonth(Schema):

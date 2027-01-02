@@ -4,6 +4,7 @@ import { Card } from '../../components/Card.tsx'
 import { TooltipIcon } from '../../components/TooltipIcon.tsx'
 import { type Day, formatShortDay, formatTime } from '../../format/dates.ts'
 import { formatEuro, formatShare } from '../../format/money.ts'
+import { describe } from '../transactions/names.ts'
 import styles from './AccountCard.module.css'
 import { findWarning } from './warnings.ts'
 
@@ -19,7 +20,7 @@ export function AccountCard({ account, monthStart }: Props) {
   const warning = findWarning(account, new Date())
 
   return (
-    <Card>
+    <Card className={styles.card}>
       <div className={styles.top}>
         <span aria-hidden className={styles.letter}>
           {bank.charAt(0).toUpperCase()}
@@ -43,6 +44,24 @@ export function AccountCard({ account, monthStart }: Props) {
         )}
         {share !== null && <p>{formatShare(share)} of the total</p>}
       </div>
+      {account.last_payments.length > 0 && (
+        <div className={styles.payments}>
+          <h3>Last payments</h3>
+          <ul>
+            {account.last_payments.map((payment) => (
+              <li key={payment.id}>
+                <span className={styles.payee}>{describe(payment)[0]}</span>
+                <span className={styles.day}>
+                  {formatShortDay(payment.booking_date)}
+                </span>
+                <span className={styles.amount}>
+                  {formatEuro(payment.amount, { alwaysShowCents: true })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className={styles.details}>
         <p>
           {bank} · {scope === 'business' ? 'Business' : 'Private'}

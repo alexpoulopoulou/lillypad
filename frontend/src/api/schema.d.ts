@@ -557,6 +557,7 @@ export interface components {
          *         last_synced_at: When the last successful sync started.
          *         last_sync_error: Why the last sync failed. `None` if it worked.
          *         consent: `None` if the account is not linked to a bank.
+         *         last_payments: The latest expenses, newest first.
          */
         AccountCard: {
             /**
@@ -580,6 +581,8 @@ export interface components {
             /** Last Sync Error */
             last_sync_error: string | null;
             consent: components["schemas"]["ConsentInfo"] | null;
+            /** Last Payments */
+            last_payments: components["schemas"]["PaymentInfo"][];
         };
         /**
          * AccountInput
@@ -1055,6 +1058,28 @@ export interface components {
             income_by_month: components["schemas"]["IncomeMonth"][];
             /** Expenses By Month */
             expenses_by_month: components["schemas"]["ExpensesMonth"][];
+        };
+        /**
+         * PaymentInfo
+         * @description An expense. The amount is below zero.
+         */
+        PaymentInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /** Amount */
+            amount: number;
+            /** Description */
+            description: string;
+            /** Counterparty */
+            counterparty: string | null;
         };
         /**
          * PeriodInfo

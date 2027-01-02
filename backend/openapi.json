@@ -1638,6 +1638,13 @@
                 "type": "null"
               }
             ]
+          },
+          "last_payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentInfo"
+            },
+            "type": "array",
+            "title": "Last Payments"
           }
         },
         "type": "object",
@@ -1651,10 +1658,11 @@
           "change",
           "last_synced_at",
           "last_sync_error",
-          "consent"
+          "consent",
+          "last_payments"
         ],
         "title": "AccountCard",
-        "description": "An account with its latest balance.\n\nAttributes:\n    balance: `None` before the first sync.\n    share: The part of the total, where 1 is everything. `None` without a\n        balance, or if the total is not above zero.\n    change: The difference since the day before the month began. `None` if\n        the balance of that day is not known.\n    last_synced_at: When the last successful sync started.\n    last_sync_error: Why the last sync failed. `None` if it worked.\n    consent: `None` if the account is not linked to a bank."
+        "description": "An account with its latest balance.\n\nAttributes:\n    balance: `None` before the first sync.\n    share: The part of the total, where 1 is everything. `None` without a\n        balance, or if the total is not above zero.\n    change: The difference since the day before the month began. `None` if\n        the balance of that day is not known.\n    last_synced_at: When the last successful sync started.\n    last_sync_error: Why the last sync failed. `None` if it worked.\n    consent: `None` if the account is not linked to a bank.\n    last_payments: The latest expenses, newest first."
       },
       "AccountInput": {
         "properties": {
@@ -2631,6 +2639,49 @@
         ],
         "title": "Overview",
         "description": "What the Overview shows for a period.\n\nAttributes:\n    savings: Income − tax provision − expenses.\n    savings_before_tax: Income − expenses.\n    expenses: The spending, without tax payments.\n    budget: The plan of the period. Its total matches the expenses.\n    income_by_month: The last 12 months up to today, whatever the period is.\n    expenses_by_month: The same months."
+      },
+      "PaymentInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_date",
+          "amount",
+          "description",
+          "counterparty"
+        ],
+        "title": "PaymentInfo",
+        "description": "An expense. The amount is below zero."
       },
       "PeriodInfo": {
         "properties": {
