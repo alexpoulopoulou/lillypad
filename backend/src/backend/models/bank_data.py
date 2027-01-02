@@ -120,9 +120,15 @@ class Party(BankData):
 
 
 class TransactionCode(BankData):
-    """What kind of transaction the bank says it is."""
+    """What kind of transaction the bank says it is.
+
+    Attributes:
+        sub_code: A more exact kind, such as CashWithdrawal.
+    """
 
     description: str | None = None
+    code: str | None = None
+    sub_code: str | None = None
 
 
 class TransactionData(BankData):
@@ -131,6 +137,7 @@ class TransactionData(BankData):
     Attributes:
         entry_reference: The ID that stays the same each time. There is also a
             `transaction_id`, but that one can change.
+        merchant_category_code: The kind of shop, such as 6011 for an ATM.
     """
 
     entry_reference: str | None = None
@@ -144,6 +151,7 @@ class TransactionData(BankData):
     debtor: Party | None = None
     remittance_information: list[str] | None = None
     bank_transaction_code: TransactionCode | None = None
+    merchant_category_code: str | None = None
 
 
 class TransactionPageData(BankData):
@@ -160,6 +168,7 @@ class BankTransaction:
     Attributes:
         reference: The ID that the bank gives, if it gives one.
         amount: The amount in cents. Below zero if the money went out.
+        is_withdrawal: If it was taken out as cash.
     """
 
     reference: str | None
@@ -167,3 +176,4 @@ class BankTransaction:
     amount: int
     description: str
     counterparty: str | None
+    is_withdrawal: bool = False

@@ -150,7 +150,7 @@ export function TransactionDialog({ transaction, names, onClose }: Props) {
           value={values.is_transfer}
           onChange={(is_transfer) => change({ is_transfer })}
           error={errors.is_transfer}
-          hint="Between your own accounts, so it is no income and no expense. When you remove this mark, the other side of the transfer can lose it too."
+          hint="Between your own accounts, or cash from an ATM, so it is no income and no expense. When you remove this mark, the other side of the transfer can lose it too."
         />
         <CheckboxField
           label="Tax payment"

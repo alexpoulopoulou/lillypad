@@ -32,7 +32,8 @@ class Transaction(PrimaryKeyMixin, Base):
         category: The category itself. A query must load it explicitly, so a list
             of transactions never causes a query for each one.
         scope: The scope of the account, unless another one is set.
-        is_transfer: If the money moved between two own accounts.
+        is_transfer: If the money moved between two own accounts, or was taken
+            out as cash.
         transfer_pair_id: The other side of the transfer, if it is known.
         is_tax_payment: If the money was paid to the tax office.
         is_manual: If the transaction was added by hand.

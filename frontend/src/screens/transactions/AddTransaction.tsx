@@ -111,8 +111,8 @@ export function AddTransaction({ names, onClose }: Props) {
         />
         {!accountId && values.direction === 'out' && (
           <p className={styles.hint}>
-            If the cash came from an ATM, mark that withdrawal as a transfer.
-            Otherwise, the money counts as spent twice.
+            Cash from an ATM is not an expense. It counts as spent when you add
+            here what you paid for.
           </p>
         )}
       </Form>

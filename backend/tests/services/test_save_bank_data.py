@@ -142,3 +142,15 @@ def test_one_balance_for_each_day(
         DAY: 2_00,
         tomorrow: -3_00,
     }
+
+
+def test_withdrawal_is_a_transfer(service: BankSyncService, account: Account) -> None:
+    item = replace(WITH_ID, is_withdrawal=True)
+
+    (added,) = service.save_transactions(account, [item])
+    assert added.is_transfer
+    # So the user can still change it, and the next sync keeps that.
+    assert added.hand_set_fields == []
+    added.is_transfer = False
+    service.save_transactions(account, [item])
+    assert not added.is_transfer

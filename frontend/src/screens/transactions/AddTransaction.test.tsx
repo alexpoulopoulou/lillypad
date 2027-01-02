@@ -86,9 +86,9 @@ test('leaves the scope to the category or the account', () => {
   expect(scope).toHaveValue('business')
 })
 
-test('explains what to do with a withdrawal, only for cash that was spent', () => {
+test('explains when cash counts as spent', () => {
   open()
-  const hint = /mark that withdrawal as a transfer/
+  const hint = /Cash from an ATM is not an expense/
   expect(screen.getByText(hint)).toBeInTheDocument()
 
   type('Account', balances.accounts[0].account_id)
