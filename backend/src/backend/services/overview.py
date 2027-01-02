@@ -15,6 +15,7 @@ from backend.models.overview import (
 from backend.models.schemas import AmountByScope, MonthInfo, PeriodInfo
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.budget import budget_table
 from backend.services.metrics.expenses import spending, spending_by_category
@@ -37,11 +38,13 @@ class OverviewService:
         transactions: TransactionRepository,
         categories: CategoryRepository,
         overrides: BudgetOverrideRepository,
+        past_budgets: PastBudgetRepository,
     ) -> None:
         self.settings = settings
         self.transactions = transactions
         self.categories = categories
         self.overrides = overrides
+        self.past_budgets = past_budgets
 
     def get(self, period: Period, today: date) -> Overview:
         """Return the Overview of a period. Its charts end with today's month."""
@@ -77,7 +80,8 @@ class OverviewService:
         overrides = self.overrides.list_between(
             months[0].calendar_month, months[-1].calendar_month
         )
-        table = budget_table(self.categories.list_all(), overrides, months, items)
+        past = self.past_budgets.list_since(months[0].calendar_month)
+        table = budget_table(self.categories.list_all(), overrides, past, months, items)
         with_spending = spending_by_category(items).keys()
         return Budget(
             categories=[

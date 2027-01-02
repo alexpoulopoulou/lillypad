@@ -248,6 +248,8 @@ export interface paths {
         /**
          * Change Category
          * @description Replace all the values of a category.
+         *
+         *     A new budget counts from the running month on.
          */
         put: operations["change_category_api_v1_categories__category_id__put"];
         post?: never;

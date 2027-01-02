@@ -73,6 +73,12 @@ export function CategoryDialog({
     category !== undefined &&
     (values.type !== category.type ||
       (isIncome && values.is_taxable !== category.is_taxable))
+  const changesBudget =
+    !isIncome &&
+    values.monthly_budget !== null &&
+    category !== undefined &&
+    category.monthly_budget !== null &&
+    values.monthly_budget !== category.monthly_budget
   const change = (changes: Partial<Values>) =>
     setValues({ ...values, ...changes })
 
@@ -174,6 +180,12 @@ export function CategoryDialog({
             onChange={(monthly_budget) => change({ monthly_budget })}
             error={errors.monthly_budget}
           />
+        )}
+        {changesBudget && (
+          <Notice>
+            The new budget counts from this month on. Earlier months keep the
+            one they had.
+          </Notice>
         )}
         <SelectField
           label="Scope of its transactions"

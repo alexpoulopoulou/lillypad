@@ -55,9 +55,9 @@ export function MonthBudgets({ category, onClose }: Props) {
   return (
     <Dialog title={`${category.name}: single months`} onClose={onClose}>
       <p className={styles.usual}>
-        Every other month has the usual budget
+        Every other month has its usual budget
         {category.monthly_budget !== null &&
-          ` of ${formatEuro(category.monthly_budget)}`}
+          `, which is ${formatEuro(category.monthly_budget)} now`}
         .
       </p>
       <Loaded query={query}>

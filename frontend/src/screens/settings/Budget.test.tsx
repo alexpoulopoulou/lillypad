@@ -128,8 +128,9 @@ test('changes a category', async () => {
   expect(screen.getByLabelText('Budget for a month, in €')).toHaveValue('50')
 
   type('Name', 'Novels')
-  // Neither of these is about the past.
+  expect(screen.queryByText(/from this month on/)).not.toBeInTheDocument()
   type('Budget for a month, in €', '60')
+  expect(screen.getByText(/from this month on/)).toBeInTheDocument()
   expect(screen.queryByText(/figures of the past/)).not.toBeInTheDocument()
   click('Save')
 

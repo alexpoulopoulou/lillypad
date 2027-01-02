@@ -688,7 +688,7 @@
           "categories"
         ],
         "summary": "Change Category",
-        "description": "Replace all the values of a category.",
+        "description": "Replace all the values of a category.\n\nA new budget counts from the running month on.",
         "operationId": "change_category_api_v1_categories__category_id__put",
         "parameters": [
           {

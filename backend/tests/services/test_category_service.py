@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 
 import pytest
 from sqlalchemy.orm import Session
@@ -7,10 +8,14 @@ from backend.exceptions import ValidationError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
 from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
+from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.category import CategoryService, ImportResult
+from backend.services.settings import SettingsService
 
+TODAY = date(2026, 3, 20)
 FOOD = CategoryData("Food", CategoryType.VARIABLE, monthly_budget=100_00)
 SALARY = CategoryData(
     "Salary", CategoryType.INCOME, is_taxable=True, income_source=IncomeSource.EMPLOYER
@@ -30,17 +35,19 @@ def service(session: Session, repository: CategoryRepository) -> CategoryService
         TransactionRepository(session),
         RuleRepository(session),
         BudgetOverrideRepository(session),
+        PastBudgetRepository(session),
+        SettingsService(session, SettingRepository(session)),
     )
 
 
 def test_second_import_updates_the_categories(
     service: CategoryService, repository: CategoryRepository, session: Session
 ) -> None:
-    assert service.import_categories([FOOD, SALARY]) == ImportResult(2, 0)
+    assert service.import_categories([FOOD, SALARY], TODAY) == ImportResult(2, 0)
     ids = [category.id for category in repository.list_all()]
     changed = replace(FOOD, monthly_budget=1, default_scope=Scope.BUSINESS)
 
-    assert service.import_categories([changed, SALARY]) == ImportResult(0, 2)
+    assert service.import_categories([changed, SALARY], TODAY) == ImportResult(0, 2)
     # The service committed, so this undoes nothing.
     session.rollback()
 
@@ -53,8 +60,8 @@ def test_second_import_updates_the_categories(
 def test_category_that_is_not_in_the_import_stays(
     service: CategoryService, repository: CategoryRepository
 ) -> None:
-    service.import_categories([FOOD])
-    service.import_categories([SALARY])
+    service.import_categories([FOOD], TODAY)
+    service.import_categories([SALARY], TODAY)
 
     assert [category.name for category in repository.list_all()] == ["Food", "Salary"]
 
@@ -77,6 +84,6 @@ def test_wrong_category_saves_nothing(
     message: str,
 ) -> None:
     with pytest.raises(ValidationError, match=message):
-        service.import_categories([FOOD, data])
+        service.import_categories([FOOD, data], TODAY)
 
     assert repository.list_all() == []

@@ -10,6 +10,7 @@ from backend.models.bank_session import BankSession, BankSessionStatus
 from backend.models.base import Base
 from backend.models.budget_override import BudgetOverride
 from backend.models.category import Category, CategoryData, CategoryType, IncomeSource
+from backend.models.past_budget import PastBudget
 from backend.models.rule import Rule, RuleField
 from backend.models.setting import AppSettings, Setting
 from backend.models.transaction import Transaction
@@ -27,6 +28,7 @@ __all__ = [
     "CategoryData",
     "CategoryType",
     "IncomeSource",
+    "PastBudget",
     "Rule",
     "RuleField",
     "Scope",

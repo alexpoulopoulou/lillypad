@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.models import BudgetOverride, Rule
+from backend.models import BudgetOverride, PastBudget, Rule
 
 URL = "/api/v1/categories"
 FOOD = {
@@ -91,6 +91,7 @@ def test_delete_keeps_the_transactions(user: TestClient, session: Session) -> No
             session,
             Rule(priority=1, pattern="shop", category_id=category.id),
             BudgetOverride(category_id=category.id, month=month, amount=1),
+            PastBudget(category_id=category.id, end_month=month, amount=1),
         )
     other_id = other.id
 
@@ -105,6 +106,8 @@ def test_delete_keeps_the_transactions(user: TestClient, session: Session) -> No
     assert [rule.category_id for rule in session.scalars(select(Rule))] == [other_id]
     overrides = session.scalars(select(BudgetOverride))
     assert [override.category_id for override in overrides] == [other_id]
+    past = session.scalars(select(PastBudget))
+    assert [budget.category_id for budget in past] == [other_id]
 
 
 def test_unknown_category(user: TestClient) -> None:
@@ -112,3 +115,44 @@ def test_unknown_category(user: TestClient) -> None:
 
     assert user.put(url, json=FOOD).status_code == 404
     assert user.delete(url).status_code == 404
+
+
+def test_new_budget_counts_from_this_month(user: TestClient) -> None:
+    """Today is 20 March 2026, and the months start on the 10th."""
+    created = user.post(URL, json=FOOD).json()
+
+    def change(**values: object) -> None:
+        response = user.put(f"{URL}/{created['id']}", json=FOOD | values)
+        assert response.status_code == 200
+
+    def planned(day: str) -> int:
+        body = user.get("/api/v1/overview", params={"from": day, "to": day}).json()
+        amount = body["budget"]["total"]["planned"]
+        assert isinstance(amount, int)
+        return amount
+
+    def plans() -> list[int]:
+        return [planned(day) for day in ("2026-01-15", "2026-03-09", "2026-03-10")]
+
+    # Another change doesn't touch the budget.
+    change(name="Groceries")
+    assert plans() == [100_00, 100_00, 100_00]
+
+    change(monthly_budget=150_00)
+    assert plans() == [100_00, 100_00, 150_00]
+    assert planned("2026-04-10") == 150_00
+
+    # A second change in one month replaces the first one.
+    change(monthly_budget=200_00)
+    assert plans() == [100_00, 100_00, 200_00]
+
+
+def test_income_forgets_the_old_budgets(user: TestClient, session: Session) -> None:
+    created = user.post(URL, json=FOOD).json()
+    url = f"{URL}/{created['id']}"
+
+    user.put(url, json=FOOD | {"monthly_budget": 1})
+    assert len(session.scalars(select(PastBudget)).all()) == 1
+    assert user.put(url, json=SALARY).status_code == 200
+
+    assert session.scalars(select(PastBudget)).all() == []

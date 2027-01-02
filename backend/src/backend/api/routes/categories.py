@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from backend.api.deps import CategoryServiceDep
+from backend.api.deps import CategoryServiceDep, TodayDep
 from backend.api.errors import ErrorStatuses
 from backend.exceptions import CategoryNameTakenError, CategoryNotFoundError
 from backend.models.category_schemas import CategoryInput, CategoryItem
@@ -31,10 +31,16 @@ def add_category(service: CategoryServiceDep, category: CategoryInput) -> Catego
 
 @router.put("/{category_id}")
 def change_category(
-    service: CategoryServiceDep, category_id: UUID, category: CategoryInput
+    service: CategoryServiceDep,
+    category_id: UUID,
+    category: CategoryInput,
+    today: TodayDep,
 ) -> CategoryItem:
-    """Replace all the values of a category."""
-    return service.change(category_id, category.to_data())
+    """Replace all the values of a category.
+
+    A new budget counts from the running month on.
+    """
+    return service.change(category_id, category.to_data(), today)
 
 
 @router.delete("/{category_id}", status_code=204)
