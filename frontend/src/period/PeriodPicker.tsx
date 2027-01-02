@@ -20,8 +20,9 @@ export function PeriodPicker({ days }: Props) {
   const [asking, setAsking] = useState(false)
 
   return (
-    <div>
+    <div className={styles.picker}>
       <ChoiceButtons
+        isJoined
         label="Period"
         options={options}
         value={'period' in period ? period.period : 'custom'}

@@ -8,6 +8,8 @@ type ChoiceProps<Id extends string> = {
   /** `null` if none of them is chosen. */
   value: Id | null
   onChange: (id: Id) => void
+  /** Puts them in one bar, which is as wide as a phone. */
+  isJoined?: boolean
 }
 
 /** A row of buttons where one is chosen, such as the presets of the period. */
@@ -16,9 +18,14 @@ export function ChoiceButtons<Id extends string>({
   options,
   value,
   onChange,
+  isJoined = false,
 }: ChoiceProps<Id>) {
   return (
-    <div role="group" aria-label={label} className={styles.row}>
+    <div
+      role="group"
+      aria-label={label}
+      className={isJoined ? styles.joined : styles.row}
+    >
       {options.map((option) => (
         <button
           key={option.id}
