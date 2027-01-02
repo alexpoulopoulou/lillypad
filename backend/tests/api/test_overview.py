@@ -87,6 +87,7 @@ def test_budget_table(user: TestClient, session: Session, food: Category) -> Non
         return {
             "category_id": str(category.id) if category else None,
             "name": category.name if category else None,
+            "group": None,
             "planned": planned,
             "actual": actual,
             "remaining": planned - actual,

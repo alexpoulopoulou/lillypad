@@ -78,8 +78,15 @@ export function DateField(props: FieldProps<string> & Extra<'input'>) {
   return <InputField min="2000-01-01" max="2099-12-31" {...props} type="date" />
 }
 
+type Option = {
+  value: string
+  label: string
+  /** The heading that it is under. Options with the same one are together. */
+  group?: string
+}
+
 type SelectProps = FieldProps<string> &
-  Extra<'select'> & { options: readonly { value: string; label: string }[] }
+  Extra<'select'> & { options: readonly Option[] }
 
 export function SelectField({
   label,
@@ -99,11 +106,22 @@ export function SelectField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {Array.from(
+          Map.groupBy(options, ({ group }) => group),
+          ([group, options]) => {
+            const items = options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))
+            if (group === undefined) return items
+            return (
+              <optgroup key={group} label={group}>
+                {items}
+              </optgroup>
+            )
+          },
+        )}
       </select>
       {message}
     </Labelled>

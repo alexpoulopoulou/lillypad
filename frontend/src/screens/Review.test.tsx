@@ -136,5 +136,5 @@ test('leads to Settings when there are no categories', async () => {
 
   expect(
     await screen.findByRole('link', { name: 'Add categories' }),
-  ).toHaveAttribute('href', '/settings/budget')
+  ).toHaveAttribute('href', '/settings/categories')
 })

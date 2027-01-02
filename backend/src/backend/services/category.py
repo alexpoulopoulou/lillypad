@@ -1,13 +1,14 @@
 """Manages the categories."""
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from backend.exceptions import (
+    CategoryGroupNotFoundError,
     CategoryNameTakenError,
     CategoryNotFoundError,
     ValidationError,
@@ -15,6 +16,7 @@ from backend.exceptions import (
 from backend.models import Category, CategoryData, CategoryType, MonthBudget
 from backend.models.category_schemas import CategoryItem
 from backend.repositories.category import CategoryRepository
+from backend.repositories.category_group import CategoryGroupRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.months import Month
@@ -36,12 +38,14 @@ class CategoryService:
         self,
         session: Session,
         repository: CategoryRepository,
+        groups: CategoryGroupRepository,
         transactions: TransactionRepository,
         rules: RuleRepository,
         settings: SettingsService,
     ) -> None:
         self.session = session
         self.repository = repository
+        self.groups = groups
         self.transactions = transactions
         self.rules = rules
         self.settings = settings
@@ -57,6 +61,7 @@ class CategoryService:
 
         Raises:
             ValidationError: If the values don't fit the type.
+            CategoryGroupNotFoundError: If its group does not exist.
             CategoryNameTakenError: If another category has the name.
         """
         return self._save(Category(), data, today)
@@ -71,6 +76,7 @@ class CategoryService:
         Raises:
             CategoryNotFoundError: If the category does not exist.
             ValidationError: If the values don't fit the type.
+            CategoryGroupNotFoundError: If its group does not exist.
             CategoryNameTakenError: If another category has the name.
         """
         category = self._get(category_id)
@@ -110,7 +116,8 @@ class CategoryService:
         existing = {category.name: category for category in self.repository.list_all()}
         for data in categories:
             category = existing.get(data.name) or Category()
-            self._fill(category, data, today)
+            # The file says nothing about the groups.
+            self._fill(category, replace(data, group_id=category.group_id), today)
             self.repository.add(category)
         self.session.commit()
 
@@ -127,6 +134,8 @@ class CategoryService:
         self, category: Category, data: CategoryData, today: date
     ) -> CategoryItem:
         _check(data)
+        if data.group_id and self.groups.get_by_id(data.group_id) is None:
+            raise CategoryGroupNotFoundError
         for other in self.repository.list_all():
             is_same_name = other.name.casefold() == data.name.casefold()
             if is_same_name and other is not category:
@@ -204,6 +213,8 @@ def _check(data: CategoryData) -> None:
     if data.type is CategoryType.INCOME:
         if data.monthly_budget is not None or data.budget_month is not None:
             raise ValidationError(f"{data.name}: income can't have a budget.")
+        if data.group_id is not None:
+            raise ValidationError(f"{data.name}: income can't have a group.")
         if data.income_source is None:
             raise ValidationError(f"{data.name}: income needs a source.")
         return

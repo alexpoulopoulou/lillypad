@@ -30,6 +30,38 @@ test('shows each category, the uncategorised expenses and the total', () => {
   ])
 })
 
+test('a group opens to show its categories', () => {
+  const [books, rent, ...others] = overview.budget.categories
+  renderApp(
+    <BudgetTable
+      period={overview.period}
+      budget={{
+        ...overview.budget,
+        categories: [
+          { ...books, group: 'Fun' },
+          { ...rent, group: 'Fun' },
+          ...others,
+        ],
+      }}
+    />,
+  )
+  const group = screen.getByRole('button', { name: 'Fun' })
+  expect(rows()[0].slice(1)).toEqual(['750.00', '880.00', '-130.00'])
+  expect(group).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByText('Books')).not.toBeInTheDocument()
+
+  fireEvent.click(group)
+  expect(group).toHaveAttribute('aria-expanded', 'true')
+  expect(
+    rows()
+      .slice(1, 3)
+      .map(([name]) => name),
+  ).toEqual(['Books', 'Rent'])
+
+  fireEvent.click(group)
+  expect(screen.queryByText('Books')).not.toBeInTheDocument()
+})
+
 test('warns when more than 10 € too much was spent', () => {
   const [category] = overview.budget.categories
   const row = (id: string, remaining: number): Schema<'BudgetCategory'> => ({

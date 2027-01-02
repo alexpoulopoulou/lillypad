@@ -73,10 +73,34 @@
   text-decoration: none;
 }
 
-.table a::after {
+.table a::after,
+.group::after {
   content: '';
   position: absolute;
   inset: 0;
+}
+
+/* A group of categories, which opens like the whole row was the button. */
+.group {
+  font-weight: 600;
+  text-align: left;
+}
+
+.arrow {
+  display: inline-block;
+  width: 0.75rem;
+  margin-right: 0.125rem;
+  color: var(--color-muted);
+  text-align: center;
+  transition: rotate 150ms;
+}
+
+[aria-expanded='true'] > .arrow {
+  rotate: 90deg;
+}
+
+.table .inside th:first-child {
+  padding-left: 0.875rem;
 }
 
 .table tfoot {

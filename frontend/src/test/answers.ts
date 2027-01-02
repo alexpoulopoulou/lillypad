@@ -30,6 +30,7 @@ export const overview: Schema<'Overview'> = {
       {
         category_id: '00000000-0000-4000-8000-000000000001',
         name: 'Books',
+        group: null,
         planned: 5000,
         actual: 6000,
         remaining: -1000,
@@ -38,6 +39,7 @@ export const overview: Schema<'Overview'> = {
       {
         category_id: '00000000-0000-4000-8000-000000000002',
         name: 'Rent',
+        group: null,
         planned: 70000,
         actual: 82000,
         remaining: -12000,
@@ -46,6 +48,7 @@ export const overview: Schema<'Overview'> = {
       {
         category_id: '00000000-0000-4000-8000-000000000003',
         name: 'Travel',
+        group: null,
         planned: 20000,
         actual: 0,
         remaining: 20000,
@@ -54,6 +57,7 @@ export const overview: Schema<'Overview'> = {
       {
         category_id: null,
         name: null,
+        group: null,
         planned: 0,
         actual: 2000,
         remaining: -2000,
@@ -207,6 +211,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     id: '00000000-0000-4000-8000-000000000001',
     name: 'Books',
     type: 'variable',
+    group: null,
     default_scope: null,
     budgets: [{ month: '2026-11-01', amount: 5000 }],
     is_taxable: false,
@@ -216,6 +221,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     id: '00000000-0000-4000-8000-000000000002',
     name: 'Rent',
     type: 'fixed',
+    group: null,
     default_scope: 'private',
     budgets: [{ month: '2026-11-01', amount: 70000 }],
     is_taxable: false,
@@ -225,6 +231,7 @@ export const categories: Schema<'CategoryItem'>[] = [
     id: '00000000-0000-4000-8000-000000000004',
     name: 'Salary',
     type: 'income',
+    group: null,
     default_scope: null,
     budgets: [],
     is_taxable: true,

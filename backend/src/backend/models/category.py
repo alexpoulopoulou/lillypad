@@ -3,12 +3,14 @@
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+from uuid import UUID
 
-from sqlalchemy import CheckConstraint
+from sqlalchemy import CheckConstraint, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.models.account import Scope
 from backend.models.base import Base
+from backend.models.category_group import CategoryGroup
 from backend.models.mixins import PrimaryKeyMixin
 from backend.models.month_budget import MonthBudget
 
@@ -35,6 +37,7 @@ class Category(PrimaryKeyMixin, Base):
     Attributes:
         default_scope: The scope of new transactions in this category. `None`
             keeps the scope of the account.
+        group: The broad group that it belongs to, if any. Expenses only.
         budgets: What is planned for a month, oldest first. Expenses only, and
             they have at least one.
         is_taxable: If a part of the income is set aside for tax. Income only.
@@ -48,6 +51,9 @@ class Category(PrimaryKeyMixin, Base):
             "(type = 'income') = (income_source IS NOT NULL)",
             name="source_is_for_income",
         ),
+        CheckConstraint(
+            "type <> 'income' OR group_id IS NULL", name="group_is_for_expenses"
+        ),
     )
 
     name: Mapped[str] = mapped_column(unique=True)
@@ -56,6 +62,9 @@ class Category(PrimaryKeyMixin, Base):
     is_taxable: Mapped[bool] = mapped_column(default=False)
     income_source: Mapped[IncomeSource | None]
 
+    group_id: Mapped[UUID | None] = mapped_column(ForeignKey("category_group.id"))
+
+    group: Mapped[CategoryGroup | None] = relationship(lazy="selectin")
     budgets: Mapped[list[MonthBudget]] = relationship(
         order_by=MonthBudget.month, cascade="all, delete-orphan", lazy="selectin"
     )
@@ -81,6 +90,7 @@ class CategoryData:
     """The values of a category.
 
     Attributes:
+        group_id: The group that it belongs to, if any. Expenses only.
         monthly_budget: The planned amount for a month. Expenses only.
         budget_month: The first day of the calendar month that the budget is for.
             `None` for the running month. Variable expenses only, because fixed
@@ -89,6 +99,7 @@ class CategoryData:
 
     name: str
     type: CategoryType
+    group_id: UUID | None = None
     default_scope: Scope | None = None
     monthly_budget: int | None = None
     budget_month: date | None = None

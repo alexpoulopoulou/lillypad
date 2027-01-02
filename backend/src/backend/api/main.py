@@ -10,6 +10,7 @@ from backend.api.routes import (
     balances,
     bank,
     categories,
+    category_groups,
     docs,
     health,
     insights,
@@ -26,6 +27,7 @@ error_mappings: list[ErrorStatuses] = [
     deps.error_statuses,
     transactions.error_statuses,
     categories.error_statuses,
+    category_groups.error_statuses,
     rules.error_statuses,
     bank.error_statuses,
     accounts.error_statuses,
@@ -66,6 +68,7 @@ def create_private_router() -> APIRouter:
     router.include_router(balances.router)
     router.include_router(transactions.router)
     router.include_router(categories.router)
+    router.include_router(category_groups.router)
     router.include_router(rules.router)
     router.include_router(settings.router)
     router.include_router(bank.router)

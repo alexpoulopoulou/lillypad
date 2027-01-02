@@ -5,8 +5,15 @@ import pytest
 from sqlalchemy.orm import Session
 
 from backend.exceptions import ValidationError
-from backend.models import CategoryData, CategoryType, IncomeSource, Scope
+from backend.models import (
+    CategoryData,
+    CategoryGroup,
+    CategoryType,
+    IncomeSource,
+    Scope,
+)
 from backend.repositories.category import CategoryRepository
+from backend.repositories.category_group import CategoryGroupRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -30,6 +37,7 @@ def service(session: Session, repository: CategoryRepository) -> CategoryService
     return CategoryService(
         session,
         repository,
+        CategoryGroupRepository(session),
         TransactionRepository(session),
         RuleRepository(session),
         SettingsService(session, SettingRepository(session)),
@@ -41,6 +49,9 @@ def test_second_import_updates_the_categories(
 ) -> None:
     assert service.import_categories([FOOD, SALARY], TODAY) == ImportResult(2, 0)
     ids = [category.id for category in repository.list_all()]
+    # The file has no groups, so an import keeps them.
+    repository.list_all()[0].group = CategoryGroup(name="Home")
+    session.flush()
     changed = replace(FOOD, monthly_budget=1, default_scope=Scope.BUSINESS)
 
     assert service.import_categories([changed, SALARY], TODAY) == ImportResult(0, 2)
@@ -49,6 +60,7 @@ def test_second_import_updates_the_categories(
 
     food, salary = repository.list_all()
     assert [food.id, salary.id] == ids
+    assert food.group is not None
     assert (food.budget_in(TODAY), food.default_scope) == (1, Scope.BUSINESS)
     assert (salary.is_taxable, salary.budgets) == (True, [])
 

@@ -6,9 +6,14 @@ export const parts = [
     about: 'Link a bank, sync, and name your accounts',
   },
   {
+    path: '/settings/categories',
+    label: 'Categories',
+    about: 'How your expenses and income are grouped',
+  },
+  {
     path: '/settings/budget',
     label: 'Budget',
-    about: 'Your categories, and how much you plan to spend',
+    about: 'How much you plan to spend',
   },
   {
     path: '/settings/rules',

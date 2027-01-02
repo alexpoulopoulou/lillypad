@@ -15,6 +15,7 @@ from backend.models import (
     Account,
     BalanceSnapshot,
     Category,
+    CategoryGroup,
     CategoryType,
     IncomeSource,
     MonthBudget,
@@ -98,15 +99,18 @@ class DemoDataService:
         }
 
     def _create_categories(self, first_month: date) -> dict[str, UUID]:
+        home, food, travel = (
+            CategoryGroup(name=name) for name in ("Home", "Food", "Travel")
+        )
         expenses = [
-            ("Rent", CategoryType.FIXED, 600_00),
-            ("Phone", CategoryType.FIXED, 20_00),
-            ("Work tools", CategoryType.FIXED, 40_00),
-            ("Groceries", CategoryType.VARIABLE, 250_00),
-            ("Eating out", CategoryType.VARIABLE, 80_00),
-            ("Transport", CategoryType.VARIABLE, 60_00),
+            ("Rent", CategoryType.FIXED, 600_00, home),
+            ("Phone", CategoryType.FIXED, 20_00, home),
+            ("Work tools", CategoryType.FIXED, 40_00, None),
+            ("Groceries", CategoryType.VARIABLE, 250_00, food),
+            ("Eating out", CategoryType.VARIABLE, 80_00, food),
+            ("Transport", CategoryType.VARIABLE, 60_00, travel),
             # Never used, for the categories without spending.
-            ("Holidays", CategoryType.VARIABLE, 100_00),
+            ("Holidays", CategoryType.VARIABLE, 100_00, travel),
         ]
         incomes = [
             ("Salary", IncomeSource.EMPLOYER, True),
@@ -117,9 +121,10 @@ class DemoDataService:
             Category(
                 name=name,
                 type=kind,
+                group=group,
                 budgets=[MonthBudget(month=first_month, amount=budget)],
             )
-            for name, kind, budget in expenses
+            for name, kind, budget, group in expenses
         ] + [
             Category(
                 name=name,

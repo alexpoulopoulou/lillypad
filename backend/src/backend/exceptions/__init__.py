@@ -18,8 +18,10 @@ from backend.exceptions.base import (
     ValidationError,
 )
 from backend.exceptions.category import (
+    CategoryGroupNotFoundError,
     CategoryNameTakenError,
     CategoryNotFoundError,
+    GroupNameTakenError,
 )
 from backend.exceptions.rule import RuleNotFoundError
 from backend.exceptions.transaction import (
@@ -39,9 +41,11 @@ __all__ = [
     "BankNotConfiguredError",
     "BankRateLimitError",
     "BankTransactionDeletionError",
+    "CategoryGroupNotFoundError",
     "CategoryNameTakenError",
     "CategoryNotFoundError",
     "ConflictError",
+    "GroupNameTakenError",
     "NotFoundError",
     "RuleNotFoundError",
     "ServiceError",

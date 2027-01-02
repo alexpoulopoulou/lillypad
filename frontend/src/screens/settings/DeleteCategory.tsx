@@ -33,7 +33,7 @@ export function DeleteCategory({ category, onCancel, onDeleted }: Props) {
             ? '1 transaction becomes uncategorised.'
             : `${count} transactions become uncategorised.`}
       </p>
-      <p>Its rules and its budgets for single months are deleted too.</p>
+      <p>Its rules and budgets are deleted too.</p>
     </ConfirmDelete>
   )
 }

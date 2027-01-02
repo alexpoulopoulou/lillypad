@@ -1,3 +1,4 @@
+import { categoryOptions } from '../../categories/groups.ts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, load } from '../../api/client.ts'
@@ -78,10 +79,7 @@ export function AddTransaction({ names, onClose }: Props) {
           error={errors.category_id}
           options={[
             { value: '', label: 'None' },
-            ...names.categories.map(({ id, name }) => ({
-              value: id,
-              label: name,
-            })),
+            ...categoryOptions(names.categories),
           ]}
         />
         <SelectField

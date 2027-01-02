@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api, load } from '../../api/client.ts'
 import { inboxQuery } from '../../api/queries.ts'
 import type { Schema } from '../../api/types.ts'
+import { groupCategories } from '../../categories/groups.ts'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
 import { Empty } from '../../components/States.tsx'
@@ -67,7 +68,7 @@ export function Inbox({ page, names }: Props) {
   if (names.categories.length === 0) {
     return (
       <Empty message="There are no categories to choose from yet.">
-        <Link to="/settings/budget">Add categories</Link>
+        <Link to="/settings/categories">Add categories</Link>
       </Empty>
     )
   }
@@ -97,19 +98,28 @@ export function Inbox({ page, names }: Props) {
           aria-label="Choose a category"
           className={styles.categories}
         >
-          {sortFor(current, names.categories).map(({ id, name }) => (
-            <Button
-              key={id}
-              look="quiet"
-              busy={choose.isPending && choose.variables.category_id === id}
-              onClick={() => {
-                // A second click would give the category to the next one.
-                if (choose.isPending) return
-                choose.mutate({ id: current.id, category_id: id })
-              }}
-            >
-              {name}
-            </Button>
+          {groupsFor(current, names.categories).map((group) => (
+            <div key={group.name}>
+              <p className={styles.group}>{group.name}</p>
+              <div className={styles.choices}>
+                {group.categories.map(({ id, name }) => (
+                  <Button
+                    key={id}
+                    look="quiet"
+                    busy={
+                      choose.isPending && choose.variables.category_id === id
+                    }
+                    onClick={() => {
+                      // A second click would give the category to the next one.
+                      if (choose.isPending) return
+                      choose.mutate({ id: current.id, category_id: id })
+                    }}
+                  >
+                    {name}
+                  </Button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
         {choose.error && (
@@ -158,10 +168,8 @@ async function findSuggestion(id: string): Promise<Suggestion | null> {
 }
 
 /** Puts the likely ones first. The others stay, because of refunds. */
-function sortFor({ amount }: Transaction, categories: Names['categories']) {
-  const isLikely = ({ type }: Schema<'CategoryItem'>) =>
-    (type === 'income') === amount > 0
-  return categories.toSorted(
-    (a, b) => Number(isLikely(b)) - Number(isLikely(a)),
-  )
+function groupsFor({ amount }: Transaction, categories: Names['categories']) {
+  const groups = groupCategories(categories)
+  // Income is at the end.
+  return amount > 0 ? groups.toReversed() : groups
 }

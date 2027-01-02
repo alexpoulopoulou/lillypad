@@ -14,6 +14,7 @@ from backend.core.db import create_db_engine
 from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
 from backend.repositories.category import CategoryRepository
+from backend.repositories.category_group import CategoryGroupRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -73,6 +74,7 @@ def main() -> None:
             service = CategoryService(
                 session,
                 CategoryRepository(session),
+                CategoryGroupRepository(session),
                 TransactionRepository(session),
                 RuleRepository(session),
                 SettingsService(session, SettingRepository(session)),

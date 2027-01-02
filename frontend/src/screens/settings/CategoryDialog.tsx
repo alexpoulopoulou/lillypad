@@ -1,6 +1,7 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, load } from '../../api/client.ts'
+import { groupsQuery } from '../../api/queries.ts'
 import { fieldErrors } from '../../api/errors.ts'
 import type { Schema } from '../../api/types.ts'
 import { AmountField } from '../../components/AmountField.tsx'
@@ -31,6 +32,8 @@ type Input = Schema<'CategoryInput'>
 type Values = {
   name: string
   type: Input['type']
+  /** Expenses only. */
+  group_id: string | null
   default_scope: Schema<'Scope'> | null
   /** `null` until it is clearly an amount. Expenses only. */
   monthly_budget: Cents | null
@@ -46,6 +49,8 @@ type Props = {
   category?: Schema<'CategoryItem'>
   /** What a new one starts with. */
   initialType?: Input['type']
+  /** The group that a new one starts in. */
+  initialGroup?: Schema<'CategoryGroupItem'>
   /** The running month. */
   month: BudgetMonth
   onClose: () => void
@@ -54,15 +59,21 @@ type Props = {
 export function CategoryDialog({
   category,
   initialType = 'variable',
+  initialGroup,
   month,
   onClose,
 }: Props) {
   const budgets = category?.budgets ?? []
+  const group = category ? category.group : initialGroup
+  // Until they are here, the one that it has is the only choice.
+  const { data: groups = group ? [group] : [] } = useQuery(groupsQuery)
   const [values, setValues] = useState<Values>({
     name: category?.name ?? '',
     type: category?.type ?? initialType,
+    group_id: group?.id ?? null,
     default_scope: category?.default_scope ?? null,
-    monthly_budget: budgetIn(budgets, month),
+    // A new one needs no plan yet.
+    monthly_budget: category ? budgetIn(budgets, month) : 0,
     budget_month: month,
     income_source: category?.income_source ?? 'employer',
     is_taxable: category?.is_taxable ?? false,
@@ -110,6 +121,7 @@ export function CategoryDialog({
 
   const submit = () => {
     const {
+      group_id,
       monthly_budget,
       budget_month,
       income_source,
@@ -121,6 +133,7 @@ export function CategoryDialog({
     } else if (monthly_budget !== null) {
       save.mutate({
         ...shared,
+        group_id,
         monthly_budget,
         ...(isVariable && { budget_month }),
         is_taxable: false,
@@ -201,6 +214,16 @@ export function CategoryDialog({
           </>
         ) : (
           <>
+            <SelectField
+              label="Group"
+              value={values.group_id ?? ''}
+              onChange={(id) => change({ group_id: id || null })}
+              error={errors.group_id}
+              options={[
+                { value: '', label: 'None' },
+                ...groups.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+            />
             {isVariable && (
               <SelectField
                 label="Month"

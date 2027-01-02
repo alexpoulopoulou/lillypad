@@ -97,3 +97,51 @@ button.item:hover {
 .messages:not(:empty) {
   margin-bottom: 1rem;
 }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The name of a group of categories, and its sum or its actions. */
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-axis);
+  font-weight: 600;
+}
+
+.groupHead span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.links button {
+  /* Easier to hit than the text alone. */
+  margin: -0.5rem 0;
+  padding: 0.5rem 0;
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.links button:hover {
+  color: var(--color-ink);
+}
+
+.nothing {
+  padding-top: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
