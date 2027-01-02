@@ -46,7 +46,8 @@
   position: absolute;
   top: calc(100% + 0.75rem);
   left: 0;
-  z-index: 20;
+  /* Above the cards, and below the menu of the app. */
+  z-index: 5;
   min-width: 13rem;
   padding: 0.375rem;
   border: 1px solid var(--color-line);
