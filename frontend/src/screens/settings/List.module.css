@@ -14,6 +14,26 @@
   font-size: 0.875rem;
 }
 
+/* Groups of cards, each with a heading and a button. */
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.head h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 .cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

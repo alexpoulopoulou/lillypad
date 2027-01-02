@@ -8,7 +8,7 @@ export const parts = [
   {
     path: '/settings/budget',
     label: 'Budget',
-    about: 'Budgets, and which income is taxable',
+    about: 'Your categories, and how much you plan to spend',
   },
   {
     path: '/settings/rules',
