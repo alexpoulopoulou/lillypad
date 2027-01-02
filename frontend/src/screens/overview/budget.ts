@@ -13,15 +13,20 @@ export type Row = Schema<'BudgetTotal'> & {
   rows?: Row[]
 }
 
+/** Tells if a category has anything to show: a budget or spending. */
+export function isInUse({ planned, has_spending }: Category): boolean {
+  return planned !== 0 || has_spending
+}
+
 /**
  * Puts the categories under their groups. The sum of a group always has all of
- * its categories, also the ones without spending that are hidden.
+ * its categories, also the ones that are hidden.
  */
 export function makeRows(
   categories: readonly Category[],
   showsAll: boolean,
 ): Row[] {
-  const isShown = (category: Category) => showsAll || category.has_spending
+  const isShown = (category: Category) => showsAll || isInUse(category)
   const groups = Map.groupBy(categories, ({ group }) => group)
   return Array.from(groups).flatMap(([group, inside]): Row[] => {
     const rows = inside.filter(isShown).map(toRow)

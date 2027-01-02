@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { Schema } from '../../api/types.ts'
 import { type Cents, formatEuro } from '../../format/money.ts'
 import { writeFilters } from '../transactions/filters.ts'
-import { type Column, makeRows, type Row, sortRows } from './budget.ts'
+import { type Column, isInUse, makeRows, type Row, sortRows } from './budget.ts'
 import styles from './BudgetTable.module.css'
 
 // A few euros over the budget aren't worth a warning.
@@ -23,15 +23,16 @@ type Props = {
 
 /**
  * What was planned and spent in each category. A group shows the sum of its
- * categories, and opens to show them. The ones without spending are
- * hidden at first, but the total always has their budgets.
+ * categories, and opens to show them. The ones without a budget and without
+ * spending are hidden at first.
  */
 export function BudgetTable({ budget, period }: Props) {
   const [column, setColumn] = useState<Column>('name')
   const [isDescending, setIsDescending] = useState(false)
   const [showsAll, setShowsAll] = useState(false)
-  const spent = budget.categories.filter((category) => category.has_spending)
-  const hiddenCount = budget.categories.length - spent.length
+  const hiddenCount = budget.categories.filter(
+    (category) => !isInUse(category),
+  ).length
   const rows = sortRows(
     makeRows(budget.categories, showsAll),
     column,
@@ -130,8 +131,8 @@ export function BudgetTable({ budget, period }: Props) {
           onClick={() => setShowsAll(!showsAll)}
         >
           {showsAll
-            ? 'Hide categories without spending'
-            : `Show all (${hiddenCount} without spending)`}
+            ? 'Hide categories without a budget or spending'
+            : `Show all (${hiddenCount} without a budget or spending)`}
         </button>
       )}
     </>
