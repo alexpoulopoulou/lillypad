@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from backend.models import Category, CategoryType, IncomeSource, Scope
 from backend.repositories.category import CategoryRepository
 
-EXPENSE = {"type": CategoryType.VARIABLE, "monthly_budget": 100_00}
+EXPENSE = {"type": CategoryType.VARIABLE}
 INCOME = {"type": CategoryType.INCOME, "income_source": IncomeSource.EMPLOYER}
 
 
@@ -15,7 +15,7 @@ INCOME = {"type": CategoryType.INCOME, "income_source": IncomeSource.EMPLOYER}
     "values",
     [
         EXPENSE,
-        EXPENSE | {"type": CategoryType.FIXED, "monthly_budget": 0},
+        EXPENSE | {"type": CategoryType.FIXED},
         EXPENSE | {"default_scope": Scope.BUSINESS},
         INCOME,
         INCOME | {"is_taxable": True},
@@ -35,9 +35,6 @@ def test_valid_category_is_saved(session: Session, values: dict[str, Any]) -> No
 @pytest.mark.parametrize(
     ("values", "constraint"),
     [
-        (INCOME | {"monthly_budget": 0}, "budget_is_for_expenses"),
-        (EXPENSE | {"monthly_budget": None}, "budget_is_for_expenses"),
-        (EXPENSE | {"monthly_budget": -1}, "budget_is_not_negative"),
         (EXPENSE | {"is_taxable": True}, "tax_is_for_income"),
         (EXPENSE | {"income_source": IncomeSource.OTHER}, "source_is_for_income"),
         (INCOME | {"income_source": None}, "source_is_for_income"),

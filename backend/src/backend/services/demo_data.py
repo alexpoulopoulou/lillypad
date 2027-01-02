@@ -17,6 +17,7 @@ from backend.models import (
     Category,
     CategoryType,
     IncomeSource,
+    MonthBudget,
     Scope,
     Transaction,
 )
@@ -70,8 +71,8 @@ class DemoDataService:
                 )
 
         accounts = self._create_accounts()
-        categories = self._create_categories()
         first_day = _months_until(today)[0]
+        categories = self._create_categories(first_day)
         transactions = [
             transaction
             for transaction in _make_transactions(today, accounts, categories)
@@ -96,7 +97,7 @@ class DemoDataService:
             for name in OPENING_BALANCES
         }
 
-    def _create_categories(self) -> dict[str, UUID]:
+    def _create_categories(self, first_month: date) -> dict[str, UUID]:
         expenses = [
             ("Rent", CategoryType.FIXED, 600_00),
             ("Phone", CategoryType.FIXED, 20_00),
@@ -113,7 +114,11 @@ class DemoDataService:
             ("Gifts received", IncomeSource.OTHER, False),
         ]
         categories = [
-            Category(name=name, type=kind, monthly_budget=budget)
+            Category(
+                name=name,
+                type=kind,
+                budgets=[MonthBudget(month=first_month, amount=budget)],
+            )
             for name, kind, budget in expenses
         ] + [
             Category(

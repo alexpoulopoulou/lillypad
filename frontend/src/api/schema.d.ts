@@ -249,7 +249,8 @@ export interface paths {
          * Change Category
          * @description Replace all the values of a category.
          *
-         *     A new budget counts from the running month on.
+         *     The budget of a fixed expense counts from the running month on. The one of a
+         *     variable expense is for one month, and later ones start from it.
          */
         put: operations["change_category_api_v1_categories__category_id__put"];
         post?: never;
@@ -258,50 +259,6 @@ export interface paths {
          * @description Delete a category. Its transactions become uncategorised.
          */
         delete: operations["delete_category_api_v1_categories__category_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/budget-overrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Budget Overrides
-         * @description Return every override, oldest month first.
-         */
-        get: operations["list_budget_overrides_api_v1_budget_overrides_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/budget-overrides/{category_id}/{year}/{month}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set Budget Override
-         * @description Set the budget of a category in one month.
-         */
-        put: operations["set_budget_override_api_v1_budget_overrides__category_id___year___month__put"];
-        post?: never;
-        /**
-         * Remove Budget Override
-         * @description Remove an override, so the usual budget counts again.
-         */
-        delete: operations["remove_budget_override_api_v1_budget_overrides__category_id___year___month__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -631,6 +588,7 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        Amount: number;
         /**
          * AmountByScope
          * @description An amount, and its business and private parts.
@@ -723,29 +681,18 @@ export interface components {
             has_spending: boolean;
         };
         /**
-         * BudgetOverrideInput
-         * @description The budget of one month, in cents.
-         */
-        BudgetOverrideInput: {
-            amount: components["schemas"]["backend__models__fields__Amount__2"];
-        };
-        /**
-         * BudgetOverrideItem
-         * @description The budget of a category in one month, in place of its usual budget.
+         * BudgetItem
+         * @description What is planned for a month, and until the next item.
          *
          *     Attributes:
-         *         month: The number of the calendar month that the month is named after.
+         *         month: The first day of the calendar month that names the month.
          */
-        BudgetOverrideItem: {
+        BudgetItem: {
             /**
-             * Category Id
-             * Format: uuid
+             * Month
+             * Format: date
              */
-            category_id: string;
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
+            month: string;
             /** Amount */
             amount: number;
         };
@@ -798,7 +745,10 @@ export interface components {
          * @description All the values of a category.
          *
          *     Attributes:
-         *         monthly_budget: Expenses need one, and income can't have one.
+         *         monthly_budget: Expenses need one, and income can't have one. It counts
+         *             from the running month on.
+         *         budget_month: The first day of another month that the budget is for.
+         *             Variable expenses only.
          *         is_taxable: Income only.
          *         income_source: Income needs one, and expenses can't have one.
          */
@@ -806,7 +756,8 @@ export interface components {
             name: components["schemas"]["backend__models__fields__AppText__2"];
             type: components["schemas"]["CategoryType"];
             default_scope?: components["schemas"]["Scope"] | null;
-            monthly_budget?: components["schemas"]["backend__models__fields__Amount__1"] | null;
+            monthly_budget?: components["schemas"]["Amount"] | null;
+            budget_month?: components["schemas"]["AppDate"] | null;
             /**
              * Is Taxable
              * @default false
@@ -817,6 +768,10 @@ export interface components {
         /**
          * CategoryItem
          * @description A category.
+         *
+         *     Attributes:
+         *         budgets: What is planned, oldest first. The months before the first one
+         *             have its amount too. Empty for income.
          */
         CategoryItem: {
             /**
@@ -828,8 +783,8 @@ export interface components {
             name: string;
             type: components["schemas"]["CategoryType"];
             default_scope: components["schemas"]["Scope"] | null;
-            /** Monthly Budget */
-            monthly_budget: number | null;
+            /** Budgets */
+            budgets: components["schemas"]["BudgetItem"][];
             /** Is Taxable */
             is_taxable: boolean;
             income_source: components["schemas"]["IncomeSource"] | null;
@@ -1017,7 +972,7 @@ export interface components {
          */
         NewTransaction: {
             booking_date: components["schemas"]["AppDate"];
-            amount: components["schemas"]["backend__models__fields__Amount__1"];
+            amount: components["schemas"]["Amount"];
             /** @default  */
             description: components["schemas"]["backend__models__fields__AppText__1"];
             counterparty?: components["schemas"]["backend__models__fields__AppText__1"] | null;
@@ -1271,7 +1226,7 @@ export interface components {
          */
         TransactionChange: {
             booking_date?: components["schemas"]["AppDate"] | null;
-            amount?: components["schemas"]["backend__models__fields__Amount__1"] | null;
+            amount?: components["schemas"]["Amount"] | null;
             description?: components["schemas"]["backend__models__fields__AppText__1"] | null;
             counterparty?: components["schemas"]["backend__models__fields__AppText__1"] | null;
             /** Category Id */
@@ -1341,8 +1296,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        backend__models__fields__Amount__1: number;
-        backend__models__fields__Amount__2: number;
         backend__models__fields__AppText__1: string;
         backend__models__fields__AppText__2: string;
     };
@@ -1805,103 +1758,6 @@ export interface operations {
             header?: never;
             path: {
                 category_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    list_budget_overrides_api_v1_budget_overrides_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetOverrideItem"][];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    set_budget_override_api_v1_budget_overrides__category_id___year___month__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                category_id: string;
-                year: number;
-                month: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BudgetOverrideInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetOverrideItem"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    remove_budget_override_api_v1_budget_overrides__category_id___year___month__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                category_id: string;
-                year: number;
-                month: number;
             };
             cookie?: never;
         };

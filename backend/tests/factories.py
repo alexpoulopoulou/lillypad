@@ -12,6 +12,7 @@ from backend.models import (
     Category,
     CategoryType,
     IncomeSource,
+    MonthBudget,
     Scope,
     Transaction,
 )
@@ -19,12 +20,16 @@ from backend.models import (
 DAY = date(2026, 1, 15)
 
 
+def make_budget(amount: int, month: date = date(2020, 1, 1)) -> MonthBudget:
+    return MonthBudget(month=month, amount=amount)
+
+
 def make_expense_category(
     name: str = "Food",
     budget: int = 100_00,
     type: CategoryType = CategoryType.VARIABLE,
 ) -> Category:
-    return Category(id=uuid7(), name=name, type=type, monthly_budget=budget)
+    return Category(id=uuid7(), name=name, type=type, budgets=[make_budget(budget)])
 
 
 def make_income_category(

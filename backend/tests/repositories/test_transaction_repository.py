@@ -103,7 +103,7 @@ def test_only_a_transfer_can_have_a_pair(repository: TransactionRepository) -> N
 def test_transactions_of_a_period_come_with_their_categories(
     repository: TransactionRepository, session: Session
 ) -> None:
-    category = Category(name="Food", type=CategoryType.VARIABLE, monthly_budget=0)
+    category = Category(name="Food", type=CategoryType.VARIABLE)
     session.add(category)
     session.flush()
     for day in (11, 9, 10, 12):

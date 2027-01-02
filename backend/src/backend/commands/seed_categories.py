@@ -13,9 +13,7 @@ from backend.core.config import ConfigurationError, load_job_settings
 from backend.core.db import create_db_engine
 from backend.exceptions import ServiceError
 from backend.models import CategoryData, CategoryType, IncomeSource, Scope
-from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
-from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.transaction import TransactionRepository
@@ -77,8 +75,6 @@ def main() -> None:
                 CategoryRepository(session),
                 TransactionRepository(session),
                 RuleRepository(session),
-                BudgetOverrideRepository(session),
-                PastBudgetRepository(session),
                 SettingsService(session, SettingRepository(session)),
             )
             result = service.import_categories(categories, get_today())

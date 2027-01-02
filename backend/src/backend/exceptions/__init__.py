@@ -17,7 +17,6 @@ from backend.exceptions.base import (
     ServiceError,
     ValidationError,
 )
-from backend.exceptions.budget_override import BudgetOverrideNotFoundError
 from backend.exceptions.category import (
     CategoryNameTakenError,
     CategoryNotFoundError,
@@ -40,7 +39,6 @@ __all__ = [
     "BankNotConfiguredError",
     "BankRateLimitError",
     "BankTransactionDeletionError",
-    "BudgetOverrideNotFoundError",
     "CategoryNameTakenError",
     "CategoryNotFoundError",
     "ConflictError",

@@ -9,7 +9,7 @@ from backend.repositories.rule import RuleRepository
 
 @pytest.fixture
 def category(session: Session) -> Category:
-    category = Category(name="Test", type=CategoryType.VARIABLE, monthly_budget=0)
+    category = Category(name="Test", type=CategoryType.VARIABLE)
     return CategoryRepository(session).save(category)
 
 

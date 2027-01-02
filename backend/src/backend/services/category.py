@@ -12,11 +12,9 @@ from backend.exceptions import (
     CategoryNotFoundError,
     ValidationError,
 )
-from backend.models import Category, CategoryData, CategoryType, PastBudget
+from backend.models import Category, CategoryData, CategoryType, MonthBudget
 from backend.models.category_schemas import CategoryItem
-from backend.repositories.budget_override import BudgetOverrideRepository
 from backend.repositories.category import CategoryRepository
-from backend.repositories.past_budget import PastBudgetRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.transaction import TransactionRepository
 from backend.services.metrics.months import Month
@@ -40,16 +38,12 @@ class CategoryService:
         repository: CategoryRepository,
         transactions: TransactionRepository,
         rules: RuleRepository,
-        overrides: BudgetOverrideRepository,
-        past_budgets: PastBudgetRepository,
         settings: SettingsService,
     ) -> None:
         self.session = session
         self.repository = repository
         self.transactions = transactions
         self.rules = rules
-        self.overrides = overrides
-        self.past_budgets = past_budgets
         self.settings = settings
 
     def list_all(self) -> list[CategoryItem]:
@@ -58,22 +52,21 @@ class CategoryService:
             CategoryItem.model_validate(item) for item in self.repository.list_all()
         ]
 
-    def add(self, data: CategoryData) -> CategoryItem:
+    def add(self, data: CategoryData, today: date) -> CategoryItem:
         """Add a category.
 
         Raises:
             ValidationError: If the values don't fit the type.
             CategoryNameTakenError: If another category has the name.
         """
-        return self._save(Category(), data)
+        return self._save(Category(), data, today)
 
     def change(
         self, category_id: UUID, data: CategoryData, today: date
     ) -> CategoryItem:
         """Replace all the values of a category.
 
-        A new budget counts from the running month on. Earlier months keep the
-        one they had.
+        Only the budget belongs to a month. See `_plan`.
 
         Raises:
             CategoryNotFoundError: If the category does not exist.
@@ -84,7 +77,7 @@ class CategoryService:
         return self._save(category, data, today)
 
     def delete(self, category_id: UUID) -> None:
-        """Delete a category with its rules and the budgets of its months.
+        """Delete a category with its rules and budgets.
 
         Its transactions stay, and become uncategorised.
 
@@ -94,8 +87,6 @@ class CategoryService:
         category = self._get(category_id)
         self.transactions.remove_category(category_id)
         self.rules.delete_of_category(category_id)
-        self.overrides.delete_of_category(category_id)
-        self.past_budgets.delete_of_category(category_id)
         self.repository.delete(category)
         self.session.commit()
 
@@ -104,8 +95,7 @@ class CategoryService:
     ) -> ImportResult:
         """Add the categories, and update the ones that exist with the same name.
 
-        Categories that are not in the import stay as they are. A new budget
-        counts like in `change`.
+        Categories that are not in the import stay as they are.
 
         Raises:
             ValidationError: If a category is not valid, or is there twice.
@@ -119,12 +109,8 @@ class CategoryService:
 
         existing = {category.name: category for category in self.repository.list_all()}
         for data in categories:
-            category = existing.get(data.name)
-            if category is None:
-                category = Category()
-            else:
-                self._keep_old_budget(category, data, today)
-            _fill(category, data)
+            category = existing.get(data.name) or Category()
+            self._fill(category, data, today)
             self.repository.add(category)
         self.session.commit()
 
@@ -138,55 +124,96 @@ class CategoryService:
         return category
 
     def _save(
-        self, category: Category, data: CategoryData, today: date | None = None
+        self, category: Category, data: CategoryData, today: date
     ) -> CategoryItem:
         _check(data)
         for other in self.repository.list_all():
             is_same_name = other.name.casefold() == data.name.casefold()
             if is_same_name and other is not category:
                 raise CategoryNameTakenError(data.name)
-        if today is not None:
-            self._keep_old_budget(category, data, today)
-        _fill(category, data)
+        self._fill(category, data, today)
         self.repository.save(category)
         self.session.commit()
+        # So the budgets are in order.
+        self.session.refresh(category)
         return CategoryItem.model_validate(category)
 
-    def _keep_old_budget(
-        self, category: Category, data: CategoryData, today: date
-    ) -> None:
-        """Save the budget of a category for the earlier months, if it changes."""
-        old, new = category.monthly_budget, data.monthly_budget
-        if old is None or old == new:
-            return
-        if new is None:
-            # Income has no budget, so the old ones have no meaning any more.
-            self.past_budgets.delete_of_category(category.id)
-            return
+    def _fill(self, category: Category, data: CategoryData, today: date) -> None:
+        values = asdict(data)
+        amount, month = values.pop("monthly_budget"), values.pop("budget_month")
+        for field, value in values.items():
+            setattr(category, field, value)
         start_day = self.settings.get().month_start_day
-        month = Month.containing(today, start_day).calendar_month
-        # After a second change in one month, the first one never counted.
-        if not self.past_budgets.has_change_in(category.id, month):
-            self.past_budgets.add(
-                PastBudget(category_id=category.id, end_month=month, amount=old)
-            )
+        running = Month.containing(today, start_day).calendar_month
+        if amount is None:
+            category.budgets = []
+        elif data.type is CategoryType.FIXED:
+            _plan_fixed(category, amount, running)
+        else:
+            _plan_variable(category, amount, month or running, running)
 
 
-def _fill(category: Category, data: CategoryData) -> None:
-    for field, value in asdict(data).items():
-        setattr(category, field, value)
+def _plan_fixed(category: Category, amount: int, running: date) -> None:
+    """Plan an amount from the running month on. Earlier months don't change."""
+    # It can have later ones from when it was variable.
+    category.budgets = [item for item in category.budgets if item.month <= running]
+    if category.budget_in(running) != amount:
+        _keep_earlier_months(category, running)
+        _set_budget(category, running, amount)
+
+
+def _plan_variable(category: Category, amount: int, month: date, running: date) -> None:
+    """Plan an amount for one month.
+
+    Later months without a budget of their own start from it, but only if they
+    are in the future. Every other month keeps what it had.
+    """
+    if category.budget_in(month) != amount:
+        next_month = _shift(month, 1)
+        planned = category.budget_in(next_month)
+        if planned is not None and next_month <= running:
+            _set_budget(category, next_month, planned)
+        _keep_earlier_months(category, month)
+    _set_budget(category, month, amount)
+
+
+def _keep_earlier_months(category: Category, month: date) -> None:
+    """Keep what is planned before a month that is about to become the first one.
+
+    The months before the first budget have its amount, so they would change too.
+    """
+    planned = category.budget_in(month)
+    if planned is not None and month <= min(item.month for item in category.budgets):
+        _set_budget(category, _shift(month, -1), planned)
+
+
+def _shift(month: date, months: int) -> date:
+    return Month(month.year, month.month, 1).shift(months).first_day
+
+
+def _set_budget(category: Category, month: date, amount: int) -> None:
+    for item in category.budgets:
+        if item.month == month:
+            item.amount = amount
+            return
+    category.budgets.append(MonthBudget(month=month, amount=amount))
 
 
 def _check(data: CategoryData) -> None:
     """Check that a category has the fields of its type, and no others."""
     if data.type is CategoryType.INCOME:
-        if data.monthly_budget is not None:
+        if data.monthly_budget is not None or data.budget_month is not None:
             raise ValidationError(f"{data.name}: income can't have a budget.")
         if data.income_source is None:
             raise ValidationError(f"{data.name}: income needs a source.")
         return
     if data.monthly_budget is None:
         raise ValidationError(f"{data.name}: an expense needs a budget.")
+    if data.budget_month is not None:
+        if data.type is CategoryType.FIXED:
+            raise ValidationError(f"{data.name}: a fixed budget is for every month.")
+        if data.budget_month.day != 1:
+            raise ValidationError("A month is given as its first day.")
     if data.monthly_budget < 0:
         raise ValidationError(f"{data.name}: the budget can't be below zero.")
     if data.income_source is not None or data.is_taxable:
