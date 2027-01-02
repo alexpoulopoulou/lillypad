@@ -12,14 +12,8 @@ const rows = () =>
     .slice(1)
     .map((row) => Array.from(row.cells, (cell) => cell.textContent))
 
-const showAll = () =>
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Show all (1 without spending)' }),
-  )
-
 test('shows each category, the uncategorised expenses and the total', () => {
   renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
-  showAll()
 
   expect(rows()).toEqual([
     ['Books', '50.00', '60.00', '-10.00'],
@@ -86,7 +80,6 @@ test('warns when more than 10 € too much was spent', () => {
 
 test('sorts by a column, and the other way after a second click', () => {
   renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
-  showAll()
   const sortBy = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }))
   const names = () => rows().map(([name]) => name)
@@ -105,32 +98,38 @@ test('sorts by a column, and the other way after a second click', () => {
   expect(sorted()).not.toHaveAttribute('aria-sort')
 })
 
-test('hides categories without spending, but not their budgets', () => {
-  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
+test('hides categories without a budget or spending', () => {
+  const [books, rent, travel] = overview.budget.categories
+  const unused = { ...travel, planned: 0, remaining: 0 }
+  renderApp(
+    <BudgetTable
+      period={overview.period}
+      budget={{ ...overview.budget, categories: [books, rent, unused] }}
+    />,
+  )
   const names = () => rows().map(([name]) => name)
+  expect(names()).toEqual(['Books', 'Rent', 'Total'])
 
-  expect(names()).toEqual(['Books', 'Rent', 'Uncategorised', 'Total'])
-  expect(rows().at(-1)).toEqual(['Total', '950.00', '900.00', '50.00'])
-
-  showAll()
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Show all (1 without a budget or spending)',
+    }),
+  )
   expect(names()).toContain('Travel')
 
   fireEvent.click(
-    screen.getByRole('button', { name: 'Hide categories without spending' }),
+    screen.getByRole('button', {
+      name: 'Hide categories without a budget or spending',
+    }),
   )
   expect(names()).not.toContain('Travel')
 })
 
-test('has nothing to show or hide when every category has spending', () => {
-  const [category] = overview.budget.categories
-  renderApp(
-    <BudgetTable
-      period={overview.period}
-      budget={{ ...overview.budget, categories: [category] }}
-    />,
-  )
+test('has nothing to hide when every category has a budget or spending', () => {
+  renderApp(<BudgetTable period={overview.period} budget={overview.budget} />)
 
-  expect(screen.queryByText(/without spending/)).not.toBeInTheDocument()
+  expect(rows().map(([name]) => name)).toContain('Travel')
+  expect(screen.queryByText(/^Show all/)).not.toBeInTheDocument()
 })
 
 test('links each row to its transactions in the period', () => {

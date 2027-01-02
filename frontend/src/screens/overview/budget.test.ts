@@ -6,13 +6,14 @@ const make = (
   name: string | null,
   actual: number,
   group: string | null = null,
+  planned = 10,
 ): Schema<'BudgetCategory'> => ({
   category_id: name,
   name,
   group,
-  planned: 10,
+  planned,
   actual,
-  remaining: 10 - actual,
+  remaining: planned - actual,
   has_spending: actual > 0,
 })
 
@@ -36,7 +37,8 @@ test('puts categories under their group, with the sum', () => {
     make('Cinema', 2, 'Fun'),
     make('Books', 7, 'Fun'),
     make('Games', 0, 'Fun'),
-    make('Trips', 0, 'Travel'),
+    make('Music', 0, 'Fun', 0),
+    make('Trips', 0, 'Travel', 0),
     make('Rent', 20),
   ]
   const names = (showsAll: boolean) =>
@@ -47,11 +49,10 @@ test('puts categories under their group, with the sum', () => {
 
   expect(names(true)).toEqual([
     ['Rent'],
-    ['Fun', 'Books', 'Cinema', 'Games'],
+    ['Fun', 'Books', 'Cinema', 'Games', 'Music'],
     ['Travel', 'Trips'],
   ])
-  expect(names(false)).toEqual([['Rent'], ['Fun', 'Books', 'Cinema']])
-  // The plan of a hidden category counts too.
+  expect(names(false)).toEqual([['Rent'], ['Fun', 'Books', 'Cinema', 'Games']])
   expect(makeRows(grouped, false)[0]).toMatchObject({
     planned: 30,
     actual: 9,
