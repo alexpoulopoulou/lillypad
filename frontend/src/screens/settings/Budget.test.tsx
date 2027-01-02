@@ -11,6 +11,8 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }))
+const clickAdd = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }))
 const waitForClosing = () =>
   waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
@@ -25,7 +27,7 @@ test('shows the categories of each type', async () => {
   expect(cards).toEqual([
     expect.stringMatching(/^FixedRent Private700\s€ a month$/),
     expect.stringMatching(/^VariableBooks 50\s€ a month$/),
-    expect.stringMatching(/^IncomeSalary Employer · Taxable$/),
+    expect.stringMatching(/^Salary Employer · Taxable$/),
   ])
 })
 
@@ -33,7 +35,10 @@ test('says when there are none', async () => {
   answer('get', URL, [])
   renderApp(<Budget />)
 
-  expect(await screen.findByText('No categories yet.')).toBeInTheDocument()
+  expect(
+    await screen.findByText(/^No expense categories yet/),
+  ).toBeInTheDocument()
+  expect(screen.getByText(/^No income categories yet/)).toBeInTheDocument()
 })
 
 test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
@@ -41,7 +46,7 @@ test.each(['fixed', 'variable'])('adds an expense: %s', async (value) => {
   const requests = answer('post', URL, categories[0])
   renderApp(<Budget />)
 
-  click('Add category')
+  await clickAdd('Add expense category')
   type('Name', 'Games')
   type('Type', value)
   type('Budget for a month, in €', '20.50')
@@ -62,9 +67,9 @@ test('adds income', async () => {
   const requests = answer('post', URL, categories[0])
   renderApp(<Budget />)
 
-  click('Add category')
+  await clickAdd('Add income category')
   type('Name', 'Projects')
-  type('Type', 'income')
+  expect(screen.getByLabelText('Type')).toHaveValue('income')
   expect(screen.queryByLabelText(/^Budget/)).not.toBeInTheDocument()
   type('Source', 'freelance')
   fireEvent.click(screen.getByLabelText('Taxable'))
@@ -86,7 +91,7 @@ test('says when the name exists', async () => {
   refuse('post', URL, 409, 'There is already a category with the name Books.')
   renderApp(<Budget />)
 
-  click('Add category')
+  await clickAdd('Add expense category')
   type('Name', 'Books')
   type('Budget for a month, in €', '10')
   click('Save')

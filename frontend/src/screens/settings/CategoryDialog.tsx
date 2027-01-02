@@ -35,13 +35,19 @@ type Values = {
 type Props = {
   /** Leave it out to add a new one. */
   category?: Schema<'CategoryItem'>
+  /** What a new one starts with. */
+  initialType?: Input['type']
   onClose: () => void
 }
 
-export function CategoryDialog({ category, onClose }: Props) {
+export function CategoryDialog({
+  category,
+  initialType = 'variable',
+  onClose,
+}: Props) {
   const [values, setValues] = useState<Values>({
     name: category?.name ?? '',
-    type: category?.type ?? 'variable',
+    type: category?.type ?? initialType,
     default_scope: category?.default_scope ?? null,
     monthly_budget: category?.monthly_budget ?? null,
     income_source: category?.income_source ?? 'employer',
