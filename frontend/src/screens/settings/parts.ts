@@ -6,8 +6,8 @@ export const parts = [
     about: 'Link a bank, sync, and name your accounts',
   },
   {
-    path: '/settings/categories',
-    label: 'Categories',
+    path: '/settings/budget',
+    label: 'Budget',
     about: 'Budgets, and which income is taxable',
   },
   {

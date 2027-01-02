@@ -32,7 +32,7 @@ export function RuleList({ rules, categories }: Props) {
   if (categories.length === 0) {
     return (
       <Empty message="A rule needs a category, and there are none yet.">
-        <Link to="/settings/categories">Add categories</Link>
+        <Link to="/settings/budget">Add categories</Link>
       </Empty>
     )
   }

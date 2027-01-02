@@ -30,7 +30,7 @@ test.each([
   ['/transactions/review', 'Review'],
   ['/settings', 'Settings'],
   ['/settings/accounts', 'Bank accounts'],
-  ['/settings/categories', 'Categories'],
+  ['/settings/budget', 'Budget'],
   ['/settings/rules', 'Rules'],
   ['/settings/figures', 'Figures'],
   ['/unknown', 'Page not found'],
@@ -87,10 +87,8 @@ test('Overview and Insights share the period', async () => {
 test('Settings leads to its parts, and back', async () => {
   renderApp(<App />, '/settings')
 
-  fireEvent.click(await screen.findByRole('link', { name: /^Categories/ }))
-  expect(
-    screen.getByRole('heading', { name: 'Categories' }),
-  ).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('link', { name: /^Budget/ }))
+  expect(screen.getByRole('heading', { name: 'Budget' })).toBeInTheDocument()
   // It is still a part of this screen.
   const nav = within(screen.getByRole('navigation', { name: 'Screens' }))
   expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent(
