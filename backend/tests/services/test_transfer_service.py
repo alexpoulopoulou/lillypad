@@ -170,3 +170,17 @@ def test_tax_payment_is_not_a_transfer(
     save(session, sent)
 
     assert service.detect() == 0
+
+
+def test_withdrawal_is_not_paired(
+    service: TransferService, session: Session, one: Account, two: Account
+) -> None:
+    withdrawal = add(session, one, -50_00, 10)
+    withdrawal.is_transfer = True
+    save(session, withdrawal)
+    # Somebody paid the same amount to another account on that day.
+    received = add(session, two, 50_00, 10)
+
+    assert service.detect() == 0
+    assert withdrawal.is_transfer
+    assert is_untouched(received)

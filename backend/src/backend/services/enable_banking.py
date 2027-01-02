@@ -34,6 +34,7 @@ from backend.models.bank_data import (
     TransactionData,
     TransactionPageData,
 )
+from backend.services.withdrawals import is_cash_withdrawal
 
 API_URL = "https://api.enablebanking.com"
 TOKEN_SECONDS = 300
@@ -289,6 +290,7 @@ def _to_transaction(data: TransactionData) -> BankTransaction:
         amount=-amount if is_out else amount,
         description=description,
         counterparty=clean_text(other.name or "") or None if other else None,
+        is_withdrawal=is_cash_withdrawal(data, description),
     )
 
 

@@ -175,7 +175,11 @@ class BankSyncService:
             transaction = existing.get(key)
             if transaction is None:
                 transaction = Transaction(
-                    account_id=account.id, bank_transaction_id=key, amount=item.amount
+                    account_id=account.id,
+                    bank_transaction_id=key,
+                    amount=item.amount,
+                    # Cash still belongs to the user. It is spent later.
+                    is_transfer=item.is_withdrawal,
                 )
                 added.append(transaction)
             transaction.booking_date = item.booking_date

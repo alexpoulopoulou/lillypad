@@ -51,12 +51,15 @@ class TransferService:
 
 
 def _can_be_transfer(item: Transaction) -> bool:
-    """Tell if the choices made by hand allow a transfer.
+    """Tell if a transaction can be one side of a transfer between accounts.
 
     A category that was chosen by hand says that it is income or an expense.
     """
     if "is_transfer" in item.hand_set_fields:
         return item.is_transfer
+    # A withdrawal. Its other side is cash, and not in an account.
+    if item.is_transfer:
+        return False
     has_chosen_category = (
         item.category_id is not None and "category_id" in item.hand_set_fields
     )
