@@ -366,3 +366,27 @@ def test_has_no_rules(
     assert user.post("/api/v1/rules", json=rule).status_code == 422
     body = {"transaction_id": str(payment.id)}
     assert user.post("/api/v1/rules/remember", json=body).status_code == 422
+
+
+def test_planned_vat_of_each_month(
+    user: TestClient, session: Session, freelance: Category, payment: Transaction
+) -> None:
+    url = "/api/v1/categories/planned-vat"
+    assert user.get(url).json() == []
+    # Months start on the 10th, so the last one still belongs to January.
+    days = [date(2026, 2, 10), IN_JANUARY, date(2026, 2, 9)]
+    invoices = [make_transaction(1_000_00, freelance, day) for day in days]
+    save(session, *invoices)
+    for item, amount in zip(invoices, (1_00, 20_00, 300_00), strict=True):
+        change(user, item, vat_amount=amount)
+    # It stays planned after it is paid.
+    pay(user, payment, invoices[1])
+
+    vat = vat_category(user)["id"]
+    assert user.get(url).json() == [
+        {"category_id": vat, "month": "2026-01-01", "amount": 320_00},
+        {"category_id": vat, "month": "2026-02-01", "amount": 1_00},
+    ]
+
+    change(user, invoices[0], is_transfer=True)
+    assert len(user.get(url).json()) == 1
