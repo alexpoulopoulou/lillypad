@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import joinedload
 
 from backend.models import Account, Category, InvoiceVat, Scope, Transaction
-from backend.models.transaction_schemas import TransactionFilter
+from backend.models.transaction_schemas import ExportFilter, TransactionFilter
 from backend.repositories.base import BaseRepository
 
 # Transfers and tax payments don't need a category.
@@ -40,10 +40,14 @@ class TransactionRepository(BaseRepository[Transaction]):
         """Return every transaction up to a day, like `list_between`."""
         return self._list(Transaction.booking_date <= day)
 
-    def _list(self, condition: ColumnElement[bool]) -> Sequence[Transaction]:
+    def list_matches(self, filters: ExportFilter) -> Sequence[Transaction]:
+        """Return every match, like `list_between`."""
+        return self._list(*_get_conditions(filters))
+
+    def _list(self, *conditions: ColumnElement[bool]) -> Sequence[Transaction]:
         statement = (
             select(Transaction)
-            .where(condition)
+            .where(*conditions)
             .order_by(Transaction.booking_date, Transaction.id)
             .options(joinedload(Transaction.category))
         )
@@ -51,11 +55,7 @@ class TransactionRepository(BaseRepository[Transaction]):
 
     def search(self, filters: TransactionFilter) -> tuple[Sequence[Transaction], int]:
         """Return one page of the matches, newest first, and how many there are."""
-        conditions: list[ColumnElement[bool]] = []
-        if filters.first_day is not None:
-            conditions.append(Transaction.booking_date >= filters.first_day)
-        if filters.last_day is not None:
-            conditions.append(Transaction.booking_date <= filters.last_day)
+        conditions = _get_conditions(filters)
         if filters.account_id is not None:
             conditions.append(Transaction.account_id == filters.account_id)
         if filters.category_id is not None:
@@ -69,8 +69,6 @@ class TransactionRepository(BaseRepository[Transaction]):
                     Transaction.id.in_(with_vat),
                 )
             )
-        if filters.scope is not None:
-            conditions.append(Transaction.scope == filters.scope)
         if filters.uncategorised:
             conditions += NEEDS_CATEGORY
         statement = (
@@ -142,3 +140,15 @@ class TransactionRepository(BaseRepository[Transaction]):
             for item in self.session.scalars(statement)
             if item.bank_transaction_id is not None
         }
+
+
+def _get_conditions(filters: ExportFilter) -> list[ColumnElement[bool]]:
+    """Return the conditions of the period and the scope."""
+    conditions: list[ColumnElement[bool]] = []
+    if filters.first_day is not None:
+        conditions.append(Transaction.booking_date >= filters.first_day)
+    if filters.last_day is not None:
+        conditions.append(Transaction.booking_date <= filters.last_day)
+    if filters.scope is not None:
+        conditions.append(Transaction.scope == filters.scope)
+    return conditions

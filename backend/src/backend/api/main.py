@@ -18,6 +18,7 @@ from backend.api.routes import (
     rules,
     settings,
     transactions,
+    user,
 )
 
 API_PREFIX = "/api/v1"
@@ -73,4 +74,5 @@ def create_private_router() -> APIRouter:
     router.include_router(settings.router)
     router.include_router(bank.router)
     router.include_router(accounts.router)
+    router.include_router(user.router)
     return router

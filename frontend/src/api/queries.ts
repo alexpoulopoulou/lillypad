@@ -14,6 +14,12 @@ export const settingsQuery = queryOptions({
   queryFn: ({ signal }) => load(api.GET('/api/v1/settings', { signal })),
 })
 
+/** The account that is signed in. */
+export const userQuery = queryOptions({
+  queryKey: ['user'],
+  queryFn: ({ signal }) => load(api.GET('/api/v1/user', { signal })),
+})
+
 export const overviewQuery = (period: Period) =>
   queryOptions({
     queryKey: ['overview', period],

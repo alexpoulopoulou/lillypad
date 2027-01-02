@@ -189,6 +189,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Transactions
+         * @description Return an Excel file with the transactions, oldest first.
+         */
+        get: operations["export_transactions_api_v1_transactions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/unpaid-vat": {
         parameters: {
             query?: never;
@@ -584,6 +604,26 @@ export interface paths {
          * @description Change the name and the scope of an account.
          */
         put: operations["change_account_api_v1_accounts__account_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User
+         * @description Return the account that is signed in.
+         */
+        get: operations["get_user_api_v1_user_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1364,6 +1404,14 @@ export interface components {
             month_start_day: number;
         };
         /**
+         * SignedInUser
+         * @description The account that is signed in.
+         */
+        SignedInUser: {
+            /** Email */
+            email: string;
+        };
+        /**
          * SpendingOfType
          * @description The spending of one type, with its two largest categories.
          */
@@ -1746,9 +1794,9 @@ export interface operations {
             query?: {
                 from?: components["schemas"]["AppDate"] | null;
                 to?: components["schemas"]["AppDate"] | null;
+                scope?: components["schemas"]["Scope"] | null;
                 account_id?: string | null;
                 category_id?: string | null;
-                scope?: components["schemas"]["Scope"] | null;
                 uncategorised?: boolean;
                 offset?: number;
                 limit?: number;
@@ -1799,6 +1847,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_transactions_api_v1_transactions_export_get: {
+        parameters: {
+            query?: {
+                from?: components["schemas"]["AppDate"] | null;
+                to?: components["schemas"]["AppDate"] | null;
+                scope?: components["schemas"]["Scope"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Error */
@@ -2618,6 +2699,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_user_api_v1_user_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInUser"];
                 };
             };
             /** @description Error */

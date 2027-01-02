@@ -8,6 +8,7 @@ import { Settings } from './screens/Settings.tsx'
 import { Accounts } from './screens/settings/Accounts.tsx'
 import { Budget } from './screens/settings/Budget.tsx'
 import { Categories } from './screens/settings/Categories.tsx'
+import { Account } from './screens/settings/Account.tsx'
 import { Figures } from './screens/settings/Figures.tsx'
 import { Rules } from './screens/settings/Rules.tsx'
 import { Transactions } from './screens/Transactions.tsx'
@@ -35,6 +36,7 @@ export function App() {
           <Route path="settings/budget" element={<Budget />} />
           <Route path="settings/rules" element={<Rules />} />
           <Route path="settings/figures" element={<Figures />} />
+          <Route path="settings/account" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

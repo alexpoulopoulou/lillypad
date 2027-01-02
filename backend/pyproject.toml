@@ -17,6 +17,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.58.0",
+    "xlsxwriter>=3.3.8",
 ]
 
 [build-system]
@@ -26,15 +27,22 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "mypy>=2.5.0",
+    "openpyxl>=3.1.5",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
+    "types-openpyxl>=3.1.5.20270101",
 ]
 
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# It has no types.
+module = "xlsxwriter.*"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import { NappingCat } from '../cat/NappingCat.tsx'
 import { Card } from '../components/Card.tsx'
@@ -17,6 +19,12 @@ const errors = new Map([
 export function Login() {
   usePageTitle('Sign in')
   const [params] = useSearchParams()
+  const client = useQueryClient()
+
+  // A screen that was still loading can leave something in the memory of the
+  // browser. Here every screen is gone, so nothing comes back after this.
+  useEffect(() => client.clear(), [client])
+
   // Anybody can write a link with another code, so its text is never shown.
   const error = errors.get(params.get('error') ?? '')
 

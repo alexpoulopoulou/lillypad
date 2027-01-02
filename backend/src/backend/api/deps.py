@@ -34,6 +34,7 @@ from backend.services.bank_sync import BankSyncService
 from backend.services.category import CategoryService
 from backend.services.category_group import CategoryGroupService
 from backend.services.enable_banking import EnableBankingClient
+from backend.services.export import ExportService
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
@@ -227,6 +228,14 @@ def get_transaction_service(
 
 
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
+
+
+def get_export_service(session: SessionDep) -> ExportService:
+    """Build the service that exports the transactions."""
+    return ExportService(TransactionRepository(session), AccountRepository(session))
+
+
+ExportServiceDep = Annotated[ExportService, Depends(get_export_service)]
 
 
 def get_category_service(

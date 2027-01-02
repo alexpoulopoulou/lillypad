@@ -1,8 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { useNavigate } from 'react-router'
 import { expect, test } from 'vitest'
 import { App } from '../App.tsx'
-import { balances, settings } from '../test/answers.ts'
+import { balances, settings, transactions } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 
@@ -17,6 +17,8 @@ const click = (name: string) =>
 async function openSettings() {
   answer('get', '/api/v1/settings', settings)
   answer('get', '/api/v1/balances', balances)
+  answer('get', '/api/v1/user', { email: 'me@example.com' })
+  answer('get', '/api/v1/transactions', transactions)
   const { client } = renderApp(
     <>
       <App />
@@ -25,6 +27,7 @@ async function openSettings() {
     '/balances',
   )
   fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
+  fireEvent.click(screen.getByRole('link', { name: /^Account and data/ }))
   return client
 }
 
@@ -36,7 +39,7 @@ test('signs out, and going back shows no screen', async () => {
   click('Sign out')
   await screen.findByRole('link', { name: 'Sign in with Google' })
   expect(requests).toHaveLength(1)
-  expect(client.getQueryCache().getAll()).toEqual([])
+  await waitFor(() => expect(client.getQueryCache().getAll()).toEqual([]))
 
   click('Back')
   expect(

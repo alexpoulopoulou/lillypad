@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from '../App.tsx'
-import { balances, settings } from '../test/answers.ts'
+import { balances, settings, transactions } from '../test/answers.ts'
 import { answer, refuse } from '../test/fakeApi.ts'
 import { renderApp } from '../test/renderApp.tsx'
 
@@ -53,12 +53,16 @@ test('a refused account opens the sign-in page with the reason', async () => {
 test('a change refused as coming from another site is a normal error', async () => {
   answer('get', '/api/v1/settings', settings)
   refuse('post', '/api/v1/auth/logout', 403, 'It came from another site.')
-  renderApp(<App />, '/settings')
+  answer('get', '/api/v1/user', { email: 'me@example.com' })
+  answer('get', '/api/v1/transactions', transactions)
+  renderApp(<App />, '/settings/account')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'It came from another site.',
   )
-  expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('heading', { name: 'Account and data' }),
+  ).toBeInTheDocument()
 })

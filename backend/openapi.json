@@ -369,6 +369,22 @@
             }
           },
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Scope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          },
+          {
             "name": "account_id",
             "in": "query",
             "required": false,
@@ -400,22 +416,6 @@
                 }
               ],
               "title": "Category Id"
-            }
-          },
-          {
-            "name": "scope",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Scope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Scope"
             }
           },
           {
@@ -500,6 +500,89 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TransactionItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/export": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Export Transactions",
+        "description": "Return an Excel file with the transactions, oldest first.",
+        "operationId": "export_transactions_api_v1_transactions_export_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AppDate"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Scope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -1603,6 +1686,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Get User",
+        "description": "Return the account that is signed in.",
+        "operationId": "get_user_api_v1_user_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInUser"
                 }
               }
             }
@@ -3201,6 +3316,20 @@
         ],
         "title": "SettingValues",
         "description": "Every setting. A change needs all of them, so none is reset by mistake.\n\nAttributes:\n    income_tax_rate_bp: The income tax rate in basis points (1% is 100).\n    tax_prepayment_rate_bp: The prepayment, as a part of that tax, in basis\n        points.\n    runway_months: How many full months the averages look back.\n    month_start_day: The day of the calendar month on which a month starts."
+      },
+      "SignedInUser": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "SignedInUser",
+        "description": "The account that is signed in."
       },
       "SpendingOfType": {
         "properties": {
