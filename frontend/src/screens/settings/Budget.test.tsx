@@ -31,6 +31,20 @@ test('shows the categories of each type', async () => {
   ])
 })
 
+test('adds up the budgets', async () => {
+  answer('get', URL, categories)
+  renderApp(<Budget />)
+
+  // 700 for the rent, and 50 for books.
+  expect(
+    await screen.findByText(
+      (_, element) =>
+        element?.tagName === 'P' &&
+        /^You plan to spend 750\s€ a month$/.test(element.textContent),
+    ),
+  ).toBeInTheDocument()
+})
+
 test('says when there are none', async () => {
   answer('get', URL, [])
   renderApp(<Budget />)
