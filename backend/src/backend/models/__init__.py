@@ -9,6 +9,7 @@ from backend.models.bank_link import BankLink
 from backend.models.bank_session import BankSession, BankSessionStatus
 from backend.models.base import Base
 from backend.models.category import Category, CategoryData, CategoryType, IncomeSource
+from backend.models.category_group import CategoryGroup
 from backend.models.month_budget import MonthBudget
 from backend.models.rule import Rule, RuleField
 from backend.models.setting import AppSettings, Setting
@@ -24,6 +25,7 @@ __all__ = [
     "Base",
     "Category",
     "CategoryData",
+    "CategoryGroup",
     "CategoryType",
     "IncomeSource",
     "MonthBudget",

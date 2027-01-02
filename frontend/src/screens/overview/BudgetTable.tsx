@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 import type { Schema } from '../../api/types.ts'
 import { type Cents, formatEuro } from '../../format/money.ts'
 import { writeFilters } from '../transactions/filters.ts'
-import { type Column, nameOf, sortCategories } from './budget.ts'
+import { type Column, makeRows, type Row, sortRows } from './budget.ts'
 import styles from './BudgetTable.module.css'
 
 // A few euros over the budget aren't worth a warning.
@@ -22,7 +22,8 @@ type Props = {
 }
 
 /**
- * What was planned and spent in each category. The ones without spending are
+ * What was planned and spent in each category. A group shows the sum of its
+ * categories, and opens to show them. The ones without spending are
  * hidden at first, but the total always has their budgets.
  */
 export function BudgetTable({ budget, period }: Props) {
@@ -31,10 +32,26 @@ export function BudgetTable({ budget, period }: Props) {
   const [showsAll, setShowsAll] = useState(false)
   const spent = budget.categories.filter((category) => category.has_spending)
   const hiddenCount = budget.categories.length - spent.length
-  const categories = sortCategories(
-    showsAll ? budget.categories : spent,
+  const rows = sortRows(
+    makeRows(budget.categories, showsAll),
     column,
     isDescending,
+  )
+  const [open, setOpen] = useState<readonly string[]>([])
+  const toggle = (name: string) =>
+    setOpen(
+      open.includes(name)
+        ? open.filter((item) => item !== name)
+        : [...open, name],
+    )
+
+  const categoryRow = (row: Row, className?: string) => (
+    <tr key={row.category_id ?? 'uncategorised'} className={className}>
+      <th scope="row">
+        <Link to={`/transactions?${filterBy(row, period)}`}>{row.name}</Link>
+      </th>
+      <Amounts of={row} />
+    </tr>
   )
 
   const sortBy = (next: Column) => {
@@ -69,16 +86,34 @@ export function BudgetTable({ budget, period }: Props) {
             </tr>
           </thead>
           <tbody>
-            {categories.map((category) => (
-              <tr key={category.category_id ?? 'uncategorised'}>
-                <th scope="row">
-                  <Link to={`/transactions?${filterBy(category, period)}`}>
-                    {nameOf(category)}
-                  </Link>
-                </th>
-                <Amounts of={category} />
-              </tr>
-            ))}
+            {rows.map((row) => {
+              if (!row.rows) return categoryRow(row)
+              const isOpen = open.includes(row.name)
+              return (
+                <Fragment key={`group ${row.name}`}>
+                  <tr>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className={styles.group}
+                        aria-expanded={isOpen}
+                        onClick={() => toggle(row.name)}
+                      >
+                        <span aria-hidden className={styles.arrow}>
+                          ›
+                        </span>
+                        {row.name}
+                      </button>
+                    </th>
+                    <Amounts of={row} />
+                  </tr>
+                  {isOpen &&
+                    row.rows.map((inside) =>
+                      categoryRow(inside, styles.inside),
+                    )}
+                </Fragment>
+              )
+            })}
           </tbody>
           <tfoot>
             <tr>
@@ -105,7 +140,7 @@ export function BudgetTable({ budget, period }: Props) {
 
 /** The transactions behind a row. */
 function filterBy(
-  { category_id }: Schema<'BudgetCategory'>,
+  { category_id }: Pick<Row, 'category_id'>,
   { first_day, last_day }: Props['period'],
 ): string {
   const days = { from: first_day, to: last_day }

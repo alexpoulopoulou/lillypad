@@ -771,6 +771,171 @@
         }
       }
     },
+    "/api/v1/category-groups": {
+      "get": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "List Groups",
+        "description": "Return every group by name.",
+        "operationId": "list_groups_api_v1_category_groups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryGroupItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Groups Api V1 Category Groups Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Add Group",
+        "description": "Add a group.",
+        "operationId": "add_group_api_v1_category_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryGroupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryGroupItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/category-groups/{group_id}": {
+      "put": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Rename Group",
+        "description": "Give a group another name.",
+        "operationId": "rename_group_api_v1_category_groups__group_id__put",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryGroupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryGroupItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Delete Group",
+        "description": "Delete a group. Its categories stay, without a group.",
+        "operationId": "delete_group_api_v1_category_groups__group_id__delete",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rules": {
       "get": {
         "tags": [
@@ -1774,6 +1939,17 @@
             ],
             "title": "Name"
           },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
           "has_spending": {
             "type": "boolean",
             "title": "Has Spending"
@@ -1786,10 +1962,11 @@
           "remaining",
           "category_id",
           "name",
+          "group",
           "has_spending"
         ],
         "title": "BudgetCategory",
-        "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    has_spending: If the category has any expense or refund in the period.\n        The table hides the other categories, but the total has their budget."
+        "description": "The budget of one category.\n\nAttributes:\n    category_id: `None` for uncategorised expenses.\n    group: The name of the group that the category belongs to, if any.\n    has_spending: If the category has any expense or refund in the period.\n        The table hides the other categories, but the total has their budget."
       },
       "BudgetItem": {
         "properties": {
@@ -1898,6 +2075,40 @@
         "title": "CategoryChange",
         "description": "A category that differs from a usual month."
       },
+      "CategoryGroupInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/backend__models__fields__AppText__2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CategoryGroupInput",
+        "description": "All the values of a group."
+      },
+      "CategoryGroupItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CategoryGroupItem",
+        "description": "A group of expense categories."
+      },
       "CategoryInput": {
         "properties": {
           "name": {
@@ -1905,6 +2116,18 @@
           },
           "type": {
             "$ref": "#/components/schemas/CategoryType"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
           },
           "default_scope": {
             "anyOf": [
@@ -1959,7 +2182,7 @@
           "type"
         ],
         "title": "CategoryInput",
-        "description": "All the values of a category.\n\nAttributes:\n    monthly_budget: Expenses need one, and income can't have one. It counts\n        from the running month on.\n    budget_month: The first day of another month that the budget is for.\n        Variable expenses only.\n    is_taxable: Income only.\n    income_source: Income needs one, and expenses can't have one."
+        "description": "All the values of a category.\n\nAttributes:\n    group_id: The group that it belongs to, if any. Expenses only.\n    monthly_budget: Expenses need one, and income can't have one. It counts\n        from the running month on.\n    budget_month: The first day of another month that the budget is for.\n        Variable expenses only.\n    is_taxable: Income only.\n    income_source: Income needs one, and expenses can't have one."
       },
       "CategoryItem": {
         "properties": {
@@ -1974,6 +2197,16 @@
           },
           "type": {
             "$ref": "#/components/schemas/CategoryType"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryGroupItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "default_scope": {
             "anyOf": [
@@ -2012,6 +2245,7 @@
           "id",
           "name",
           "type",
+          "group",
           "default_scope",
           "budgets",
           "is_taxable",

@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field
 
 from backend.models.account import Scope
 from backend.models.category import CategoryData, CategoryType, IncomeSource
+from backend.models.category_group_schemas import CategoryGroupItem
 from backend.models.fields import Amount, AppDate, AppText
 from backend.models.schemas import Schema
 
@@ -16,6 +17,7 @@ class CategoryInput(Schema):
     """All the values of a category.
 
     Attributes:
+        group_id: The group that it belongs to, if any. Expenses only.
         monthly_budget: Expenses need one, and income can't have one. It counts
             from the running month on.
         budget_month: The first day of another month that the budget is for.
@@ -28,6 +30,7 @@ class CategoryInput(Schema):
 
     name: Annotated[AppText, Field(min_length=1)]
     type: CategoryType
+    group_id: UUID | None = None
     default_scope: Scope | None = None
     monthly_budget: Amount | None = None
     budget_month: AppDate | None = None
@@ -61,6 +64,7 @@ class CategoryItem(Schema):
     id: UUID
     name: str
     type: CategoryType
+    group: CategoryGroupItem | None
     default_scope: Scope | None
     budgets: list[BudgetItem]
     is_taxable: bool

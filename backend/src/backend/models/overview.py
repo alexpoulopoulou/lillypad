@@ -18,12 +18,14 @@ class BudgetCategory(BudgetTotal):
 
     Attributes:
         category_id: `None` for uncategorised expenses.
+        group: The name of the group that the category belongs to, if any.
         has_spending: If the category has any expense or refund in the period.
             The table hides the other categories, but the total has their budget.
     """
 
     category_id: UUID | None
     name: str | None
+    group: str | None
     has_spending: bool
 
 

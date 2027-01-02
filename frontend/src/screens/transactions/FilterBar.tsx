@@ -1,3 +1,4 @@
+import { categoryOptions } from '../../categories/groups.ts'
 import { useState } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { Card } from '../../components/Card.tsx'
@@ -54,10 +55,7 @@ export function FilterBar({ filters, onChange, names, id, isOpen }: Props) {
             onChange={(id) => change({ category_id: id || undefined })}
             options={[
               { value: '', label: 'All' },
-              ...names.categories.map(({ id, name }) => ({
-                value: id,
-                label: name,
-              })),
+              ...categoryOptions(names.categories),
             ]}
           />
           <SelectField

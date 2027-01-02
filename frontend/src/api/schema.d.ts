@@ -264,6 +264,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/category-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description Return every group by name.
+         */
+        get: operations["list_groups_api_v1_category_groups_get"];
+        put?: never;
+        /**
+         * Add Group
+         * @description Add a group.
+         */
+        post: operations["add_group_api_v1_category_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/category-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename Group
+         * @description Give a group another name.
+         */
+        put: operations["rename_group_api_v1_category_groups__group_id__put"];
+        post?: never;
+        /**
+         * Delete Group
+         * @description Delete a group. Its categories stay, without a group.
+         */
+        delete: operations["delete_group_api_v1_category_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules": {
         parameters: {
             query?: never;
@@ -663,6 +711,7 @@ export interface components {
          *
          *     Attributes:
          *         category_id: `None` for uncategorised expenses.
+         *         group: The name of the group that the category belongs to, if any.
          *         has_spending: If the category has any expense or refund in the period.
          *             The table hides the other categories, but the total has their budget.
          */
@@ -677,6 +726,8 @@ export interface components {
             category_id: string | null;
             /** Name */
             name: string | null;
+            /** Group */
+            group: string | null;
             /** Has Spending */
             has_spending: boolean;
         };
@@ -741,10 +792,31 @@ export interface components {
             difference: number;
         };
         /**
+         * CategoryGroupInput
+         * @description All the values of a group.
+         */
+        CategoryGroupInput: {
+            name: components["schemas"]["backend__models__fields__AppText__2"];
+        };
+        /**
+         * CategoryGroupItem
+         * @description A group of expense categories.
+         */
+        CategoryGroupItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * CategoryInput
          * @description All the values of a category.
          *
          *     Attributes:
+         *         group_id: The group that it belongs to, if any. Expenses only.
          *         monthly_budget: Expenses need one, and income can't have one. It counts
          *             from the running month on.
          *         budget_month: The first day of another month that the budget is for.
@@ -755,6 +827,8 @@ export interface components {
         CategoryInput: {
             name: components["schemas"]["backend__models__fields__AppText__2"];
             type: components["schemas"]["CategoryType"];
+            /** Group Id */
+            group_id?: string | null;
             default_scope?: components["schemas"]["Scope"] | null;
             monthly_budget?: components["schemas"]["Amount"] | null;
             budget_month?: components["schemas"]["AppDate"] | null;
@@ -782,6 +856,7 @@ export interface components {
             /** Name */
             name: string;
             type: components["schemas"]["CategoryType"];
+            group: components["schemas"]["CategoryGroupItem"] | null;
             default_scope: components["schemas"]["Scope"] | null;
             /** Budgets */
             budgets: components["schemas"]["BudgetItem"][];
@@ -1758,6 +1833,132 @@ export interface operations {
             header?: never;
             path: {
                 category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_category_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryGroupItem"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_group_api_v1_category_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryGroupInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryGroupItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_group_api_v1_category_groups__group_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryGroupInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryGroupItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_group_api_v1_category_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
             };
             cookie?: never;
         };

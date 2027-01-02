@@ -21,6 +21,7 @@ from backend.repositories.balance_snapshot import BalanceSnapshotRepository
 from backend.repositories.bank_link import BankLinkRepository
 from backend.repositories.bank_session import BankSessionRepository
 from backend.repositories.category import CategoryRepository
+from backend.repositories.category_group import CategoryGroupRepository
 from backend.repositories.rule import RuleRepository
 from backend.repositories.setting import SettingRepository
 from backend.repositories.sync_lock import SyncLock
@@ -30,6 +31,7 @@ from backend.services.balance import BalanceService
 from backend.services.bank_connection import BankConnectionService
 from backend.services.bank_sync import BankSyncService
 from backend.services.category import CategoryService
+from backend.services.category_group import CategoryGroupService
 from backend.services.enable_banking import EnableBankingClient
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
@@ -216,6 +218,7 @@ def get_category_service(
     return CategoryService(
         session,
         CategoryRepository(session),
+        CategoryGroupRepository(session),
         TransactionRepository(session),
         RuleRepository(session),
         settings,
@@ -223,6 +226,18 @@ def get_category_service(
 
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_category_group_service(session: SessionDep) -> CategoryGroupService:
+    """Build the service of the groups of categories."""
+    return CategoryGroupService(
+        session, CategoryGroupRepository(session), CategoryRepository(session)
+    )
+
+
+CategoryGroupServiceDep = Annotated[
+    CategoryGroupService, Depends(get_category_group_service)
+]
 
 
 def get_rule_service(session: SessionDep) -> RuleService:

@@ -1,17 +1,19 @@
 import { expect, test } from 'vitest'
 import type { Schema } from '../../api/types.ts'
-import { type Column, nameOf, sortCategories } from './budget.ts'
+import { type Column, makeRows, sortRows } from './budget.ts'
 
 const make = (
   name: string | null,
   actual: number,
+  group: string | null = null,
 ): Schema<'BudgetCategory'> => ({
   category_id: name,
   name,
-  planned: 0,
+  group,
+  planned: 10,
   actual,
-  remaining: -actual,
-  has_spending: true,
+  remaining: 10 - actual,
+  has_spending: actual > 0,
 })
 
 const categories = [make('rent', 5), make(null, 9), make('Books', 5)]
@@ -24,7 +26,35 @@ test.each<[Column, boolean, string[]]>([
   ['actual', true, ['Uncategorised', 'Books', 'rent']],
   ['remaining', false, ['Uncategorised', 'Books', 'rent']],
 ])('sorts by %s, descending: %s', (column, isDescending, names) => {
-  const sorted = sortCategories(categories, column, isDescending)
+  const sorted = sortRows(makeRows(categories, true), column, isDescending)
 
-  expect(sorted.map(nameOf)).toEqual(names)
+  expect(sorted.map(({ name }) => name)).toEqual(names)
+})
+
+test('puts categories under their group, with the sum', () => {
+  const grouped = [
+    make('Cinema', 2, 'Fun'),
+    make('Books', 7, 'Fun'),
+    make('Games', 0, 'Fun'),
+    make('Trips', 0, 'Travel'),
+    make('Rent', 20),
+  ]
+  const names = (showsAll: boolean) =>
+    sortRows(makeRows(grouped, showsAll), 'actual', true).map((row) => [
+      row.name,
+      ...(row.rows ?? []).map(({ name }) => name),
+    ])
+
+  expect(names(true)).toEqual([
+    ['Rent'],
+    ['Fun', 'Books', 'Cinema', 'Games'],
+    ['Travel', 'Trips'],
+  ])
+  expect(names(false)).toEqual([['Rent'], ['Fun', 'Books', 'Cinema']])
+  // The plan of a hidden category counts too.
+  expect(makeRows(grouped, false)[0]).toMatchObject({
+    planned: 30,
+    actual: 9,
+    remaining: 21,
+  })
 })

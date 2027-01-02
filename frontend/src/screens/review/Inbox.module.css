@@ -4,10 +4,21 @@
   font-size: 0.875rem;
 }
 
-.categories {
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.group {
+  margin-bottom: 0.375rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.categories {
+  display: grid;
+  gap: 0.875rem;
   margin: 0.5rem 0 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--color-line);

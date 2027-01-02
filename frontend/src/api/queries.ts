@@ -41,6 +41,12 @@ export const categoriesQuery = queryOptions({
   queryFn: ({ signal }) => load(api.GET('/api/v1/categories', { signal })),
 })
 
+/** The broad names that expense categories are under. */
+export const groupsQuery = queryOptions({
+  queryKey: ['category-groups'],
+  queryFn: ({ signal }) => load(api.GET('/api/v1/category-groups', { signal })),
+})
+
 export const transactionsQuery = (filters: Filters) =>
   infiniteQueryOptions({
     queryKey: ['transactions', filters],

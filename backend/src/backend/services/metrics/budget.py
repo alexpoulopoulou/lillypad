@@ -28,6 +28,7 @@ class BudgetRow(BudgetLine):
 
     category_id: UUID | None
     name: str | None
+    group: str | None
 
 
 @dataclass(frozen=True)
@@ -57,11 +58,17 @@ def budget_table(
     planned = planned_budgets(categories, months)
     actual = spending_by_category(transactions)
     rows = [
-        BudgetRow(planned[item.id], actual.get(item.id, 0), item.id, item.name)
+        BudgetRow(
+            planned[item.id],
+            actual.get(item.id, 0),
+            item.id,
+            item.name,
+            item.group.name if item.group else None,
+        )
         for item in sorted(categories, key=lambda item: item.name.casefold())
         if item.id in planned
     ]
-    rows.append(BudgetRow(0, actual.get(None, 0), None, None))
+    rows.append(BudgetRow(0, actual.get(None, 0), None, None, None))
     total = BudgetLine(
         planned=sum(row.planned for row in rows), actual=sum(row.actual for row in rows)
     )

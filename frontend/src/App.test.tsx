@@ -18,6 +18,7 @@ beforeEach(() => {
   answer('get', '/api/v1/insights', insights)
   answer('get', '/api/v1/balances', balances)
   answer('get', '/api/v1/categories', categories)
+  answer('get', '/api/v1/category-groups', [])
   answer('get', '/api/v1/transactions', transactions)
   answer('get', '/api/v1/rules', [])
 })
@@ -30,6 +31,7 @@ test.each([
   ['/transactions/review', 'Review'],
   ['/settings', 'Settings'],
   ['/settings/accounts', 'Bank accounts'],
+  ['/settings/categories', 'Categories'],
   ['/settings/budget', 'Budget'],
   ['/settings/rules', 'Rules'],
   ['/settings/figures', 'Figures'],

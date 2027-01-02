@@ -77,6 +77,7 @@ class OverviewService:
             categories=[
                 BudgetCategory(
                     category_id=row.category_id,
+                    group=row.group,
                     name=row.name,
                     planned=row.planned,
                     actual=row.actual,

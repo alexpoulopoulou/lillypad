@@ -31,6 +31,7 @@ SALARY = {
 FOOD_ITEM = {
     "name": "Food",
     "type": "variable",
+    "group": None,
     "default_scope": "private",
     "budgets": [{"month": "2026-03-01", "amount": 100_00}],
     "is_taxable": False,
@@ -89,6 +90,7 @@ def test_name_is_unique(user: TestClient) -> None:
         FOOD | {"type": "other"},
         FOOD | {"color": "blue"},
         SALARY | {"monthly_budget": 1},
+        SALARY | {"group_id": str(uuid7())},
         SALARY | {"budget_month": "2026-03-01"},
         FOOD | {"budget_month": "2026-03-02"},
         FOOD | {"type": "fixed", "budget_month": "2026-03-01"},

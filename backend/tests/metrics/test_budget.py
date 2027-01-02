@@ -76,9 +76,9 @@ def test_table_compares_the_plan_with_the_spending() -> None:
     table = budget_table([RENT, SALARY, FOOD], [JANUARY], transactions)
 
     assert table.rows == [
-        BudgetRow(100_00, 120_00, FOOD.id, "Food"),
-        BudgetRow(500_00, 0, RENT.id, "Rent"),
-        BudgetRow(0, 7_00, None, None),
+        BudgetRow(100_00, 120_00, FOOD.id, "Food", None),
+        BudgetRow(500_00, 0, RENT.id, "Rent", None),
+        BudgetRow(0, 7_00, None, None, None),
     ]
     assert [row.remaining for row in table.rows] == [-20_00, 500_00, -7_00]
     assert table.total == BudgetLine(planned=600_00, actual=127_00)
