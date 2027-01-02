@@ -19,7 +19,7 @@ Vite sends every request under `/api` to the backend on port 8000, so the browse
 
 After signing in, Google sends the browser to the redirect URI. To come back to the frontend, and not to the backend:
 
-1. Add `http://localhost:5173/api/v1/auth/callback` to the redirect URIs of the Google client.
+1. Add `http://localhost:5173/api/v1/auth/callback` and `http://localhost:5173/api/v1/sheets/callback` to the redirect URIs of the Google client.
 2. Add `http://localhost:5173/api/v1/bank/callback` to the redirect URLs of the Enable Banking application.
 3. Change both in `backend/.env`, and start the backend again:
 

@@ -189,26 +189,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/transactions/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Export Transactions
-         * @description Return an Excel file with the transactions, oldest first.
-         */
-        get: operations["export_transactions_api_v1_transactions_export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/transactions/unpaid-vat": {
         parameters: {
             query?: never;
@@ -673,6 +653,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sheets/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Sheet
+         * @description Start to save transactions. The user then opens the URL to give access.
+         */
+        post: operations["start_sheet_api_v1_sheets_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sheets/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish Sheet
+         * @description Save the transactions. Google sends the user here, and then the sheet opens.
+         *
+         *     The frontend gets a code of our own if it failed.
+         */
+        get: operations["finish_sheet_api_v1_sheets_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1120,6 +1142,15 @@ export interface components {
             uncategorised: number;
         };
         /**
+         * ExportFilter
+         * @description Which transactions to export. Without a value, a filter is off.
+         */
+        ExportFilter: {
+            from?: components["schemas"]["AppDate"] | null;
+            to?: components["schemas"]["AppDate"] | null;
+            scope?: components["schemas"]["Scope"] | null;
+        };
+        /**
          * FieldError
          * @description What is wrong with one field of a request.
          */
@@ -1475,6 +1506,14 @@ export interface components {
             runway_months: number;
             /** Month Start Day */
             month_start_day: number;
+        };
+        /**
+         * SheetStart
+         * @description Where the user lets the app save a file in their Google Drive.
+         */
+        SheetStart: {
+            /** Url */
+            url: string;
         };
         /**
          * SignedInUser
@@ -1920,39 +1959,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionItem"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    export_transactions_api_v1_transactions_export_get: {
-        parameters: {
-            query?: {
-                from?: components["schemas"]["AppDate"] | null;
-                to?: components["schemas"]["AppDate"] | null;
-                scope?: components["schemas"]["Scope"] | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Error */
@@ -2864,6 +2870,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClearedData"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_sheet_api_v1_sheets_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportFilter"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetStart"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finish_sheet_api_v1_sheets_callback_get: {
+        parameters: {
+            query: {
+                state: string;
+                code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

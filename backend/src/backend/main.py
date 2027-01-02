@@ -14,6 +14,7 @@ from backend.api.security_headers import SecurityHeadersMiddleware
 from backend.core.config import Settings, load_settings
 from backend.core.db import create_db_engine
 from backend.services.enable_banking import create_bank_client
+from backend.services.google_drive import create_drive_client
 
 GOOGLE_ISSUER = "https://accounts.google.com"
 
@@ -24,6 +25,7 @@ async def close_connections(app: FastAPI) -> AsyncIterator[None]:
     yield
     if app.state.bank_client is not None:
         app.state.bank_client.close()
+    app.state.drive_client.close()
     app.state.engine.dispose()
 
 
@@ -31,6 +33,7 @@ def create_app(
     settings: Settings | None = None,
     google_transport: httpx2.AsyncBaseTransport | None = None,
     bank_transport: httpx2.BaseTransport | None = None,
+    drive_transport: httpx2.BaseTransport | None = None,
 ) -> FastAPI:
     """Create the web app.
 
@@ -38,6 +41,7 @@ def create_app(
         settings: The configuration. Read from the environment by default.
         google_transport: Sends the requests to Google. The tests replace it.
         bank_transport: The same for the requests to Enable Banking.
+        drive_transport: The same for the requests to Google Drive.
     """
     settings = settings or load_settings()
     app = FastAPI(
@@ -51,6 +55,7 @@ def create_app(
     app.state.settings = settings
     app.state.engine = create_db_engine(settings)
     app.state.bank_client = create_bank_client(settings, bank_transport)
+    app.state.drive_client = create_drive_client(settings, drive_transport)
     add_session_middleware(
         app,
         secret_key=settings.session_secret.get_secret_value(),

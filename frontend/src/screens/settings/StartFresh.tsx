@@ -51,7 +51,10 @@ export function StartFresh() {
             and every bank account. It also ends the access to your banks, so
             you need to link them again.
           </p>
-          <p>If you may need the transactions later, download them first.</p>
+          <p>
+            If you may need the transactions later, save them to Google Sheets
+            first.
+          </p>
         </ConfirmDelete>
       )}
     </div>

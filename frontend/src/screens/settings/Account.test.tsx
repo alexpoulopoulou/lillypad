@@ -1,35 +1,35 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { openPage } from '../../api/openPage.ts'
 import { App } from '../../App.tsx'
 import { settings, transactions } from '../../test/answers.ts'
 import { answer, refuse } from '../../test/fakeApi.ts'
 import { renderApp } from '../../test/renderApp.tsx'
-import { saveFile } from './saveFile.ts'
 
-vi.mock('./saveFile.ts')
+vi.mock('../../api/openPage.ts')
 
-const route = '/api/v1/transactions/export'
+const route = '/api/v1/sheets/start'
 
 beforeEach(() => {
-  vi.mocked(saveFile).mockClear()
+  vi.mocked(openPage).mockClear()
   answer('get', '/api/v1/settings', settings)
   answer('get', '/api/v1/user', { email: 'me@example.com' })
 })
 
-async function open(total = 3) {
+async function open(total = 3, query = '') {
   const counts = answer('get', '/api/v1/transactions', {
     ...transactions,
     total,
   })
-  renderApp(<App />, '/settings/account')
+  renderApp(<App />, `/settings/account${query}`)
   await screen.findByText(total === 1 ? '1 transaction' : /^\d+ transactions$/)
   return counts
 }
 
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
-const download = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Download for Excel' }))
+const save = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Save to Google Sheets' }))
 
 test('shows who is signed in', async () => {
   await open()
@@ -38,40 +38,43 @@ test('shows who is signed in', async () => {
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
 })
 
-test('downloads everything', async () => {
+test('saves everything', async () => {
   await open(1)
-  const requests = answer('get', route, 'file' as never)
+  const requests = answer('post', route, { url: 'https://google.example' })
 
-  download()
+  save()
 
-  await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
-  expect(vi.mocked(saveFile).mock.calls[0][1]).toBe(
-    'lillypad-transactions.xlsx',
+  await waitFor(() =>
+    expect(openPage).toHaveBeenCalledWith('https://google.example'),
   )
-  expect(new URL(requests[0].url).search).toBe('')
+  expect(await requests[0].json()).toEqual({})
 })
 
-test('downloads a period and a scope, and counts them first', async () => {
+test('saves a period and a scope, and counts them first', async () => {
   const counts = await open()
-  const requests = answer('get', route, 'file' as never)
+  const requests = answer('post', route, { url: 'https://google.example' })
 
   fill('From', '2026-01-01')
   fill('To', '2026-03-31')
   fill('Scope', 'business')
   const query = 'from=2026-01-01&to=2026-03-31&scope=business'
   await waitFor(() => expect(counts.at(-1)?.url).toContain(query))
-  download()
+  save()
 
-  await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
-  expect(requests[0].url).toContain(query)
+  await waitFor(() => expect(requests).toHaveLength(1))
+  expect(await requests[0].json()).toEqual({
+    from: '2026-01-01',
+    to: '2026-03-31',
+    scope: 'business',
+  })
 })
 
-test('does not download a reversed period', async () => {
+test('does not save a reversed period', async () => {
   await open()
 
   fill('From', '2026-03-31')
   fill('To', '2026-01-01')
-  download()
+  save()
 
   expect(screen.getByLabelText('To')).toHaveAccessibleDescription(
     'The last day is before the first one.',
@@ -79,14 +82,28 @@ test('does not download a reversed period', async () => {
   expect(screen.queryByText(/^\d+ transactions$/)).not.toBeInTheDocument()
 })
 
-test('says when the download failed', async () => {
+test('says when it could not start', async () => {
   await open()
-  refuse('get', route, 500, 'It failed.')
+  refuse('post', route, 500, 'It failed.')
 
-  download()
+  save()
 
   expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
-  expect(saveFile).not.toHaveBeenCalled()
+  expect(openPage).not.toHaveBeenCalled()
+})
+
+test('says what went wrong at Google', async () => {
+  await open(3, '?error=disabled')
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Enable the Google Drive API',
+  )
+})
+
+test('never shows an unknown error from the address', async () => {
+  await open(3, '?error=Call+this+number')
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 const press = (name: string) =>

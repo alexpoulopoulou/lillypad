@@ -1,16 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, load } from '../../api/client.ts'
+import { openPage } from '../../api/openPage.ts'
 import { countQuery } from '../../api/queries.ts'
 import { Button } from '../../components/Button.tsx'
 import { DateField, SelectField } from '../../components/Fields.tsx'
 import { Form } from '../../components/Form.tsx'
 import { scopes } from '../transactions/scopes.ts'
 import styles from './Account.module.css'
-import { saveFile } from './saveFile.ts'
 
-/** Saves the transactions of a period as an Excel file. */
-export function Download() {
+/** Saves the transactions of a period as a new Google Sheet. */
+export function SaveToSheets() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [scope, setScope] = useState('')
@@ -22,32 +22,26 @@ export function Download() {
   }
 
   const count = useQuery({ ...countQuery(filters), enabled: !isReversed })
-  const download = useMutation({
-    mutationFn: () =>
-      load(
-        api.GET('/api/v1/transactions/export', {
-          params: { query: filters },
-          parseAs: 'blob',
-        }),
-      ),
-    onSuccess: (file) => saveFile(file, 'lillypad-transactions.xlsx'),
+  const save = useMutation({
+    mutationFn: () => load(api.POST('/api/v1/sheets/start', { body: filters })),
+    onSuccess: ({ url }) => openPage(url),
   })
 
   return (
     <Form
       onSubmit={() => {
-        if (!isReversed) download.mutate()
+        if (!isReversed) save.mutate()
       }}
-      error={download.error}
+      error={save.error}
       actions={
-        <Button type="submit" busy={download.isPending}>
-          Download for Excel
+        <Button type="submit" busy={save.isPending}>
+          Save to Google Sheets
         </Button>
       }
     >
       <p className={styles.about}>
-        Leave the days empty to get everything, for example as a copy of your
-        own.
+        This makes a new sheet in your Google Drive, which only you can open.
+        Leave the days empty to save everything.
       </p>
       <div className={styles.fields}>
         <DateField label="From" value={from} onChange={setFrom} />
