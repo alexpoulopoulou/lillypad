@@ -11,7 +11,7 @@ export function TransactionRow({ transaction, names }: Props) {
   const { amount, is_transfer, is_tax_payment, is_manual, vat } = transaction
   const [main, rest] = describe(transaction)
   const marks = [
-    is_transfer && 'Transfer',
+    is_transfer && describeTransfer(transaction),
     is_tax_payment && 'Tax payment',
     vat && describeVat(vat),
     is_manual && 'Added by hand',
@@ -57,4 +57,12 @@ export function TransactionRow({ transaction, names }: Props) {
 function describeVat({ amount, paid_amount }: Schema<'VatInfo'>): string {
   const counted = formatEuro(paid_amount ?? amount, { alwaysShowCents: true })
   return `VAT ${counted}${paid_amount === null ? '' : ' paid'}`
+}
+
+function describeTransfer({
+  is_cash,
+  amount,
+}: Schema<'TransactionItem'>): string {
+  if (!is_cash) return 'Transfer'
+  return amount < 0 ? 'Cash withdrawal' : 'Cash deposit'
 }

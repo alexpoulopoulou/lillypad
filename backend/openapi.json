@@ -1882,6 +1882,10 @@
           "tax": {
             "$ref": "#/components/schemas/TaxShare"
           },
+          "cash": {
+            "type": "integer",
+            "title": "Cash"
+          },
           "accounts": {
             "items": {
               "$ref": "#/components/schemas/AccountCard"
@@ -1901,11 +1905,12 @@
         "required": [
           "total",
           "tax",
+          "cash",
           "accounts",
           "history"
         ],
         "title": "BalancesOverview",
-        "description": "What Balances shows. The total is always the sum of the accounts.\n\nAttributes:\n    history: The last 12 months. The running one has the balance of today."
+        "description": "What Balances shows. The total is always the sum of the accounts.\n\nAttributes:\n    cash: The cash that should be left, which is not in the total. Below zero\n        if more was spent than taken out.\n    history: The last 12 months. The running one has the balance of today."
       },
       "BankItem": {
         "properties": {
@@ -3374,6 +3379,17 @@
             ],
             "title": "Is Transfer"
           },
+          "is_cash": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Cash"
+          },
           "is_tax_payment": {
             "anyOf": [
               {
@@ -3389,7 +3405,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TransactionChange",
-        "description": "The fields to change. A field that is not in the request stays as it is.\n\nAttributes:\n    booking_date: Only for a manual entry, like the next three. This is the\n        data that a bank gives.\n    category_id: `None` makes the transaction uncategorised."
+        "description": "The fields to change. A field that is not in the request stays as it is.\n\nAttributes:\n    booking_date: Only for a manual entry, like the next three. This is the\n        data that a bank gives.\n    category_id: `None` makes the transaction uncategorised.\n    is_cash: Only for a transfer of an account."
       },
       "TransactionItem": {
         "properties": {
@@ -3468,6 +3484,10 @@
             "type": "boolean",
             "title": "Is Transfer"
           },
+          "is_cash": {
+            "type": "boolean",
+            "title": "Is Cash"
+          },
           "is_tax_payment": {
             "type": "boolean",
             "title": "Is Tax Payment"
@@ -3508,13 +3528,14 @@
           "scope",
           "note",
           "is_transfer",
+          "is_cash",
           "is_tax_payment",
           "is_manual",
           "vat",
           "pays_vat_of"
         ],
         "title": "TransactionItem",
-        "description": "A transaction. The amount is below zero if the money went out.\n\nAttributes:\n    pays_vat_of: The income whose VAT this paid. Then it doesn't count as an\n        expense itself, because that VAT already does."
+        "description": "A transaction. The amount is below zero if the money went out.\n\nAttributes:\n    is_cash: If it is a transfer from or to cash, such as a withdrawal.\n    pays_vat_of: The income whose VAT this paid. Then it doesn't count as an\n        expense itself, because that VAT already does."
       },
       "TransactionPage": {
         "properties": {

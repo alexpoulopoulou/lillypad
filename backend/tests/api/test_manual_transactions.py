@@ -50,6 +50,7 @@ def test_add(user: TestClient, session: Session, food: Category) -> None:
         "currency": "EUR",
         "account_id": None,
         "is_transfer": False,
+        "is_cash": False,
         "is_tax_payment": False,
         "is_manual": True,
         "vat": None,

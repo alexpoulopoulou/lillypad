@@ -71,6 +71,19 @@ test('marks transfers, tax payments and manual entries', async () => {
   )
 })
 
+test('marks cash that was taken out or paid in', async () => {
+  const cash = { ...transaction, is_transfer: true, is_cash: true }
+  answer('get', URL, {
+    items: [cash, { ...cash, id: '2', amount: 500 }],
+    total: 2,
+  })
+  renderApp(<Transactions />)
+
+  const [out, back] = await screen.findAllByRole('listitem')
+  expect(out).toHaveTextContent(/Cash withdrawal-12.50/)
+  expect(back).toHaveTextContent(/Cash deposit\+5.00/)
+})
+
 test('shows the VAT of an income', async () => {
   const vat = { amount: 24000, payment_id: 'x', paid_amount: 14999 }
   answer('get', URL, {

@@ -180,6 +180,7 @@ class BankSyncService:
                     amount=item.amount,
                     # Cash still belongs to the user. It is spent later.
                     is_transfer=item.is_withdrawal,
+                    is_cash=item.is_withdrawal,
                 )
                 added.append(transaction)
             transaction.booking_date = item.booking_date

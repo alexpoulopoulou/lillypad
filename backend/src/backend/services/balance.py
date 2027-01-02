@@ -24,6 +24,7 @@ from backend.services.metrics.balances import (
     month_end_balances,
     summarise_balances,
 )
+from backend.services.metrics.cash import cash_left
 from backend.services.metrics.kinds import Kind, kind_of
 from backend.services.metrics.monthly import last_months
 from backend.services.metrics.months import Month
@@ -95,6 +96,7 @@ class BalanceService:
         return BalancesOverview(
             total=balances.total,
             tax=TaxShare.model_validate(split),
+            cash=cash_left(transactions),
             accounts=cards,
             history=[
                 BalanceMonth.model_validate(point)

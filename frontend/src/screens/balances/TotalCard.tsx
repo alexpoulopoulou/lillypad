@@ -6,8 +6,11 @@ import styles from './TotalCard.module.css'
 
 type Props = { balances: Schema<'BalancesOverview'> }
 
-/** All the money, and how much of it is for tax and VAT. */
-export function TotalCard({ balances: { total, tax } }: Props) {
+/**
+ * All the money in the accounts, and how much of it is for tax and VAT. Cash is
+ * apart, because it isn't in the total.
+ */
+export function TotalCard({ balances: { total, tax, cash } }: Props) {
   return (
     <Card title="Total balance">
       <p className={styles.amount}>{formatEuro(total)}</p>
@@ -26,6 +29,10 @@ export function TotalCard({ balances: { total, tax } }: Props) {
           <div>
             <dt>Yours to use</dt>
             <dd>{formatEuro(tax.yours_to_use)}</dd>
+          </div>
+          <div>
+            <dt>Cash</dt>
+            <dd>{formatEuro(cash)}</dd>
           </div>
         </dl>
         <GroomingCat className={styles.cat} />

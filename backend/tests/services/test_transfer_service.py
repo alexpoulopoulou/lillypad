@@ -176,7 +176,7 @@ def test_withdrawal_is_not_paired(
     service: TransferService, session: Session, one: Account, two: Account
 ) -> None:
     withdrawal = add(session, one, -50_00, 10)
-    withdrawal.is_transfer = True
+    withdrawal.is_transfer = withdrawal.is_cash = True
     save(session, withdrawal)
     # Somebody paid the same amount to another account on that day.
     received = add(session, two, 50_00, 10)

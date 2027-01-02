@@ -231,3 +231,24 @@ test('has no way to delete the data of a bank', () => {
     screen.queryByRole('button', { name: 'Delete' }),
   ).not.toBeInTheDocument()
 })
+
+test('marks a transfer as cash', async () => {
+  const requests = answer('patch', URL, transaction)
+  const onClose = open()
+  expect(screen.queryByLabelText('Taken out as cash')).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByLabelText('Transfer'))
+  fireEvent.click(screen.getByLabelText('Taken out as cash'))
+  click('Save')
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(await requests[0].json()).toEqual({ is_transfer: true, is_cash: true })
+
+  cleanup()
+  open({ amount: 5000, is_transfer: true })
+  expect(screen.getByLabelText('Cash that you paid in')).not.toBeChecked()
+
+  cleanup()
+  open({ is_manual: true, account_id: null, is_transfer: true })
+  expect(screen.queryByLabelText('Taken out as cash')).not.toBeInTheDocument()
+})

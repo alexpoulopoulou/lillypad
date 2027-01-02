@@ -25,6 +25,9 @@ import styles from './TransactionDialog.module.css'
 import { useVat } from './useVat.ts'
 import { VatFields } from './VatFields.tsx'
 
+const CASH_OUT = 'Taken out as cash'
+const CASH_IN = 'Cash that you paid in'
+
 type Props = {
   transaction: Schema<'TransactionItem'>
   names: Names
@@ -45,6 +48,7 @@ export function TransactionDialog({
     scope: transaction.scope,
     note: transaction.note,
     is_transfer: transaction.is_transfer,
+    is_cash: transaction.is_cash,
     is_tax_payment: transaction.is_tax_payment,
   })
   const [manual, setManual] = useState<ManualValues>({
@@ -193,10 +197,20 @@ export function TransactionDialog({
         <CheckboxField
           label="Transfer"
           value={values.is_transfer}
-          onChange={(is_transfer) => change({ is_transfer })}
+          // Without the mark, it can't be cash either.
+          onChange={(is_transfer) => change({ is_transfer, is_cash: false })}
           error={errors.is_transfer}
           hint="Between your own accounts, or cash from an ATM, so it is no income and no expense. When you remove this mark, the other side of the transfer can lose it too."
         />
+        {values.is_transfer && transaction.account_id !== null && (
+          <CheckboxField
+            label={amount !== null && amount > 0 ? CASH_IN : CASH_OUT}
+            value={values.is_cash}
+            onChange={(is_cash) => change({ is_cash })}
+            error={errors.is_cash}
+            hint="Changes the cash that you have left, in Balances."
+          />
+        )}
         <CheckboxField
           label="Tax payment"
           value={values.is_tax_payment}
