@@ -11,6 +11,7 @@ from backend.api.routes import (
     bank,
     categories,
     category_groups,
+    data,
     docs,
     health,
     insights,
@@ -75,4 +76,5 @@ def create_private_router() -> APIRouter:
     router.include_router(bank.router)
     router.include_router(accounts.router)
     router.include_router(user.router)
+    router.include_router(data.router)
     return router

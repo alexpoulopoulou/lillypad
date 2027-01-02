@@ -19,6 +19,7 @@ class FakeEnableBanking(httpx2.MockTransport):
 
     Attributes:
         links: The body of every request to link a bank.
+        closed: The ID of every session that was ended.
         accounts: The accounts that the user shares.
         balances: The balance of each account, by identification hash.
         transactions: The same for its transactions.
@@ -30,6 +31,7 @@ class FakeEnableBanking(httpx2.MockTransport):
     def __init__(self) -> None:
         super().__init__(self._answer)
         self.links: list[dict[str, Any]] = []
+        self.closed: list[str] = []
         self.accounts = [make_account_data("one")]
         self.error: str | None = None
         self.balances: dict[str, str] = {}
@@ -67,6 +69,9 @@ class FakeEnableBanking(httpx2.MockTransport):
             return httpx2.Response(200, json={"url": url})
         if path == "/sessions":
             return self._create_session(json.loads(request.content)["code"])
+        if path.startswith("/sessions/") and request.method == "DELETE":
+            self.closed.append(path.removeprefix("/sessions/"))
+            return httpx2.Response(200, json={"message": "OK"})
         if path.startswith("/accounts/"):
             return self._read_account(request)
         return httpx2.Response(404)

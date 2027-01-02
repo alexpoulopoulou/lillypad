@@ -28,6 +28,6 @@ export const parts = [
   {
     path: '/settings/account',
     label: 'Account and data',
-    about: 'Who is signed in, and a download of your transactions',
+    about: 'Sign out, download your transactions, or start fresh',
   },
 ] as const

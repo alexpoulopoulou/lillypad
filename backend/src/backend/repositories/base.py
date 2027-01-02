@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any, ClassVar
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.orm import DeclarativeBase, Session
 
 
@@ -46,6 +46,10 @@ class BaseRepository[T: DeclarativeBase]:
         """Delete a row and flush."""
         self.session.delete(entity)
         self.flush()
+
+    def delete_all(self) -> None:
+        """Delete every row of the table."""
+        self.session.execute(delete(self.model))
 
     def flush(self) -> None:
         """Send the changes to the database, without a commit."""

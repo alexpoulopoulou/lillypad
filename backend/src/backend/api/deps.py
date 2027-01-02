@@ -33,6 +33,7 @@ from backend.services.bank_connection import BankConnectionService
 from backend.services.bank_sync import BankSyncService
 from backend.services.category import CategoryService
 from backend.services.category_group import CategoryGroupService
+from backend.services.data import DataService
 from backend.services.enable_banking import EnableBankingClient
 from backend.services.export import ExportService
 from backend.services.insights import InsightsService
@@ -349,3 +350,21 @@ def get_bank_sync_service(
 
 
 BankSyncServiceDep = Annotated[BankSyncService, Depends(get_bank_sync_service)]
+
+
+def get_data_service(request: Request, session: SessionDep) -> DataService:
+    """Build the service that deletes the data. It works without Enable Banking."""
+    return DataService(
+        session,
+        request.app.state.bank_client,
+        SyncLock(request.app.state.engine),
+        InvoiceVatRepository(session),
+        TransactionRepository(session),
+        BalanceSnapshotRepository(session),
+        AccountRepository(session),
+        BankSessionRepository(session),
+        BankLinkRepository(session),
+    )
+
+
+DataServiceDep = Annotated[DataService, Depends(get_data_service)]
