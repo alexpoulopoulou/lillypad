@@ -130,6 +130,14 @@ class EnableBankingClient:
             ConsentData, self._request("POST", "/sessions", body={"code": code})
         )
 
+    def close_session(self, session_id: str) -> None:
+        """End the access to a bank that the user gave.
+
+        Raises:
+            BankConnectionError: If Enable Banking doesn't answer, or refuses.
+        """
+        self._request("DELETE", f"/sessions/{session_id}")
+
     def get_balance(self, account_id: UUID) -> int:
         """Return the current balance of an account, in cents."""
         answer = self._request("GET", f"/accounts/{account_id}/balances")

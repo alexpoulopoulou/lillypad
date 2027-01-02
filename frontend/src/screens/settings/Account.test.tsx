@@ -88,3 +88,59 @@ test('says when the download failed', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('It failed.')
   expect(saveFile).not.toHaveBeenCalled()
 })
+
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
+const deleteAll = 'Delete transactions and accounts'
+
+test('asks before it deletes everything', async () => {
+  await open()
+
+  press(deleteAll)
+  expect(screen.getByRole('dialog')).toHaveTextContent(
+    'This deletes all 3 transactions',
+  )
+  press('Keep it')
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('deletes everything, and loads the figures again', async () => {
+  const counts = await open()
+  const requests = answer('delete', '/api/v1/data', { open_banks: [] })
+  const before = counts.length
+
+  press(deleteAll)
+  press('Delete')
+
+  expect(await screen.findByText(/are deleted\.$/)).toBeInTheDocument()
+  expect(requests).toHaveLength(1)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByText(/couldn’t be ended/)).not.toBeInTheDocument()
+  await waitFor(() => expect(counts.length).toBeGreaterThan(before))
+})
+
+test('names a bank that can still be read', async () => {
+  await open()
+  answer('delete', '/api/v1/data', { open_banks: ['First Bank'] })
+
+  press(deleteAll)
+  press('Delete')
+
+  expect(
+    await screen.findByText(/^The access to First Bank couldn’t be ended/),
+  ).toBeInTheDocument()
+})
+
+test('keeps the question open when deleting failed', async () => {
+  await open()
+  refuse('delete', '/api/v1/data', 409, 'A sync is running.')
+
+  press(deleteAll)
+  press('Delete')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'A sync is running.',
+  )
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+})

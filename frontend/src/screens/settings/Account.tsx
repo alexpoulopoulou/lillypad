@@ -5,6 +5,7 @@ import { Loaded } from '../../components/Loaded.tsx'
 import { SignOut } from '../../session/SignOut.tsx'
 import styles from './Account.module.css'
 import { Download } from './Download.tsx'
+import { StartFresh } from './StartFresh.tsx'
 import { SettingsPage } from './SettingsPage.tsx'
 
 /** Who is signed in, and what they can do with all of their data. */
@@ -26,6 +27,9 @@ export function Account() {
         </Card>
         <Card title="Download your transactions">
           <Download />
+        </Card>
+        <Card title="Start fresh">
+          <StartFresh />
         </Card>
       </div>
     </SettingsPage>

@@ -631,6 +631,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Data
+         * @description Delete every transaction and account, and end the access to the banks.
+         *
+         *     The categories, budgets, rules and settings stay.
+         */
+        delete: operations["clear_data_api_v1_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -995,6 +1017,18 @@ export interface components {
             month_count: number;
             /** Categories */
             categories: components["schemas"]["CategoryChange"][];
+        };
+        /**
+         * ClearedData
+         * @description What is left after the transactions and the accounts are deleted.
+         *
+         *     Attributes:
+         *         open_banks: The banks where the access of the app could not be ended. It
+         *             ends by itself on the last day of the consent.
+         */
+        ClearedData: {
+            /** Open Banks */
+            open_banks: string[];
         };
         /**
          * ConsentInfo
@@ -2728,6 +2762,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignedInUser"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_data_api_v1_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedData"];
                 };
             };
             /** @description Error */

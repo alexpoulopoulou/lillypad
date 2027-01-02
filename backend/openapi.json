@@ -1734,6 +1734,38 @@
           }
         }
       }
+    },
+    "/api/v1/data": {
+      "delete": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Clear Data",
+        "description": "Delete every transaction and account, and end the access to the banks.\n\nThe categories, budgets, rules and settings stay.",
+        "operationId": "clear_data_api_v1_data_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedData"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2511,6 +2543,23 @@
         ],
         "title": "Changes",
         "description": "The categories that changed most, largest difference first.\n\nAttributes:\n    month: The month in which the period ends, but never one after today's.\n    is_running: If the month is not over. Variable categories are then\n        compared with the same days of the earlier months.\n    month_count: How many full months it is compared with. With 0, there is\n        nothing to compare with yet."
+      },
+      "ClearedData": {
+        "properties": {
+          "open_banks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Open Banks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open_banks"
+        ],
+        "title": "ClearedData",
+        "description": "What is left after the transactions and the accounts are deleted.\n\nAttributes:\n    open_banks: The banks where the access of the app could not be ended. It\n        ends by itself on the last day of the consent."
       },
       "ConsentInfo": {
         "properties": {
