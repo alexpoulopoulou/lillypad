@@ -18,6 +18,7 @@ from backend.api.routes import (
     overview,
     rules,
     settings,
+    sheets,
     transactions,
     user,
 )
@@ -77,4 +78,5 @@ def create_private_router() -> APIRouter:
     router.include_router(accounts.router)
     router.include_router(user.router)
     router.include_router(data.router)
+    router.include_router(sheets.router)
     return router

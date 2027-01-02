@@ -4,7 +4,8 @@ import { Card } from '../../components/Card.tsx'
 import { Loaded } from '../../components/Loaded.tsx'
 import { SignOut } from '../../session/SignOut.tsx'
 import styles from './Account.module.css'
-import { Download } from './Download.tsx'
+import { SaveToSheets } from './SaveToSheets.tsx'
+import { SheetResult } from './SheetResult.tsx'
 import { StartFresh } from './StartFresh.tsx'
 import { SettingsPage } from './SettingsPage.tsx'
 
@@ -15,6 +16,7 @@ export function Account() {
   return (
     <SettingsPage title="Account and data">
       <div className={styles.cards}>
+        <SheetResult />
         <Card title="Signed in with Google">
           <div className={styles.content}>
             <Loaded query={query}>
@@ -25,8 +27,8 @@ export function Account() {
             </div>
           </div>
         </Card>
-        <Card title="Download your transactions">
-          <Download />
+        <Card title="Your transactions in Google Sheets">
+          <SaveToSheets />
         </Card>
         <Card title="Start fresh">
           <StartFresh />

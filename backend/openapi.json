@@ -517,89 +517,6 @@
         }
       }
     },
-    "/api/v1/transactions/export": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Export Transactions",
-        "description": "Return an Excel file with the transactions, oldest first.",
-        "operationId": "export_transactions_api_v1_transactions_export_get",
-        "parameters": [
-          {
-            "name": "from",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/AppDate"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "From"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/AppDate"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "To"
-            }
-          },
-          {
-            "name": "scope",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Scope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Scope"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/transactions/unpaid-vat": {
       "get": {
         "tags": [
@@ -1808,6 +1725,100 @@
           }
         }
       }
+    },
+    "/api/v1/sheets/start": {
+      "post": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Start Sheet",
+        "description": "Start to save transactions. The user then opens the URL to give access.",
+        "operationId": "start_sheet_api_v1_sheets_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportFilter"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetStart"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sheets/callback": {
+      "get": {
+        "tags": [
+          "sheets"
+        ],
+        "summary": "Finish Sheet",
+        "description": "Save the transactions. Google sends the user here, and then the sheet opens.\n\nThe frontend gets a code of our own if it failed.",
+        "operationId": "finish_sheet_api_v1_sheets_callback_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "State"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2719,6 +2730,43 @@
         "title": "ExpensesMonth",
         "description": "The expenses of one month, by type."
       },
+      "ExportFilter": {
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ExportFilter",
+        "description": "Which transactions to export. Without a value, a filter is off."
+      },
       "FieldError": {
         "properties": {
           "field": {
@@ -3435,6 +3483,20 @@
         ],
         "title": "SettingValues",
         "description": "Every setting. A change needs all of them, so none is reset by mistake.\n\nAttributes:\n    income_tax_rate_bp: The income tax rate in basis points (1% is 100).\n    tax_prepayment_rate_bp: The prepayment, as a part of that tax, in basis\n        points.\n    runway_months: How many full months the averages look back.\n    month_start_day: The day of the calendar month on which a month starts."
+      },
+      "SheetStart": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "SheetStart",
+        "description": "Where the user lets the app save a file in their Google Drive."
       },
       "SignedInUser": {
         "properties": {

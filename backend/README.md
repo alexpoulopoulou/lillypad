@@ -69,6 +69,13 @@ Sign-in uses [fastgate](https://dpoulopoulos.github.io/fastgate/) with a Google 
 3. Create a client of the type **Web application**, with the redirect URI `http://localhost:8000/api/v1/auth/callback`.
 4. Put the client ID and the client secret in `.env`.
 
+To also save transactions to Google Sheets:
+
+1. Enable the **Google Drive API** in the same project.
+2. Add a second redirect URI to the client. It is the first one with `/sheets/callback` in place of `/auth/callback`.
+
+The app asks for access when it saves, and only to the files that it makes itself. It doesn't keep that access.
+
 Then open <http://localhost:8000/api/v1/auth/login>. Use `localhost` and not `127.0.0.1`, because the redirect URI must have the same host. A session lasts 8 hours at most.
 
 ## Banks

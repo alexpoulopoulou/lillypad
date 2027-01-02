@@ -1,4 +1,4 @@
-"""Writes the transactions to an Excel file."""
+"""Writes the transactions to an Excel file, which Google Sheets can read."""
 
 from collections.abc import Mapping, Sequence
 from io import BytesIO

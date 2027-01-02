@@ -116,7 +116,12 @@ def app(
     bank: FakeEnableBanking,
     connection: Connection,
 ) -> FastAPI:
-    app = create_app(settings, google_transport=google, bank_transport=bank)
+    app = create_app(
+        settings,
+        google_transport=google,
+        bank_transport=bank,
+        drive_transport=google,
+    )
 
     def get_test_session() -> Iterator[Session]:
         with open_session(connection) as session:

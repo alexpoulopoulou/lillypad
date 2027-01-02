@@ -37,12 +37,14 @@ from backend.services.category_group import CategoryGroupService
 from backend.services.data import DataService
 from backend.services.enable_banking import EnableBankingClient
 from backend.services.export import ExportService
+from backend.services.google_drive import GoogleDriveClient
 from backend.services.insights import InsightsService
 from backend.services.metrics.months import get_today
 from backend.services.metrics.periods import Period, PeriodPreset
 from backend.services.overview import OverviewService
 from backend.services.rule import RuleService
 from backend.services.settings import SettingsService
+from backend.services.sheet import SheetService
 from backend.services.transaction import TransactionService
 from backend.services.transfer import TransferService
 from backend.services.vat import VatService
@@ -238,6 +240,16 @@ def get_export_service(session: SessionDep) -> ExportService:
 
 
 ExportServiceDep = Annotated[ExportService, Depends(get_export_service)]
+
+
+def get_sheet_service(request: Request, export: ExportServiceDep) -> SheetService:
+    """Build the service that saves the transactions as a Google Sheet."""
+    client = request.app.state.drive_client
+    assert isinstance(client, GoogleDriveClient)
+    return SheetService(export, client)
+
+
+SheetServiceDep = Annotated[SheetService, Depends(get_sheet_service)]
 
 
 def get_category_service(
