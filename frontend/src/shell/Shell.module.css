@@ -16,8 +16,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* Easier to hit than the text alone. */
+  min-height: 2.75rem;
+  margin: -0.5rem 0;
   color: var(--color-accent);
   font-weight: 600;
+  text-decoration: none;
 }
 
 .face {
